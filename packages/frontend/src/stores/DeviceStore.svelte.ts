@@ -127,7 +127,9 @@ export const deviceStore = {
         effects = response.body.effects;
         updatePolling();
       } else {
-        error = 'Failed to get device info from the server.';
+        error = import.meta.env.DEV
+          ? `Failed to get device info (HTTP ${response.status}). Check the dev backend console.`
+          : 'Failed to get device info from the server.';
       }
     } catch (e) {
       error = (e as Error).message;

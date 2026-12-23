@@ -8,6 +8,8 @@ Grouped by week, labeled with the Monday date.
 - Launching Sparkly again closes the previous instance and saves pending settings.
 - Updates close the running copy from the installation being updated before replacing it.
 - The home page now opens Devices directly.
+- Dev mode waits for the backend before opening the browser and reloads shared API changes in both servers.
+- Device sliders show color gradients and reference ticks where applicable, with values you can type directly.
 
 ## Week of 2026-03-09
 

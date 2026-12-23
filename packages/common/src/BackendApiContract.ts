@@ -18,6 +18,15 @@ export const ParameterGroup = {
   EFFECT: 'effect',
 } as const;
 
+export const RangeTrack = {
+  BRIGHTNESS: 'brightness',
+  SATURATION: 'saturation',
+  TEMPERATURE: 'temperature',
+  GAIN_RED: 'gain-red',
+  GAIN_GREEN: 'gain-green',
+  GAIN_BLUE: 'gain-blue',
+} as const;
+
 // Request/Response schemas for backend API
 // Common base schema for requests that require device_id
 const DeviceRequestBaseSchema = z.object({
@@ -57,6 +66,14 @@ const EffectParameterBaseSchema = z.object({
   group: z.enum([ParameterGroup.DEVICE, ParameterGroup.EFFECT]),
 });
 
+const RangePresentationSchema = z.object({
+  track: z.string().optional(), // Clients can fall back to a plain track for new presets.
+  // Fixed visual tick in the parameter's units, independent of the current value.
+  referenceValue: z.number().optional(),
+});
+
+export type RangePresentation = z.infer<typeof RangePresentationSchema>;
+
 const RangeEffectParameterSchema = EffectParameterBaseSchema.extend({
   type: z.literal(ParameterType.RANGE),
   value: z.number(),
@@ -64,6 +81,7 @@ const RangeEffectParameterSchema = EffectParameterBaseSchema.extend({
   max: z.number(),
   unit: z.string().optional(),
   step: z.number().optional(),
+  presentation: RangePresentationSchema.optional(),
 });
 
 const BooleanEffectParameterSchema = EffectParameterBaseSchema.extend({

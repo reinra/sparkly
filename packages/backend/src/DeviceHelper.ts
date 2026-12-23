@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import {
   BooleanEffectParameter,
   EffectParameter,
@@ -81,6 +82,7 @@ export class DeviceHelper {
   );
 
   private static readonly DEFAULT_MAX_FPS = 60;
+  private static readonly DEFAULT_GAMMA = 2.2;
 
   private readonly brightness: RangeEffectParameter = this.deviceParams.register(
     {
@@ -93,6 +95,7 @@ export class DeviceHelper {
       max: 100,
       unit: '%',
       step: 1,
+      presentation: { track: RangeTrack.BRIGHTNESS },
       transient: true,
     },
     async (_parameter, _oldValue, newValue) => {
@@ -110,6 +113,7 @@ export class DeviceHelper {
       max: 100,
       unit: '%',
       step: 1,
+      presentation: { track: RangeTrack.SATURATION },
       transient: true,
     },
     async (_parameter, _oldValue, newValue) => {
@@ -131,10 +135,11 @@ export class DeviceHelper {
     name: 'Gamma correction',
     description: 'Gamma correction value for brightness adjustment',
     type: ParameterType.RANGE,
-    value: 2.2, // Default gamma
+    value: DeviceHelper.DEFAULT_GAMMA,
     min: 0.1,
     max: 4.0,
     step: 0.1,
+    presentation: { referenceValue: DeviceHelper.DEFAULT_GAMMA },
   });
   private readonly temperature: RangeEffectParameter = this.deviceParams.register({
     id: 'temperature',
@@ -145,6 +150,7 @@ export class DeviceHelper {
     min: -1,
     max: 1,
     step: 0.1,
+    presentation: { track: RangeTrack.TEMPERATURE, referenceValue: 0 },
   });
   private readonly mirror: BooleanEffectParameter = this.deviceParams.register({
     id: 'mirror',
@@ -163,6 +169,7 @@ export class DeviceHelper {
     max: 100,
     unit: '%',
     step: 1,
+    presentation: { track: RangeTrack.GAIN_RED, referenceValue: 0 },
   });
   private readonly gainGreen: RangeEffectParameter = this.deviceParams.register({
     id: 'gainGreen',
@@ -174,6 +181,7 @@ export class DeviceHelper {
     max: 100,
     unit: '%',
     step: 1,
+    presentation: { track: RangeTrack.GAIN_GREEN, referenceValue: 0 },
   });
   private readonly gainBlue: RangeEffectParameter = this.deviceParams.register({
     id: 'gainBlue',
@@ -185,6 +193,7 @@ export class DeviceHelper {
     max: 100,
     unit: '%',
     step: 1,
+    presentation: { track: RangeTrack.GAIN_BLUE, referenceValue: 0 },
   });
   private readonly autoRotate: BooleanEffectParameter = this.deviceParams.register(
     {

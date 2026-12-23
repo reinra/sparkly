@@ -1,3 +1,5 @@
+import type { RangePresentation } from '@sparkly/common';
+
 export enum ParameterType {
   RANGE = 'range',
   BOOLEAN = 'boolean',
@@ -44,6 +46,7 @@ export interface RangeEffectParameter extends BaseEffectParameter {
   max: number;
   unit?: string;
   step?: number;
+  presentation?: RangePresentation;
 }
 
 export interface BooleanEffectParameter extends BaseEffectParameter {

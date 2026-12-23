@@ -368,7 +368,9 @@ docs/                # Developer documentation
 
 Install Node.js 24 LTS with npm. Node.js 22.12 or later in the 22.x series also works.
 
-On Windows, run `startDev.cmd` from the checkout. It stops any previous dev servers from that checkout, installs missing or changed dependencies, builds the shared package, and opens separate consoles for both servers with hot reload. Open the frontend at <http://localhost:5173>. It forwards API requests to the dev backend on port 3002, so the packaged app can run alongside it on port 3001.
+On Windows, run `startDev.cmd` from the checkout. It stops previous dev servers from that checkout, installs dependencies, builds the shared types, and opens separate consoles for both servers. The frontend at <http://localhost:5173> waits for the dev backend on port 3002 before opening. The packaged app can run alongside it on port 3001.
+
+Both dev servers watch shared API source changes. The backend restarts, and the frontend retries reads briefly if they arrive during the restart.
 
 To run the same steps manually:
 

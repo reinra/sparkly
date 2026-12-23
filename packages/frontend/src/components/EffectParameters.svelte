@@ -232,6 +232,7 @@
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
     const target = event.target as HTMLElement;
+    if (target instanceof HTMLInputElement && target.type === 'number') return;
     if (!sectionEl?.contains(target)) return;
 
     const paramContainer = target.closest('[data-param-index]') as HTMLElement | null;

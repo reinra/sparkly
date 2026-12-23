@@ -5,7 +5,7 @@ $modules = [regex]::Escape((Join-Path $checkout 'node_modules') + '\')
 $node = '^(?:"[^"]+"|\S+)\s+'
 $localCli = $node + '"?' + $modules + '(?:\.bin\\\.\.\\)?'
 $backendWatcher = $localCli + 'nodemon\\bin\\nodemon\.js"?\s+.*\bsrc\\server\.ts"?\s*$'
-$backendRunner = $localCli + 'tsx\\dist\\cli\.mjs"?\s+"?src\\server\.ts"?\s*$'
+$backendRunner = $localCli + 'tsx\\dist\\cli\.mjs"?\s+(?:--conditions=sparkly-dev\s+)?"?src\\server\.ts"?\s*$'
 $backendWorker = $node + '--require\s+"?' + $modules + 'tsx\\dist\\preflight\.cjs"?\s+.*\bsrc\\server\.ts"?\s*$'
 $frontend = $localCli + 'vite\\bin\\vite\.js"?\s+dev(?:\s|$)'
 
