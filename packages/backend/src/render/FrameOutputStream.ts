@@ -1,4 +1,4 @@
-import type { TwinklyApiClient } from '../deviceClient/ApiClient';
+import type { DeviceDriver } from '../deviceClient/DeviceDriver';
 import { logger } from '../logger';
 import { hasWhiteChannel, LedType, type LedValue } from '../color/Color8bit';
 import type { LedMapper } from './LedMapper';
@@ -33,7 +33,7 @@ export class MultipleFrameOutputStream implements FrameOutputStream {
 
 export class ApiClientFrameOutputStream implements FrameOutputStream {
   constructor(
-    private readonly apiClient: TwinklyApiClient,
+    private readonly driver: DeviceDriver,
     private readonly frameFormat: FrameFormat
   ) {}
   async writeFrame(frame: LedValue[]): Promise<void> {
@@ -46,8 +46,8 @@ export class ApiClientFrameOutputStream implements FrameOutputStream {
     for (const color of frame) {
       await copyValues(color, this.frameFormat.led_type, ledValues);
     }
-    logger.withMetadata({ device: this.apiClient.getIp() }).trace(`Sending LED values`);
-    await this.apiClient.sendLedValues(ledValues);
+    logger.withMetadata({ device: this.driver.getIp() }).trace(`Sending LED values`);
+    await this.driver.sendLedValues?.(ledValues);
   }
 }
 

@@ -2,8 +2,34 @@
   import DeviceCard from '../../components/DeviceCard.svelte';
   import AddDeviceDialog from '../../components/AddDeviceDialog.svelte';
   import { deviceStore } from '../../stores/DeviceStore.svelte';
+  import { backendClient } from '../../FrontendApiClient';
+  import { goto } from '$app/navigation';
 
   let showAddDialog = $state(false);
+  let openingVirtualDevice = $state(false);
+  let virtualDeviceError = $state('');
+
+  async function tryVirtualDevice() {
+    openingVirtualDevice = true;
+    virtualDeviceError = '';
+    try {
+      const result = await backendClient.tryVirtualDevice({ body: {} });
+      if (result.status === 200) {
+        if (result.body.success) {
+          await deviceStore.fetchDevice(result.body.deviceId);
+          await goto(`/devices/${result.body.deviceId}`);
+        } else {
+          virtualDeviceError = result.body.error;
+        }
+      } else {
+        virtualDeviceError = 'Could not open the virtual device.';
+      }
+    } catch {
+      virtualDeviceError = 'Could not open the virtual device.';
+    } finally {
+      openingVirtualDevice = false;
+    }
+  }
 
   $effect(() => {
     // Fetch devices on mount if not already loaded
@@ -21,7 +47,7 @@
 </script>
 
 <div class="devices-page">
-  <h2>Twinkly Devices</h2>
+  <h2>Devices</h2>
 
   {#if deviceStore.loading}
     <p class="loading">Loading devices...</p>
@@ -38,9 +64,15 @@
   {/if}
 
   <div class="actions">
+    <button onclick={tryVirtualDevice} disabled={openingVirtualDevice}>
+      {openingVirtualDevice ? 'Opening virtual device…' : 'Try a virtual device'}
+    </button>
     <button onclick={() => deviceStore.fetchAllDevices()} disabled={deviceStore.loading}> Refresh Devices </button>
     <button class="add-button" onclick={() => (showAddDialog = true)}> + Add Device </button>
   </div>
+  {#if virtualDeviceError}
+    <p class="error" role="alert">{virtualDeviceError}</p>
+  {/if}
 </div>
 
 {#if showAddDialog}

@@ -24,6 +24,7 @@ interface PersistedEffect {
 interface PersistedDevice {
   parameters: Record<string, unknown>;
   activeEffectId: string | null;
+  mode?: string;
 }
 
 interface PersistedState {
@@ -125,10 +126,10 @@ function buildState(): PersistedState {
 
   const persistedDevices: Record<string, PersistedDevice> = {};
   for (const device of Object.values(devices)) {
-    const ip = device.apiClient.getIp();
-    persistedDevices[ip] = {
+    persistedDevices[device.persistenceKey] = {
       parameters: snapshotParams(device.getDeviceParams()),
       activeEffectId: device.getCurrentEffect()?.id ?? null,
+      ...(device.driver.appManagesPlayback && { mode: device.getMode() }),
     };
   }
 
@@ -299,15 +300,21 @@ function restoreDevices(state: PersistedState): void {
 
   let matchCount = 0;
   for (const device of Object.values(devices)) {
-    const saved = state.devices[device.apiClient.getIp()];
+    const saved = state.devices[device.persistenceKey];
     if (!saved) continue;
     matchCount++;
 
     if (saved.parameters) {
       restoreParams(device.getDeviceParams(), saved.parameters);
     }
-    if (saved.activeEffectId && effects[saved.activeEffectId]) {
-      device.setCurrentEffect(effects[saved.activeEffectId]);
+    const effect = saved.activeEffectId ? effects[saved.activeEffectId] : undefined;
+    if (effect && device.supportsEffect(effect.effect)) {
+      device.setCurrentEffect(effect);
+    }
+    if (device.driver.appManagesPlayback && saved.mode === 'rt') {
+      deviceService.setMode(device.id, 'rt').catch((error: unknown) => {
+        logger.withError(error as Error).error(`Failed to resume playback for ${device.id}`);
+      });
     }
   }
 

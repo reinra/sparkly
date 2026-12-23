@@ -14,8 +14,10 @@
 
   let deviceId = $derived(page.params.id);
   let device = $derived(deviceStore.getDevice(deviceId));
-  let effects = $derived(deviceStore.effects);
-  let deviceModes = $derived(deviceStore.deviceModes);
+  let effects = $derived(
+    deviceStore.effects.filter((effect) => device?.capabilities.mapping || effect.pointType === '1D')
+  );
+  let deviceModes = $derived(deviceStore.deviceModes.filter((mode) => device?.capabilities.modes.includes(mode.key)));
   let updating = $state(false);
   let reconnecting = $state(false);
   let selectedEffectIndex = $state(0);
@@ -63,7 +65,7 @@
 
   // Check for active movie task on mount / device change
   $effect(() => {
-    if (device) {
+    if (device?.capabilities.movie) {
       checkActiveMovieTask(deviceId);
     }
   });
@@ -439,10 +441,12 @@
               <span>{device.name}</span>
             </div>
           {/if}
-          <div class="info-item">
-            <strong>IP:</strong>
-            <span>{device.ip}</span>
-          </div>
+          {#if device.ip}
+            <div class="info-item">
+              <strong>IP:</strong>
+              <span>{device.ip}</span>
+            </div>
+          {/if}
           {#if device.led_count}
             <div class="info-item">
               <strong>LED Count:</strong>
@@ -465,7 +469,9 @@
           <EffectParameters deviceId={device.id} parameters={deviceParams} bind:updating />
         {/if}
 
-        <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
+        {#if device.capabilities.movie}
+          <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
+        {/if}
       </div>
 
       <div class="effect-info-section">
@@ -598,7 +604,14 @@
       </div>
 
       <div class="buffer-section">
-        <DeviceBufferViewer deviceId={device.id} disableLive={showMovieDialog} />
+        {#key device.id}
+          <DeviceBufferViewer
+            deviceId={device.id}
+            disableLive={showMovieDialog}
+            supportsMapping={device.capabilities.mapping}
+            startLive={device.capabilities.previewByDefault}
+          />
+        {/key}
       </div>
     </div>
 

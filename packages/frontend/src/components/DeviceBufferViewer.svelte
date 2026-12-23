@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ParameterGroup } from '@sparkly/common';
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { backendClient } from '../FrontendApiClient';
   import { deviceStore } from '../stores/DeviceStore.svelte';
   import EffectParameters from './EffectParameters.svelte';
@@ -9,9 +9,11 @@
     deviceId: string;
     /** When true, live mode is forcibly disabled (e.g. during movie sending). */
     disableLive?: boolean;
+    supportsMapping: boolean;
+    startLive: boolean;
   }
 
-  let { deviceId, disableLive = false }: Props = $props();
+  let { deviceId, disableLive = false, supportsMapping, startLive }: Props = $props();
 
   type DisplayMode = 'sequence' | '2d-mapping';
 
@@ -318,6 +320,14 @@
     }
   }
 
+  onMount(() => {
+    if (startLive && !disableLive) toggleLiveMode();
+    return () => {
+      isLiveEnabled = false;
+      if (liveIntervalId !== null) clearTimeout(liveIntervalId);
+    };
+  });
+
   async function switchDisplayMode(mode: DisplayMode) {
     if (mode === displayMode) return;
     displayMode = mode;
@@ -376,19 +386,21 @@
     {/if}
   </div>
 
-  <div class="mode-toggle">
-    <button onclick={() => switchDisplayMode('sequence')} class="mode-btn" class:active={displayMode === 'sequence'}>
-      Sequence
-    </button>
-    <button
-      onclick={() => switchDisplayMode('2d-mapping')}
-      class="mode-btn"
-      class:active={displayMode === '2d-mapping'}
-      disabled={fetchingMapping}
-    >
-      {fetchingMapping ? 'Loading...' : '2D Mapping'}
-    </button>
-  </div>
+  {#if supportsMapping}
+    <div class="mode-toggle">
+      <button onclick={() => switchDisplayMode('sequence')} class="mode-btn" class:active={displayMode === 'sequence'}>
+        Sequence
+      </button>
+      <button
+        onclick={() => switchDisplayMode('2d-mapping')}
+        class="mode-btn"
+        class:active={displayMode === '2d-mapping'}
+        disabled={fetchingMapping}
+      >
+        {fetchingMapping ? 'Loading...' : '2D Mapping'}
+      </button>
+    </div>
+  {/if}
 
   <div hidden={displayMode !== 'sequence'}>
     {#key deviceId}

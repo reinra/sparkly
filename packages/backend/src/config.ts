@@ -13,11 +13,14 @@ const isBundledExecutable =
 
 // Define config schema with Zod
 const ConfigSchema = z.object({
-  device: z.array(
-    z.object({
-      ip: z.string().ip(),
-    })
-  ),
+  device: z
+    .array(
+      z.object({
+        ip: z.string().ip(),
+      })
+    )
+    .default([]),
+  virtual_device: z.boolean().default(false),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
@@ -32,12 +35,23 @@ export function loadConfig(): Config {
   if (!existsSync(configPath)) {
     // No config file yet — start with an empty device list.
     // Devices can be added at runtime via the UI.
-    return { device: [] };
+    return ConfigSchema.parse({});
   }
 
   const configContent = readFileSync(configPath, 'utf-8');
   const parsedToml = parseToml(configContent);
   return ConfigSchema.parse(parsedToml);
+}
+
+export function setVirtualDeviceInConfig(enabled: boolean): void {
+  const configPath = getConfigPath();
+  const parsed = existsSync(configPath) ? parseToml(readFileSync(configPath, 'utf-8')) : {};
+  if (enabled) {
+    parsed.virtual_device = true;
+  } else {
+    delete parsed.virtual_device;
+  }
+  writeFileSync(configPath, stringifyToml(parsed), 'utf-8');
 }
 
 /**

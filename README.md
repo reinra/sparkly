@@ -90,7 +90,9 @@ In 2020 I implemented an earlier proof-of-concept Twinkly LED controller in Java
 
 ### Adding Devices
 
-When you first open Sparkly, head to the **Devices** page. You can add your Twinkly devices in two ways:
+When you first open Sparkly, head to the **Devices** page. Choose **Try a virtual device** to open a 150-LED RGB strip with a live browser preview. You can explore 1D effects and switch between **Real-time** and **Off** without connecting any lights.
+
+You can add Twinkly devices in two ways:
 
 - **Auto-discover** — Click the discover button to scan your network for Twinkly devices
 - **Manual add** — Enter the device's IP address directly
@@ -132,7 +134,7 @@ The **Debug** page provides detailed device information and effect metadata — 
 
 - Windows (the executable is self-contained, no runtime needed)
 
-- Twinkly LED devices on the same local network
+- Twinkly LED devices on the same local network for physical output
 
 ---
 

@@ -177,7 +177,13 @@ export const ConnectionStatus = {
 const DeviceInfoResponseSchema = z.object({
   id: z.string(),
   alias: z.string(),
-  ip: z.string().ip(),
+  ip: z.string().ip().optional(),
+  capabilities: z.object({
+    modes: z.array(z.string()),
+    mapping: z.boolean(),
+    movie: z.boolean(),
+    previewByDefault: z.boolean(),
+  }),
   connectionStatus: DeviceConnectionStatusSchema,
   name: z.string().optional(),
   led_count: z.number().optional(),
@@ -195,6 +201,7 @@ const GetInfoResponseSchema = z.object({
       name: z.string(),
       canDelete: z.boolean(),
       category: z.string().optional(),
+      pointType: z.enum(['1D', '2D']),
     })
   ),
 });
@@ -639,6 +646,15 @@ export const backendApiContract = c.router({
     body: DeviceRequestBaseSchema,
     responses: {
       200: RemoveDeviceResponseSchema,
+      500: ErrorResponseSchema,
+    },
+  },
+  tryVirtualDevice: {
+    method: 'POST',
+    path: '/api/device/virtual',
+    body: z.object({}).strict(),
+    responses: {
+      200: AddDeviceResponseSchema,
       500: ErrorResponseSchema,
     },
   },

@@ -10,7 +10,10 @@ import {
   RemoveDeviceError,
   discoverDevices,
   reconnectDevice,
+  addVirtualDevice,
+  VIRTUAL_DEVICE_ID,
 } from './DeviceList';
+import type { EffectWrapper } from './EffectWrapper';
 import type { DiscoveredDevice } from '@sparkly/common';
 import { sendEffectAsMovie, startEffect } from './render/EffectLauncher';
 import type { MovieProgressCallback } from './render/EffectLauncher';
@@ -80,6 +83,7 @@ export interface EffectSummary {
   name: string;
   canDelete: boolean;
   category: string;
+  pointType: '1D' | '2D';
 }
 
 export interface InfoResult {
@@ -187,10 +191,12 @@ export class DeviceService {
   }
 
   private getNextEffectId(deviceId: string): string | null {
-    const rotatableIds = Object.keys(effects).filter((id) => !effects[id].effect.skipInAutoRotate);
-    if (rotatableIds.length === 0) return null;
-
     const device = this.getDevice(deviceId);
+    if (device.driver.appManagesPlayback && device.getMode() !== 'rt') return null;
+    const rotatableIds = Object.keys(effects).filter(
+      (id) => !effects[id].effect.skipInAutoRotate && device.supportsEffect(effects[id].effect)
+    );
+    if (rotatableIds.length === 0) return null;
     const currentEffect = device.getCurrentEffect();
     if (!currentEffect) {
       return rotatableIds[0];
@@ -241,7 +247,8 @@ export class DeviceService {
         deviceList.push({
           id: device.id,
           alias: device.alias,
-          ip: device.apiClient.getIp(),
+          ip: device.driver.getIp(),
+          capabilities: device.capabilities,
           connectionStatus: device.connectionStatus,
           effect: null,
           parameters: [],
@@ -268,7 +275,8 @@ export class DeviceService {
       deviceList.push({
         id: device.id,
         alias: device.alias,
-        ip: device.apiClient.getIp(),
+        ip: device.driver.getIp(),
+        capabilities: device.capabilities,
         connectionStatus: device.connectionStatus,
         name: await device.getDeviceName(),
         led_count: ledCount,
@@ -286,7 +294,7 @@ export class DeviceService {
           : null,
         parameters: (await device.getParameters())
           .list()
-          .filter((p) => !p.hidden)
+          .filter((p) => !p.hidden && device.supportsParameter(p.id))
           .map((p) => ({
             ...p,
             group: getEffectGroup(p),
@@ -305,6 +313,7 @@ export class DeviceService {
         name: effect.getName(),
         canDelete: effect.canDelete,
         category: effect.getCategory(),
+        pointType: effect.effect.pointType,
       })),
     };
   }
@@ -350,18 +359,28 @@ export class DeviceService {
   async setMode(deviceId: string, mode: string): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
     const validMode = DeviceModeSchema.parse(mode);
+    if (!device.capabilities.modes.includes(validMode)) {
+      throw new Error(`Mode ${validMode} is unavailable for this device`);
+    }
+
+    if (validMode === 'rt' && device.driver.appManagesPlayback) {
+      await this.chooseEffect(deviceId, device.getCurrentEffect()?.id ?? 'wave_rainbow');
+      return;
+    }
 
     if (validMode !== DeviceModeSchema.Values.rt) {
       this.taskExecutor.abortTask(deviceId);
     }
 
     await device.setMode(validMode);
+    if (device.driver.appManagesPlayback) markDirty();
   }
 
   async setBrightness(deviceId: string, brightness: number): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
     const params = await device.getParameters();
     params.setValue('device.brightness', brightness);
+    if (device.driver.appManagesPlayback) markDirty();
   }
 
   async chooseEffect(deviceId: string, effectId: string | null): Promise<void> {
@@ -373,23 +392,31 @@ export class DeviceService {
         throw new EffectNotFoundError(effectId);
       }
 
+      if (!device.supportsEffect(effect.effect)) {
+        throw new Error('This effect requires a device with 2D mapping');
+      }
+
       device.setCurrentEffect(effect);
-      const renderCtx = new RenderContextImpl(device, effect);
-      this.taskExecutor.startAndAbortPreviousTask(deviceId, {
-        run: async (signal) => {
-          await startEffect(device, renderCtx, signal);
-        },
-      });
+      if (device.driver.appManagesPlayback) await device.setMode('rt');
+      this.startLiveEffect(device, effect);
     } else {
       device.setCurrentEffect(null);
       this.taskExecutor.abortTask(deviceId);
+      if (device.driver.appManagesPlayback) await device.setMode('off');
     }
     markDirty();
   }
 
+  private startLiveEffect(device: DeviceHelper, effect: EffectWrapper): void {
+    const renderCtx = new RenderContextImpl(device, effect);
+    this.taskExecutor.startAndAbortPreviousTask(device.id, {
+      run: (signal) => startEffect(device, renderCtx, signal),
+    });
+  }
+
   getBuffer(deviceId: string, sequencePreview = false): FrameBuffer {
     const device = this.getOnlineDevice(deviceId);
-    const buffer = device.buffer;
+    const buffer = device.getPreviewBuffer();
     if (!sequencePreview || !device.isSequencePreviewReversed() || !buffer.base64_encoded) {
       return buffer;
     }
@@ -415,6 +442,7 @@ export class DeviceService {
    */
   async sendMovie(deviceId: string, effectId: string): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
+    if (!device.capabilities.movie) throw new Error('This device does not support movies');
 
     const effect = effects[effectId];
     if (!effect) {
@@ -486,6 +514,9 @@ export class DeviceService {
 
   async setParameters(deviceId: string, parameters: { id: string; value: ParameterValue }[]): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
+    if (parameters.some((param) => !device.supportsParameter(param.id))) {
+      throw new Error('One or more parameters are unavailable for this device');
+    }
 
     logger.withMetadata({ device_id: deviceId, parameters }).trace(`setParameters called`);
     const params = await device.getParameters();
@@ -520,6 +551,7 @@ export class DeviceService {
       if (currentEffect && currentEffect.id === effectId) {
         device.setCurrentEffect(null);
         this.taskExecutor.abortTask(device.id);
+        if (device.driver.appManagesPlayback) void device.setMode('off');
       }
     }
     deleteEffect(effectId);
@@ -541,13 +573,8 @@ export class DeviceService {
       const currentEffect = device.getCurrentEffect();
       if (currentEffect && currentEffect.id === effectId) {
         device.setCurrentEffect(newWrapper);
-        if (device.isOnline()) {
-          const renderCtx = new RenderContextImpl(device, newWrapper);
-          this.taskExecutor.startAndAbortPreviousTask(device.id, {
-            run: async (signal) => {
-              await startEffect(device, renderCtx, signal);
-            },
-          });
+        if (device.isOnline() && (!device.driver.appManagesPlayback || device.getMode() === 'rt')) {
+          this.startLiveEffect(device, newWrapper);
         }
       }
     }
@@ -559,15 +586,16 @@ export class DeviceService {
    */
   removeDevice(deviceId: string): { success: true } | { success: false; error: string } {
     try {
+      const device = devices[deviceId];
+      removeDevice(deviceId);
       this.taskExecutor.abortTask(deviceId);
       this.stopAutoRotate(deviceId);
 
-      const device = devices[deviceId];
       if (device) {
         device.setCurrentEffect(null);
       }
 
-      removeDevice(deviceId);
+      markDirty();
       return { success: true };
     } catch (error) {
       if (error instanceof RemoveDeviceError) {
@@ -593,7 +621,7 @@ export class DeviceService {
       this.initAutoRotateForDevice(device);
       return { success: true };
     }
-    return { success: false, error: `Device ${deviceId} is still unreachable at ${device.apiClient.getIp()}.` };
+    return { success: false, error: `Device ${deviceId} is still unreachable at ${device.driver.getIp()}.` };
   }
 
   /**
@@ -603,6 +631,16 @@ export class DeviceService {
   async discoverDevices(): Promise<{ devices: DiscoveredDevice[] }> {
     const found = await discoverDevices();
     return { devices: found };
+  }
+
+  async tryVirtualDevice(): Promise<{ success: true; deviceId: string; deviceName: string }> {
+    const alreadyAdded = Boolean(devices[VIRTUAL_DEVICE_ID]);
+    const device = addVirtualDevice();
+    if (!alreadyAdded) {
+      this.initAutoRotateForDevice(device);
+      await this.setMode(device.id, 'rt');
+    }
+    return { success: true, deviceId: device.id, deviceName: device.alias };
   }
 
   /**

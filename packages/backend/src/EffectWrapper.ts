@@ -192,9 +192,9 @@ export class EffectWrapper {
     this.mappingModeChangeListeners.delete(listener);
   }
 
-  public async computePoints1D(count: number, getPoints2D: () => Promise<LedPoint2D[]>): Promise<LedPoint1D[]> {
+  public async computePoints1D(count: number, getPoints2D?: () => Promise<LedPoint2D[]>): Promise<LedPoint1D[]> {
     const mode = this.mappingMode.value as MappingMode;
-    if (mode === MappingMode.UseDistanceAsPosition) {
+    if (!getPoints2D || mode === MappingMode.UseDistanceAsPosition) {
       return EffectWrapper.getSimplePoints1D(count, this.ledsPerPixel.value);
     }
     const points = await getPoints2D();

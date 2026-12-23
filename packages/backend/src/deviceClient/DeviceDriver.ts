@@ -1,0 +1,33 @@
+import type { z } from 'zod';
+import type { LedType } from '../color/Color8bit';
+import type { FrameBuffer } from '../render/FrameOutputStream';
+import type { SummaryResponseSchema } from './ApiContract';
+import type { DeviceModeType, SetLedMovieConfigRequestType } from './ApiClient';
+
+export interface DeviceDriver {
+  getIp(): string | undefined;
+  readonly supportedModes: readonly DeviceModeType[];
+  readonly appManagesPlayback?: boolean;
+  readonly defaultFrameRate?: number;
+  gestalt(): Promise<{ device_name: string; number_of_led: number; frame_rate: number; led_profile: LedType }>;
+  getSummary(): Promise<{
+    led_mode: { mode: DeviceModeType };
+    filters: z.infer<typeof SummaryResponseSchema>['filters'];
+  }>;
+  getLedConfig(): Promise<{ strings: { length: number }[] }>;
+  setMode(mode: DeviceModeType): Promise<unknown>;
+  setBrightnessAbsolute(value: number): Promise<unknown>;
+  setSaturationAbsolute(value: number): Promise<unknown>;
+  getLayout?(): Promise<{ coordinates: { x: number; y: number }[] }>;
+  sendLedValues?(values: number[]): Promise<unknown>;
+  postMovieFull?(
+    data: Buffer,
+    onProgress?: (bytesSent: number, totalBytes: number) => void
+  ): Promise<{
+    frames_number: number;
+  }>;
+  setLedMovieConfig?(config: SetLedMovieConfigRequestType): Promise<unknown>;
+  getLedMovieConfig?(): Promise<unknown>;
+  getLedEffects?(): Promise<unknown>;
+  getPreviewBuffer?(buffer: FrameBuffer): FrameBuffer;
+}

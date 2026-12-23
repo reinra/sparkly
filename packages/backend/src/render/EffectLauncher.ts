@@ -46,11 +46,17 @@ async function buildFrameFormat(renderCtx: RenderContext): Promise<FrameFormat> 
 
 export async function startEffect(device: DeviceHelper, renderCtx: RenderContext, signal: AbortSignal) {
   const previewLedMapper = await renderCtx.getLedMapper('preview');
+  const preview = new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(device.buffer), previewLedMapper);
+  if (!device.driver.sendLedValues) {
+    if (!signal.aborted) await renderer.renderLive(renderCtx, preview, signal);
+    return;
+  }
   const liveLedMapper = await renderCtx.getLedMapper('live');
   const frameFormat = await buildFrameFormat(renderCtx);
+  if (signal.aborted) return;
   const output = new MultipleFrameOutputStream([
-    new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(device.buffer), previewLedMapper),
-    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.apiClient, frameFormat), liveLedMapper),
+    preview,
+    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.driver, frameFormat), liveLedMapper),
   ]);
   await prepareForSendingLedValues(device);
 
@@ -94,6 +100,9 @@ export async function sendEffectAsMovie(
   signal: AbortSignal,
   progressCb?: MovieProgressCallback
 ) {
+  if (!device.driver.postMovieFull || !device.driver.setLedMovieConfig) {
+    throw new Error('This device does not support movies');
+  }
   const ledMapper = await renderCtx.getLedMapper('movie');
   const frameFormat = await buildFrameFormat(renderCtx);
   const movieBuffer = new MovieBufferOutputStream(frameFormat);
@@ -123,7 +132,7 @@ export async function sendEffectAsMovie(
   progressCb?.onUploadStart(movieBuffer.getFrameCount(), movieData.byteLength, effectDurationMs);
 
   const postStart = Date.now();
-  const movieResult = await device.apiClient.postMovieFull(movieData, (bytesSent, bytesTotal) => {
+  const movieResult = await device.driver.postMovieFull(movieData, (bytesSent, bytesTotal) => {
     progressCb?.onUploadProgress(bytesSent, bytesTotal);
   });
   const postDuration = Date.now() - postStart;
@@ -131,7 +140,7 @@ export async function sendEffectAsMovie(
 
   progressCb?.onConfiguring();
 
-  await device.apiClient.setLedMovieConfig({
+  await device.driver.setLedMovieConfig({
     frame_delay: frameMs,
     leds_number: frameFormat.led_count,
     frames_number: movieBuffer.getFrameCount(),

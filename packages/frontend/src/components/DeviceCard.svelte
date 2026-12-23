@@ -16,7 +16,8 @@
   let brightness = $derived(device.brightness);
   let mode = $derived(device.mode);
   let effect = $derived(device.effect);
-  let deviceModes = $derived(deviceStore.deviceModes);
+  let deviceModes = $derived(deviceStore.deviceModes.filter((mode) => device.capabilities.modes.includes(mode.key)));
+  let availableEffects = $derived(effects.filter((effect) => device.capabilities.mapping || effect.pointType === '1D'));
   let isOnline = $derived(deviceStore.isOnline(device));
   let isOffline = $derived(deviceStore.isOffline(device));
   let isConnecting = $derived(deviceStore.isConnecting(device));
@@ -170,7 +171,9 @@
     </div>
   {:else}
     <div class="device-info">
-      <p><strong>IP:</strong> {device.ip}</p>
+      {#if device.ip}
+        <p><strong>IP:</strong> {device.ip}</p>
+      {/if}
       {#if device.led_count}
         <p><strong>LED Count:</strong> {device.led_count}</p>
       {/if}
@@ -190,7 +193,7 @@
         <strong>Effect:</strong>
         <select value={effect?.id} onchange={updateEffect} disabled={updating}>
           <option value={null}>(None)</option>
-          {#each groupEffectsByCategory(effects, deviceStore.effectCategories) as group}
+          {#each groupEffectsByCategory(availableEffects, deviceStore.effectCategories) as group}
             <optgroup label={group.label}>
               {#each group.effects as eff}
                 <option value={eff.id}>{eff.name}</option>
@@ -211,8 +214,15 @@
           {/if}
         </div>
       {/if}
-      <button onclick={sendMovie} disabled={updating || !effect}>Send movie</button>
-      <DeviceBufferViewer deviceId={device.id} disableLive={showMovieDialog} />
+      {#if device.capabilities.movie}
+        <button onclick={sendMovie} disabled={updating || !effect}>Send movie</button>
+      {/if}
+      <DeviceBufferViewer
+        deviceId={device.id}
+        disableLive={showMovieDialog}
+        supportsMapping={device.capabilities.mapping}
+        startLive={device.capabilities.previewByDefault}
+      />
     </div>
   {/if}
 </div>

@@ -27,6 +27,7 @@ export class TaskExecutor {
     const abortController = new AbortController();
     this.abortControllers[key] = abortController;
     setImmediate(async () => {
+      if (abortController.signal.aborted) return;
       logger.info(`Starting task with key '${key}'`);
       try {
         await task.run(abortController.signal);

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { closeUdpSocket, sendLedValues } from './UdpSend';
 import { apiContract, EnabledDisabledSchema, AbsoluteOrRelativeSchema, DeviceModeSchema } from './ApiContract';
 import { logger } from '../logger';
+import type { DeviceDriver } from './DeviceDriver';
 
 type ApiNoAuthClientType = typeof dummyNoAuthClient;
 type ApiClientType = typeof dummyClient;
@@ -64,7 +65,8 @@ const dummyClient = initClient(apiContract, {
   },
 });
 
-export class TwinklyApiClient {
+export class TwinklyApiClient implements DeviceDriver {
+  readonly supportedModes = DeviceModeSchema.options;
   private readonly baseUrl: string;
   private readonly clientNoAuth: ApiNoAuthClientType;
   private authenticationToken: string | null = null;

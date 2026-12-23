@@ -1,6 +1,7 @@
 import { ParameterGroup, RangeTrack } from '@sparkly/common';
 import { BooleanEffectParameter, EffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
-import { GestaltResponseType, TwinklyApiClient, type DeviceModeType } from './deviceClient/ApiClient';
+import type { DeviceModeType } from './deviceClient/ApiClient';
+import type { DeviceDriver } from './deviceClient/DeviceDriver';
 import {
   DynamicParameterStorageView,
   EffectParameterStorage,
@@ -62,8 +63,8 @@ export class DeviceHelper {
   public readonly buffer: FrameBuffer = { base64_encoded: null, phase: null };
 
   private ledMappingCache: LedMapping | null = null;
-  private gestaltCache: GestaltResponseType | null = null;
-  private summaryCache: Awaited<ReturnType<TwinklyApiClient['getSummary']>> | null = null;
+  private gestaltCache: Awaited<ReturnType<DeviceDriver['gestalt']>> | null = null;
+  private summaryCache: Awaited<ReturnType<DeviceDriver['getSummary']>> | null = null;
   private deviceParams = new EffectParameterStorage();
   private deviceConnected = false;
   private currentEffect: EffectWrapper | null = null;
@@ -102,7 +103,7 @@ export class DeviceHelper {
       transient: true,
     },
     async (_parameter, _oldValue, newValue) => {
-      await this.apiClient.setBrightnessAbsolute(newValue);
+      await this.driver.setBrightnessAbsolute(newValue);
     }
   );
   private readonly saturation: RangeEffectParameter = this.deviceParams.register(
@@ -120,7 +121,7 @@ export class DeviceHelper {
       transient: true,
     },
     async (_parameter, _oldValue, newValue) => {
-      await this.apiClient.setSaturationAbsolute(newValue);
+      await this.driver.setSaturationAbsolute(newValue);
     }
   );
   private readonly maxFps: RangeEffectParameter = this.deviceParams.register({
@@ -249,9 +250,45 @@ export class DeviceHelper {
 
   public constructor(
     public readonly id: string,
-    public readonly apiClient: TwinklyApiClient,
+    public readonly driver: DeviceDriver,
     public alias: string
-  ) {}
+  ) {
+    this.maxFps.value = driver.defaultFrameRate ?? DeviceHelper.DEFAULT_MAX_FPS;
+    if (driver.defaultFrameRate !== undefined) this.deviceParams.snapshotDefaults();
+    if (driver.getPreviewBuffer) {
+      this.brightness.description = 'Brightness of the preview LEDs';
+      this.brightness.transient = false;
+      this.saturation.description = 'Color saturation of the preview LEDs';
+      this.saturation.transient = false;
+    }
+  }
+
+  get persistenceKey(): string {
+    return this.driver.getIp() ?? this.id;
+  }
+
+  get capabilities() {
+    return {
+      modes: [...this.driver.supportedModes],
+      mapping: Boolean(this.driver.getLayout),
+      movie: Boolean(this.driver.postMovieFull && this.driver.setLedMovieConfig),
+      previewByDefault: Boolean(this.driver.getPreviewBuffer),
+    };
+  }
+
+  supportsEffect(effect: AnyEffect): boolean {
+    return effect.pointType === '1D' || this.capabilities.mapping;
+  }
+
+  supportsParameter(id: string): boolean {
+    if (id === 'effect.wrapper.mode') return this.capabilities.mapping;
+    if (id === 'effect.wrapper.loopCycles') return this.capabilities.movie;
+    return true;
+  }
+
+  getPreviewBuffer(): FrameBuffer {
+    return this.driver.getPreviewBuffer?.(this.buffer) ?? this.buffer;
+  }
 
   public isOnline(): boolean {
     return this.connectionStatus === ConnectionStatus.ONLINE;
@@ -295,7 +332,7 @@ export class DeviceHelper {
     ) {
       return this.summaryCache;
     }
-    this.summaryCache = await this.apiClient.getSummary();
+    this.summaryCache = await this.driver.getSummary();
     this.lastDeviceRefreshTime = Date.now();
     return this.summaryCache;
   }
@@ -314,7 +351,7 @@ export class DeviceHelper {
 
   private async detectFirstStringMapper(): Promise<void> {
     try {
-      const { strings } = await this.apiClient.getLedConfig();
+      const { strings } = await this.driver.getLedConfig();
       if (strings.length === 2) {
         const firstStringLength = strings[0].length;
         this.firstStringMapper = new SegmentedLedMapper([
@@ -337,6 +374,7 @@ export class DeviceHelper {
   public async refreshStateFromDeviceIfStale(): Promise<boolean> {
     await this.ensureConnected();
     const lastRefresh = this.lastDeviceRefreshTime;
+    if (Date.now() - lastRefresh < DeviceHelper.DEVICE_REFRESH_INTERVAL_MS) return false;
     await this.loadStateFromDevice();
     return this.lastDeviceRefreshTime !== lastRefresh;
   }
@@ -351,7 +389,7 @@ export class DeviceHelper {
   }
 
   public async setMode(mode: DeviceModeType): Promise<void> {
-    await this.apiClient.setMode(mode);
+    await this.driver.setMode(mode);
     this.currentMode = mode;
   }
 
@@ -375,7 +413,7 @@ export class DeviceHelper {
     await this.loadStateFromDevice();
 
     // Only use device frame rate as initial default; keep persisted value if restored
-    if (this.maxFps.value === DeviceHelper.DEFAULT_MAX_FPS) {
+    if (this.driver.defaultFrameRate === undefined && this.maxFps.value === DeviceHelper.DEFAULT_MAX_FPS) {
       this.maxFps.value = (await this.getGestalt()).frame_rate;
     }
 
@@ -398,11 +436,11 @@ export class DeviceHelper {
     return 1000 / this.getMaxFps();
   }
 
-  public async getGestalt(): Promise<GestaltResponseType> {
+  public async getGestalt(): ReturnType<DeviceDriver['gestalt']> {
     if (this.gestaltCache) {
       return this.gestaltCache;
     }
-    this.gestaltCache = await this.apiClient.gestalt();
+    this.gestaltCache = await this.driver.gestalt();
     return this.gestaltCache;
   }
 
@@ -433,7 +471,10 @@ export class DeviceHelper {
     if (this.points1DCache) {
       return this.points1DCache;
     }
-    this.points1DCache = await this.currentEffect!.computePoints1D(count, () => this.getPoints2D(count));
+    this.points1DCache = await this.currentEffect!.computePoints1D(
+      count,
+      this.driver.getLayout ? () => this.getPoints2D(count) : undefined
+    );
     return this.points1DCache;
   }
 
@@ -449,7 +490,8 @@ export class DeviceHelper {
     if (this.ledMappingCache) {
       return this.ledMappingCache;
     }
-    const layout = await this.apiClient.getLayout();
+    if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
+    const layout = await this.driver.getLayout();
 
     // Find min/max for normalization
     let minX = Infinity,
@@ -538,24 +580,32 @@ export class DeviceHelper {
       },
       {
         title: 'Gestalt',
-        content: await this.apiClient.gestalt(),
+        content: await this.driver.gestalt(),
       },
       {
         title: 'Summary',
-        content: await this.apiClient.getSummary(),
+        content: await this.driver.getSummary(),
       },
       {
         title: 'LED Config',
-        content: await this.apiClient.getLedConfig(),
+        content: await this.driver.getLedConfig(),
       },
-      {
-        title: 'Movie Config',
-        content: await this.apiClient.getLedMovieConfig(),
-      },
-      {
-        title: 'Effects',
-        content: await this.apiClient.getLedEffects(),
-      },
+      ...(this.driver.getLedMovieConfig
+        ? [
+            {
+              title: 'Movie Config',
+              content: await this.driver.getLedMovieConfig(),
+            },
+          ]
+        : []),
+      ...(this.driver.getLedEffects
+        ? [
+            {
+              title: 'Effects',
+              content: await this.driver.getLedEffects(),
+            },
+          ]
+        : []),
     ];
   }
 }

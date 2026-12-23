@@ -4,7 +4,7 @@
   interface Props {
     deviceId: string;
     deviceAlias: string;
-    deviceIp: string;
+    deviceIp?: string;
     /** Called when the dialog should be closed. `removed` is true if device was successfully removed. */
     onclose: (removed: boolean) => void;
   }
@@ -58,7 +58,7 @@
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
     <h3>Remove Device</h3>
     <p class="description">
-      Are you sure you want to remove <strong>{deviceAlias}</strong> ({deviceIp})?
+      Are you sure you want to remove <strong>{deviceAlias}</strong>{deviceIp ? ` (${deviceIp})` : ''}?
     </p>
     <p class="warning">This will stop any running effects and remove the device from the configuration.</p>
 

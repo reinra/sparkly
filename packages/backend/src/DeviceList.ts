@@ -1,5 +1,6 @@
 import { TwinklyApiClient, DeviceUnreachableError } from './deviceClient/ApiClient';
-import { loadConfig, addDeviceToConfig, removeDeviceFromConfig } from './config';
+import { loadConfig, addDeviceToConfig, removeDeviceFromConfig, setVirtualDeviceInConfig } from './config';
+import { VIRTUAL_DEVICE_NAME, VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { logger, logError } from './logger';
 import { DeviceHelper, ConnectionStatus } from './DeviceHelper';
 import { discoverDevicesOnNetwork } from './deviceClient/Discovery';
@@ -15,11 +16,30 @@ export const devices: Record<string, DeviceHelper> = Object.fromEntries(
   })
 );
 
+export const VIRTUAL_DEVICE_ID = 'virtual-strip';
+
+function registerVirtualDevice(): DeviceHelper {
+  const device = new DeviceHelper(VIRTUAL_DEVICE_ID, new VirtualDeviceDriver(), VIRTUAL_DEVICE_NAME);
+  device.connectionStatus = ConnectionStatus.ONLINE;
+  devices[device.id] = device;
+  return device;
+}
+
+if (config.virtual_device) registerVirtualDevice();
+
+export function addVirtualDevice(): DeviceHelper {
+  const existing = devices[VIRTUAL_DEVICE_ID];
+  if (existing) return existing;
+  setVirtualDeviceInConfig(true);
+  return registerVirtualDevice();
+}
+
 const RECONNECT_INTERVAL_MS = 30_000; // 30 seconds between reconnect attempts
 let reconnectTimer: ReturnType<typeof setInterval> | null = null;
 
 export async function tryToConnectAll(): Promise<void> {
   for (const device of Object.values(devices)) {
+    if (device.isOnline()) continue;
     await tryConnectDevice(device);
   }
   const onlineCount = Object.values(devices).filter((d) => d.isOnline()).length;
@@ -31,7 +51,7 @@ export async function tryToConnectAll(): Promise<void> {
 async function tryConnectDevice(device: DeviceHelper): Promise<boolean> {
   device.connectionStatus = ConnectionStatus.CONNECTING;
   try {
-    const gestalt = await device.apiClient.gestalt();
+    const gestalt = await device.driver.gestalt();
     device.alias = gestalt.device_name || device.alias;
     await device.refreshFromDevice();
     device.connectionStatus = ConnectionStatus.ONLINE;
@@ -39,8 +59,8 @@ async function tryConnectDevice(device: DeviceHelper): Promise<boolean> {
   } catch {
     device.connectionStatus = ConnectionStatus.OFFLINE;
     logger
-      .withMetadata({ device_id: device.id, ip: device.apiClient.getIp() })
-      .warn(`Device ${device.id} is unreachable at ${device.apiClient.getIp()}`);
+      .withMetadata({ device_id: device.id, ip: device.driver.getIp() })
+      .warn(`Device ${device.id} is unreachable at ${device.driver.getIp()}`);
     return false;
   }
 }
@@ -67,7 +87,7 @@ function startReconnectLoop(): void {
       const reconnected = await tryConnectDevice(device);
       if (reconnected) {
         logger
-          .withMetadata({ device_id: device.id, ip: device.apiClient.getIp() })
+          .withMetadata({ device_id: device.id, ip: device.driver.getIp() })
           .info(`Device ${device.id} reconnected successfully`);
       }
     }
@@ -106,7 +126,7 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
 
   // 2. Check for duplicate IP
   for (const device of Object.values(devices)) {
-    if (device.apiClient.getIp() === trimmedIp) {
+    if (device.driver.getIp() === trimmedIp) {
       throw new AddDeviceError(`A device with IP ${trimmedIp} is already configured (${device.alias}).`);
     }
   }
@@ -127,7 +147,8 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
   }
 
   // 4. Assign next ID and register the device
-  const nextIndex = Object.keys(devices).length + 1;
+  let nextIndex = 1;
+  while (devices[`twinkly-${nextIndex}`]) nextIndex++;
   const deviceId = `twinkly-${nextIndex}`;
   const helper = new DeviceHelper(deviceId, probeClient, deviceName);
   helper.alias = deviceName;
@@ -168,7 +189,12 @@ export function removeDevice(deviceId: string): void {
     throw new RemoveDeviceError(`Device with ID ${deviceId} not found.`);
   }
 
-  const ip = device.apiClient.getIp();
+  const ip = device.driver.getIp();
+  if (ip === undefined) {
+    setVirtualDeviceInConfig(false);
+    delete devices[deviceId];
+    return;
+  }
   delete devices[deviceId];
 
   try {
@@ -195,7 +221,7 @@ export class RemoveDeviceError extends Error {
 export async function discoverDevices(): Promise<DiscoveredDevice[]> {
   const rawResults = await discoverDevicesOnNetwork();
 
-  const configuredIps = new Set(Object.values(devices).map((d) => d.apiClient.getIp()));
+  const configuredIps = new Set(Object.values(devices).map((d) => d.driver.getIp()));
 
   const enriched: DiscoveredDevice[] = [];
 
