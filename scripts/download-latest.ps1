@@ -52,14 +52,20 @@ try {
 
 $releaseDate = $release.published_at
 
-# Resolve the tag to its commit SHA
-$tagRefUrl = "https://api.github.com/repos/$repo/git/ref/tags/$tag"
-try {
-    $tagRef = Invoke-RestMethod -Uri $tagRefUrl -Headers $headers -Method Get
-    $remoteSha = $tagRef.object.sha
-} catch {
-    Write-Host 'ERROR: Failed to resolve tag commit.' -ForegroundColor Red
-    Write-Host $_.Exception.Message
+$asset = $release.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
+if (-not $asset) {
+    Write-Host "ERROR: Asset '$assetName' not found in release." -ForegroundColor Red
+    exit 1
+}
+
+# The fixed release tag names the channel. The ZIP label identifies the build.
+$remoteSha = $asset.label
+if (-not $remoteSha -and $release.body -match '(?m)^Automated dev build from commit ([0-9a-f]{40})\s*$') {
+    # Older packages recorded their commit in the release notes.
+    $remoteSha = $Matches[1]
+}
+if ($remoteSha -notmatch '^[0-9a-f]{40}$') {
+    Write-Host 'ERROR: Release does not identify the packaged build commit.' -ForegroundColor Red
     exit 1
 }
 
@@ -98,19 +104,10 @@ if ((Test-Path $versionFile) -and -not $Force) {
     }
 }
 
-# --- Find the asset download URL ---
-
-$asset = $release.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
-
-if (-not $asset) {
-    Write-Host "ERROR: Asset '$assetName' not found in release." -ForegroundColor Red
-    exit 1
-}
+# --- Download asset ---
 
 $downloadUrl = $asset.browser_download_url
 $totalSize = $asset.size
-
-# --- Download asset ---
 
 $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "sparkly-update-$([System.Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $tempDir | Out-Null

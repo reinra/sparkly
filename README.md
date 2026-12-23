@@ -10,6 +10,8 @@ LED controller for [Twinkly](https://www.twinkly.com/) smart LED devices. Contro
 
 The executable includes the web interface and everything needed to run it.
 
+If an older installation reports it is already up to date after this release change, run `update.cmd -Force` once to install the new updater.
+
 ![Screenshot of sample UI.](docs/images/sample_ui.png)
 
 ## Table of Contents
