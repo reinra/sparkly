@@ -51,7 +51,7 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
   },
 
   getBuffer: async (req, res) => {
-    const buffer = deviceService.getBuffer(req.query.device_id);
+    const buffer = deviceService.getBuffer(req.query.device_id, req.query.view === 'sequence');
     res.json(buffer);
   },
 

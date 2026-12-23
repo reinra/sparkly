@@ -1,11 +1,5 @@
-import { RangeTrack } from '@sparkly/common';
-import {
-  BooleanEffectParameter,
-  EffectParameter,
-  ParameterGroup,
-  ParameterType,
-  RangeEffectParameter,
-} from './ParameterTypes';
+import { ParameterGroup, RangeTrack } from '@sparkly/common';
+import { BooleanEffectParameter, EffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
 import { GestaltResponseType, TwinklyApiClient, type DeviceModeType } from './deviceClient/ApiClient';
 import {
   DynamicParameterStorageView,
@@ -48,6 +42,7 @@ const DEVICE_PREFIX = 'device.';
 const EFFECT_PREFIX = 'effect.';
 
 export function getEffectGroup(parameter: EffectParameter): ParameterGroup {
+  if (parameter.group) return parameter.group;
   if (parameter.id.startsWith(DEVICE_PREFIX)) {
     return ParameterGroup.DEVICE;
   }
@@ -167,6 +162,14 @@ export class DeviceHelper {
     type: ParameterType.BOOLEAN,
     value: false,
   });
+  private readonly reverseSequencePreview: BooleanEffectParameter = this.deviceParams.register({
+    id: 'reverseSequencePreview',
+    name: 'Reverse Sequence preview',
+    description: 'Show the LEDs from last to first in the Sequence preview for this device',
+    type: ParameterType.BOOLEAN,
+    group: ParameterGroup.SEQUENCE_PREVIEW,
+    value: false,
+  });
   private readonly reverseFirstLedString: BooleanEffectParameter = this.deviceParams.register({
     id: 'reverseFirstLedString',
     name: 'Reverse first LED string',
@@ -269,6 +272,10 @@ export class DeviceHelper {
   /** Expose device parameters as an EffectParameterView for callers to read/filter. */
   public getDeviceParams(): EffectParameterView {
     return this.deviceParams;
+  }
+
+  public isSequencePreviewReversed(): boolean {
+    return this.reverseSequencePreview.value;
   }
 
   public async refreshFromDevice(): Promise<void> {

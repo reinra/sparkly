@@ -28,16 +28,18 @@
   interface Props {
     deviceId: string;
     parameters: EffectParameter[];
-    updating: boolean;
+    updating?: boolean;
+    onsaved?: (deviceId: string) => void;
   }
 
-  let { deviceId, parameters, updating = $bindable() }: Props = $props();
+  let { deviceId, parameters, updating = $bindable(false), onsaved }: Props = $props();
 
   type ParameterValue = number | boolean | Hsl | string | Hsl[] | RgbFloat | ColorValue | ColorValue[];
 
   let parameterElements: (HTMLElement | null)[] = [];
   const optimisticValues = new Map<string, ParameterValue>();
   let optimisticVersion = $state(0);
+  let saveFailed = $state(false);
 
   const THROTTLE_MS = 100;
 
@@ -72,24 +74,33 @@
   }
 
   async function sendBackendUpdate(paramId: string, value: ParameterValue) {
+    const targetDeviceId = deviceId;
     const state = getParamState(paramId);
     state.isRunning = true;
     state.pendingValue = null;
     state.lastSendTimestamp = Date.now();
+    saveFailed = false;
 
-    await handleApiUpdate(
+    const saved = await handleApiUpdate(
       () =>
         backendClient.setParameters({
           body: {
-            device_id: deviceId,
+            device_id: targetDeviceId,
             parameters: [{ id: paramId, value }],
           },
         }),
-      async () => {
-        await deviceStore.fetchDevice(deviceId);
-      },
-      () => {}
+      () => {
+        void deviceStore.fetchDevice(targetDeviceId);
+        onsaved?.(targetDeviceId);
+      }
     );
+
+    if (!saved) {
+      saveFailed = true;
+      if (state.pendingValue === null && optimisticValues.delete(paramId)) {
+        bumpOptimisticVersion();
+      }
+    }
 
     state.isRunning = false;
     if (state.pendingValue !== null) {
@@ -203,7 +214,7 @@
     let didChange = false;
     for (const param of currentParams) {
       const optimistic = optimisticValues.get(param.id);
-      if (optimistic && areValuesEqual(param.type, param.value as ParameterValue, optimistic)) {
+      if (optimistic !== undefined && areValuesEqual(param.type, param.value as ParameterValue, optimistic)) {
         optimisticValues.delete(param.id);
         didChange = true;
       }
@@ -323,6 +334,9 @@
         {/if}
       </div>
     {/each}
+    {#if saveFailed}
+      <p role="status">Could not save the setting.</p>
+    {/if}
   </div>
 {/if}
 

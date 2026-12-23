@@ -16,7 +16,9 @@ export const ParameterType = {
 export const ParameterGroup = {
   DEVICE: 'device',
   EFFECT: 'effect',
+  SEQUENCE_PREVIEW: 'sequence-preview',
 } as const;
+export type ParameterGroup = (typeof ParameterGroup)[keyof typeof ParameterGroup];
 
 export const RangeTrack = {
   BRIGHTNESS: 'brightness',
@@ -63,7 +65,7 @@ const EffectParameterBaseSchema = z.object({
     ParameterType.COLOR,
     ParameterType.MULTI_COLOR,
   ]),
-  group: z.enum([ParameterGroup.DEVICE, ParameterGroup.EFFECT]),
+  group: z.nativeEnum(ParameterGroup),
 });
 
 const RangePresentationSchema = z.object({
@@ -561,7 +563,9 @@ export const backendApiContract = c.router({
   getBuffer: {
     method: 'GET',
     path: '/api/buffer',
-    query: DeviceRequestBaseSchema,
+    query: DeviceRequestBaseSchema.extend({
+      view: z.enum(['sequence', '2d-mapping']).optional(),
+    }),
     responses: {
       200: GetBufferResponseSchema,
       500: ErrorResponseSchema,

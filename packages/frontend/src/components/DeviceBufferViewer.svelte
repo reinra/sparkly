@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { ParameterGroup } from '@sparkly/common';
   import { tick } from 'svelte';
   import { backendClient } from '../FrontendApiClient';
+  import { deviceStore } from '../stores/DeviceStore.svelte';
+  import EffectParameters from './EffectParameters.svelte';
 
   interface Props {
     deviceId: string;
@@ -13,7 +16,12 @@
   type DisplayMode = 'sequence' | '2d-mapping';
 
   let displayMode = $state<DisplayMode>('sequence');
-  let bufferData = $state<string | null>(null);
+  let sequencePreviewParameters = $derived(
+    deviceStore.getDevice(deviceId)?.parameters.filter((param) => param.group === ParameterGroup.SEQUENCE_PREVIEW) ?? []
+  );
+  let bufferView = $state<{ deviceId: string; mode: DisplayMode } | null>(null);
+  let bufferMatchesView = $derived(bufferView?.deviceId === deviceId && bufferView.mode === displayMode);
+  let bufferRequest: Promise<void> | null = null;
   let phase = $state<number | null>(null);
   let colors: Array<{ r: number; g: number; b: number }> = [];
   let colorCount = $state(0);
@@ -28,6 +36,12 @@
   let liveFps = $state<number | null>(null);
   const FPS_WINDOW_MS = 5000;
   let frameTimestamps: number[] = [];
+
+  function onSequencePreviewParametersSaved(savedDeviceId: string) {
+    if (savedDeviceId === deviceId && displayMode === 'sequence') {
+      void refreshBuffer();
+    }
+  }
 
   function parseBase64ToColors(base64: string): number {
     try {
@@ -189,34 +203,49 @@
     }
   }
 
-  async function fetchBuffer() {
-    if (fetchingBuffer) return;
+  function fetchBuffer(): Promise<void> {
+    bufferRequest ??= loadBuffer().finally(() => {
+      bufferRequest = null;
+    });
+    return bufferRequest;
+  }
 
+  async function refreshBuffer() {
+    if (!bufferRequest && bufferView?.deviceId !== deviceId) return;
+    await bufferRequest;
+    await fetchBuffer();
+  }
+
+  async function loadBuffer() {
     fetchingBuffer = true;
+    const requestedView = { deviceId, mode: displayMode };
     const fetchStartTime = performance.now();
-    const frameNow = fetchStartTime;
 
     try {
       const result = await backendClient.getBuffer({
         query: {
-          device_id: deviceId,
+          device_id: requestedView.deviceId,
+          view: requestedView.mode,
         },
       });
+
+      if (requestedView.deviceId !== deviceId || requestedView.mode !== displayMode) return;
 
       if (result.status === 200) {
         // Update FPS measurement (sliding average over last 5 seconds)
         if (isLiveEnabled) {
-          frameTimestamps.push(frameNow);
-          const cutoff = frameNow - FPS_WINDOW_MS;
+          frameTimestamps.push(fetchStartTime);
+          const cutoff = fetchStartTime - FPS_WINDOW_MS;
           frameTimestamps = frameTimestamps.filter((t) => t > cutoff);
           if (frameTimestamps.length >= 2) {
-            const windowSpan = frameNow - frameTimestamps[0];
+            const windowSpan = fetchStartTime - frameTimestamps[0];
             liveFps = ((frameTimestamps.length - 1) / windowSpan) * 1000;
           }
         }
 
         phase = result.body.phase ?? null;
-        bufferData = result.body.base64_encoded;
+        const bufferData = result.body.base64_encoded;
+        if (!bufferMatchesView) bufferView = requestedView;
         if (bufferData) {
           colorCount = parseBase64ToColors(bufferData);
 
@@ -225,18 +254,14 @@
           await tick();
 
           // Render on canvas
-          if (displayMode === '2d-mapping') {
-            render2DCanvas();
-          } else {
-            renderSequenceCanvas();
-          }
+          renderCurrentView();
         } else {
           colors.length = 0;
           colorCount = 0;
         }
       } else {
         console.error('Failed to fetch buffer:', result);
-        bufferData = null;
+        bufferView = null;
         phase = null;
         colors.length = 0;
         colorCount = 0;
@@ -252,10 +277,12 @@
       }
     } catch (error) {
       console.error('Error fetching buffer:', error);
-      bufferData = null;
-      phase = null;
-      colors.length = 0;
-      colorCount = 0;
+      if (requestedView.deviceId === deviceId && requestedView.mode === displayMode) {
+        bufferView = null;
+        phase = null;
+        colors.length = 0;
+        colorCount = 0;
+      }
     } finally {
       fetchingBuffer = false;
 
@@ -292,12 +319,8 @@
   }
 
   async function switchDisplayMode(mode: DisplayMode) {
+    if (mode === displayMode) return;
     displayMode = mode;
-
-    // Fetch LED mapping when switching to 2D mode
-    if (mode === '2d-mapping' && ledMapping === null) {
-      await fetchLedMapping();
-    }
 
     // The {#if} block destroys/recreates canvas elements on mode switch,
     // so reset cached dimensions to force a proper resize on the new canvas.
@@ -307,17 +330,7 @@
       lastSeqDpr = 0;
     }
 
-    // Wait for DOM to update — the canvas element for the new mode may not be mounted yet
-    await tick();
-
-    // Re-render if we have colors
-    if (colors.length > 0) {
-      if (mode === '2d-mapping') {
-        render2DCanvas();
-      } else {
-        renderSequenceCanvas();
-      }
-    }
+    await Promise.all([mode === '2d-mapping' && ledMapping === null ? fetchLedMapping() : undefined, refreshBuffer()]);
   }
 
   // Auto-disable live mode when disableLive becomes true, re-enable when it becomes false
@@ -337,20 +350,17 @@
     prevDisableLive = disableLive;
   });
 
-  // Re-render canvas when display mode or mapping changes (not on every color update —
-  // fetchBuffer already calls the render functions directly)
-  $effect(() => {
-    // Track displayMode and ledMapping — re-render when they change
-    const _mode = displayMode;
-    const _mapping = ledMapping;
-    if (colors.length > 0) {
-      if (_mode === '2d-mapping' && _mapping !== null) {
-        render2DCanvas();
-      } else if (_mode === 'sequence') {
-        renderSequenceCanvas();
-      }
+  function renderCurrentView() {
+    if (!bufferMatchesView) return;
+    if (displayMode === '2d-mapping') {
+      render2DCanvas();
+    } else {
+      renderSequenceCanvas();
     }
-  });
+  }
+
+  // Redraw when the canvas mounts or 2D coordinates become available.
+  $effect(renderCurrentView);
 </script>
 
 <div class="buffer-section">
@@ -380,7 +390,13 @@
     </button>
   </div>
 
-  {#if phase != null}
+  <div hidden={displayMode !== 'sequence'}>
+    {#key deviceId}
+      <EffectParameters {deviceId} parameters={sequencePreviewParameters} onsaved={onSequencePreviewParametersSaved} />
+    {/key}
+  </div>
+
+  {#if bufferMatchesView && phase != null}
     <div class="phase-bar">
       <strong>Phase:</strong>
       <div class="phase-track">
@@ -390,7 +406,7 @@
     </div>
   {/if}
 
-  {#if colorCount > 0}
+  {#if bufferMatchesView && colorCount > 0}
     <div class="buffer-data">
       <strong>Buffer Colors ({colorCount} LEDs):</strong>
 

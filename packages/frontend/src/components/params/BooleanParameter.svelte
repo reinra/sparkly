@@ -25,8 +25,8 @@
 </script>
 
 <div class="control-group checkbox-group" title={param.description}>
-  <label for={param.id}>
-    <input use:registerElement id={param.id} type="checkbox" checked={value} onchange={handleChange} />
+  <label>
+    <input use:registerElement type="checkbox" checked={value} onchange={handleChange} />
     <strong>{param.name}</strong>
   </label>
 </div>

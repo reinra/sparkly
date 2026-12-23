@@ -387,9 +387,20 @@ export class DeviceService {
     markDirty();
   }
 
-  getBuffer(deviceId: string): FrameBuffer {
+  getBuffer(deviceId: string, sequencePreview = false): FrameBuffer {
     const device = this.getOnlineDevice(deviceId);
-    return device.buffer;
+    const buffer = device.buffer;
+    if (!sequencePreview || !device.isSequencePreviewReversed() || !buffer.base64_encoded) {
+      return buffer;
+    }
+
+    const bytes = Buffer.from(buffer.base64_encoded, 'base64');
+    const reversed = Buffer.alloc(bytes.length);
+    for (let offset = 0; offset < bytes.length; offset += 3) {
+      bytes.copy(reversed, bytes.length - offset - 3, offset, offset + 3);
+    }
+
+    return { ...buffer, base64_encoded: reversed.toString('base64') };
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {

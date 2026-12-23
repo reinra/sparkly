@@ -1,4 +1,4 @@
-import type { RangePresentation } from '@sparkly/common';
+import type { ParameterGroup, RangePresentation } from '@sparkly/common';
 
 export enum ParameterType {
   RANGE = 'range',
@@ -25,16 +25,12 @@ export function hslColorValue(hsl: Hsl): ColorValueHsl {
   return { mode: ColorMode.HSL, hsl };
 }
 
-export enum ParameterGroup {
-  DEVICE = 'device',
-  EFFECT = 'effect',
-}
-
 export interface BaseEffectParameter {
   id: string;
   name: string;
   description: string;
   type: ParameterType;
+  group?: ParameterGroup; // Overrides the UI group inferred from the storage prefix
   hidden?: boolean; // If true, this parameter should not be exposed in the UI
   transient?: boolean; // If true, this parameter is excluded from state persistence
 }
