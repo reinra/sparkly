@@ -3,6 +3,12 @@
 All notable user-facing changes to Sparkly are documented in this file.
 Grouped by week, labeled with the Monday date.
 
+## Week of 2026-12-21
+
+- Launching Sparkly again closes the previous instance and saves pending settings.
+- Updates close the running copy from the installation being updated before replacing it.
+- The home page now opens Devices directly.
+
 ## Week of 2026-03-09
 
 - Added dark mode / light mode theme toggle

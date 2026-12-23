@@ -1,12 +1,13 @@
 import { initClient } from '@ts-rest/core';
-import { backendApiContract } from '@sparkly/common';
+import { backendApiContract, DEV_BACKEND_PORT } from '@sparkly/common';
 
 // Create a type-safe client for the backend API
 const getBaseUrl = () => {
   if (typeof window !== 'undefined') {
-    return `${window.location.protocol}//${window.location.hostname}:3001`;
+    return window.location.origin;
   }
-  return 'http://localhost:3001'; // Fallback for SSR
+  const port = import.meta.env.DEV ? DEV_BACKEND_PORT : 3001;
+  return `http://localhost:${port}`;
 };
 
 export const backendClient = initClient(backendApiContract, {

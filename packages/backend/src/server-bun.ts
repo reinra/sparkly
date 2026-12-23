@@ -6,8 +6,9 @@ import { registerRoutes } from './TypedHandler';
 import { tryToConnectAll } from './DeviceList';
 import { apiRoutes } from './ApiRoutes';
 import { openBrowser } from './utils/BrowserUtils';
-import { initializeState } from './StateManager';
+import { flushPendingState, initializeState } from './StateManager';
 import { ensurePortAvailable, listenWithPortCheck } from './utils/ServerUtils';
+import { claimSingleInstanceControl } from './utils/SingleInstanceControl';
 
 // @ts-ignore
 import { handler } from '../../frontend/build/handler.js';
@@ -16,7 +17,18 @@ import { assets } from './generated/assets';
 
 const PORT = 3001;
 
-// Bail out early if another instance is already running
+let stopRunningServer: (() => void) | undefined;
+try {
+  await claimSingleInstanceControl(() => {
+    if (stopRunningServer) stopRunningServer();
+    else process.exit(0);
+  });
+} catch (error) {
+  logError(error).error('Could not claim the Sparkly instance control port');
+  process.exit(1);
+}
+
+// An older executable, a dev server, or another application may still own the HTTP port.
 await ensurePortAvailable(PORT);
 
 const app = express();
@@ -63,7 +75,7 @@ app.use(async (req, res, next) => {
 // The handler will take care of SSR and other routes
 app.use(handler);
 
-listenWithPortCheck(app, PORT, () => {
+const server = listenWithPortCheck(app, PORT, () => {
   initializeState();
   const url = `http://localhost:${PORT}`;
   logger.info(`Bundled server running on ${url}`);
@@ -74,7 +86,23 @@ listenWithPortCheck(app, PORT, () => {
   }
 
   // Open browser after a short delay
-  setTimeout(() => openBrowser(url), 1000);
+  const browserTimer = setTimeout(() => openBrowser(url), 1000);
+
+  let stopping = false;
+  stopRunningServer = () => {
+    if (stopping) return;
+    stopping = true;
+    clearTimeout(browserTimer);
+    logger.info('Closing Sparkly and saving state for the next launch');
+
+    const finish = () => {
+      clearTimeout(deadline);
+      flushPendingState();
+      process.exit(0);
+    };
+    const deadline = setTimeout(finish, 2000);
+    server.close(finish);
+  };
 
   tryToConnectAll().catch((error: unknown) => {
     logError(error).error('Failed to refresh device aliases on startup');

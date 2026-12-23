@@ -74,10 +74,14 @@ export function startAutoSave(): void {
 
 // ── Shutdown hooks ────────────────────────────────────────────────────
 
+export function flushPendingState(): void {
+  if (dirty) saveState();
+}
+
 export function setupShutdownHooks(): void {
   const onShutdown = (signal: string) => {
     logger.info(`Received ${signal}, saving state before exit...`);
-    if (dirty) saveState();
+    flushPendingState();
     process.exit(0);
   };
 

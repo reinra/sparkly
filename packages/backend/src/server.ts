@@ -1,17 +1,15 @@
 import express from 'express';
 import cors from 'cors';
 import { logger, logError } from './logger';
-import { backendApiContract } from '@sparkly/common';
+import { backendApiContract, DEV_BACKEND_PORT } from '@sparkly/common';
 import { registerRoutes } from './TypedHandler';
 import { tryToConnectAll } from './DeviceList';
 import { apiRoutes } from './ApiRoutes';
 import { initializeState } from './StateManager';
 import { ensurePortAvailable, listenWithPortCheck } from './utils/ServerUtils';
 
-const PORT = 3001;
-
 // Bail out early if another instance is already running
-await ensurePortAvailable(PORT);
+await ensurePortAvailable(DEV_BACKEND_PORT);
 
 const app = express();
 
@@ -22,9 +20,9 @@ app.use(express.json());
 // Register all API routes (shared with production server)
 registerRoutes(app, backendApiContract, apiRoutes);
 
-listenWithPortCheck(app, PORT, () => {
+listenWithPortCheck(app, DEV_BACKEND_PORT, () => {
   initializeState();
-  logger.info(`Backend server running on http://localhost:${PORT}`);
+  logger.info(`Backend server running on http://localhost:${DEV_BACKEND_PORT}`);
 
   tryToConnectAll().catch((error: unknown) => {
     logError(error).error('Failed to refresh device aliases on startup');

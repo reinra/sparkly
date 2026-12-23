@@ -368,7 +368,7 @@ docs/                # Developer documentation
 
 Install Node.js 24 LTS with npm. Node.js 22.12 or later in the 22.x series also works.
 
-On Windows, run `startDev.cmd` from the checkout. It stops any previous dev servers from that checkout, installs missing or changed dependencies, builds the shared package, and opens separate consoles for both servers with hot reload. Open the frontend at <http://localhost:5173>. The backend API runs at <http://localhost:3001>.
+On Windows, run `startDev.cmd` from the checkout. It stops any previous dev servers from that checkout, installs missing or changed dependencies, builds the shared package, and opens separate consoles for both servers with hot reload. Open the frontend at <http://localhost:5173>. It forwards API requests to the dev backend on port 3002, so the packaged app can run alongside it on port 3001.
 
 To run the same steps manually:
 
@@ -377,7 +377,7 @@ To run the same steps manually:
 npm install --include=dev --engine-strict
 npm run build:common
 
-# Start backend (http://localhost:3001)
+# Start backend (http://localhost:3002)
 npm run dev:backend
 
 # In another terminal — start frontend (http://localhost:5173)
@@ -388,7 +388,7 @@ npm run dev:frontend
 
 | Script                         | Description                                            |
 | ------------------------------ | ------------------------------------------------------ |
-| `npm run dev:backend`          | Backend with hot reload (port 3001)                    |
+| `npm run dev:backend`          | Backend with hot reload (port 3002)                    |
 | `npm run dev:frontend`         | Frontend with hot reload (port 5173)                   |
 | `npm run build`                | Build all packages                                     |
 | `npm run build:common`         | Build shared types                                     |

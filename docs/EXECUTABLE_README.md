@@ -13,6 +13,8 @@ To run without checking for updates, launch `sparkly.exe` directly.
 
 To check for updates without starting, run `update.cmd`.
 
+Launching Sparkly again closes the running copy after saving pending settings. An update closes the running executable from the installation being updated. If an older version cannot close automatically, close Sparkly and run the update again.
+
 ## Using Sparkly
 
 ### Adding Devices

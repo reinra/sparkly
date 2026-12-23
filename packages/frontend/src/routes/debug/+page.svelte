@@ -13,7 +13,7 @@
     try {
       const result = await handleApiCall<HelloResponse>(
         () => backendClient.hello(),
-        'Failed to connect to backend. Make sure the backend server is running on port 3001.'
+        'Failed to connect to the backend. Make sure the server is running.'
       );
       message = result.message;
     } catch (e) {

@@ -150,32 +150,68 @@ try {
     exit 1
 }
 
-# --- Extract and copy ---
+function Stop-InstalledSparkly {
+    $executable = Join-Path $scriptDir 'sparkly.exe'
+    $instances = Get-Process -Name 'sparkly' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable }
 
-$extractDir = Join-Path $tempDir 'extracted'
-Write-Host 'Extracting...'
-Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+    foreach ($instance in $instances) {
+        if ($instance.HasExited) { continue }
+        Write-Host 'Closing Sparkly before installing the update...'
+        $client = [System.Net.Sockets.TcpClient]::new()
+        try {
+            # Keep this address and protocol aligned with SingleInstanceControl.ts.
+            if (-not $client.ConnectAsync('127.0.0.1', 49328).Wait(2000)) {
+                throw 'Sparkly did not answer the control connection.'
+            }
+            $stream = $client.GetStream()
+            $stream.ReadTimeout = 2000
+            $stream.WriteTimeout = 2000
+            $request = [System.Text.Encoding]::UTF8.GetBytes("sparkly-shutdown $($instance.Id)" + [char]10)
+            $stream.Write($request, 0, $request.Length)
+            $reader = [System.IO.StreamReader]::new($stream)
+            if ($reader.ReadLine() -ne 'sparkly-shutting-down') {
+                throw 'Sparkly did not accept the shutdown request.'
+            }
+        } catch {
+            if ($instance.HasExited) { continue }
+            throw "Could not close the installed Sparkly. Close it manually and retry the update. $($_.Exception.Message)"
+        } finally {
+            $client.Dispose()
+        }
 
-# Copy all files from extracted directory to script directory, overwriting existing
-$filesToCopy = Get-ChildItem -Path $extractDir -File -Recurse
-$copiedCount = 0
-
-foreach ($file in $filesToCopy) {
-    $relativePath = $file.FullName.Substring($extractDir.Length + 1)
-    $destination = Join-Path $scriptDir $relativePath
-    $destinationDir = Split-Path -Parent $destination
-
-    if (-not (Test-Path $destinationDir)) {
-        New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
+        if (-not $instance.WaitForExit(8000)) {
+            throw 'Sparkly did not exit in time. Close it manually and retry the update.'
+        }
     }
-
-    Copy-Item -Path $file.FullName -Destination $destination -Force
-    $copiedCount++
 }
 
-# --- Cleanup ---
+# --- Extract and copy ---
 
-Remove-Item -Recurse -Force $tempDir -ErrorAction SilentlyContinue
+try {
+    $extractDir = Join-Path $tempDir 'extracted'
+    Write-Host 'Extracting...'
+    Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $extractDir 'sparkly.exe') -PathType Leaf)) {
+        throw 'The update does not contain sparkly.exe.'
+    }
+
+    Stop-InstalledSparkly
+
+    $filesToCopy = Get-ChildItem -LiteralPath $extractDir -File -Recurse
+    $copiedCount = 0
+    foreach ($file in $filesToCopy) {
+        $relativePath = $file.FullName.Substring($extractDir.Length + 1)
+        $destination = Join-Path $scriptDir $relativePath
+        $destinationDir = Split-Path -Parent $destination
+        if (-not (Test-Path -LiteralPath $destinationDir)) {
+            New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
+        }
+        Copy-Item -LiteralPath $file.FullName -Destination $destination -Force
+        $copiedCount++
+    }
+} finally {
+    Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 Write-Host "Updated successfully ($copiedCount files)." -ForegroundColor Green
 $global:Updated = $true

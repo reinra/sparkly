@@ -57,7 +57,7 @@ export async function ensurePortAvailable(port: number): Promise<void> {
  * instead of silently failing (which would allow two instances to appear
  * to run simultaneously while only the first one actually serves requests).
  */
-export function listenWithPortCheck(app: Express, port: number, onListening: () => void): void {
+export function listenWithPortCheck(app: Express, port: number, onListening: () => void) {
   const server = app.listen(port, onListening);
 
   server.on('error', (error: NodeJS.ErrnoException) => {
@@ -68,4 +68,6 @@ export function listenWithPortCheck(app: Express, port: number, onListening: () 
     // Surface other errors clearly too
     exitWithDelay(`Server error: ${error.message}`);
   });
+
+  return server;
 }
