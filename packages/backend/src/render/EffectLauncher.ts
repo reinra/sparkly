@@ -45,12 +45,12 @@ async function buildFrameFormat(renderCtx: RenderContext): Promise<FrameFormat> 
 }
 
 export async function startEffect(device: DeviceHelper, renderCtx: RenderContext, signal: AbortSignal) {
-  const basicLedMapper = await renderCtx.getLedMapper(false);
-  const fixedLedMapper = await renderCtx.getLedMapper(true);
+  const previewLedMapper = await renderCtx.getLedMapper('preview');
+  const liveLedMapper = await renderCtx.getLedMapper('live');
   const frameFormat = await buildFrameFormat(renderCtx);
   const output = new MultipleFrameOutputStream([
-    new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(device.buffer), basicLedMapper),
-    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.apiClient, frameFormat), fixedLedMapper),
+    new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(device.buffer), previewLedMapper),
+    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.apiClient, frameFormat), liveLedMapper),
   ]);
   await prepareForSendingLedValues(device);
 
@@ -94,7 +94,7 @@ export async function sendEffectAsMovie(
   signal: AbortSignal,
   progressCb?: MovieProgressCallback
 ) {
-  const ledMapper = await renderCtx.getLedMapper(true);
+  const ledMapper = await renderCtx.getLedMapper('movie');
   const frameFormat = await buildFrameFormat(renderCtx);
   const movieBuffer = new MovieBufferOutputStream(frameFormat);
 

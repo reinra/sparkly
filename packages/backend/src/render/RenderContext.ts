@@ -1,7 +1,7 @@
 import type { RgbFloat } from '../color/ColorFloat';
 import type { LedType, Rgb24 } from '../color/Color8bit';
 import type { LedPoint1D, LedPoint2D, AnyEffect } from '../effects/Effect';
-import type { LedMapper } from './LedMapper';
+import type { LedMapper, LedMappingOutput } from './LedMapper';
 import type { DeviceHelper } from '../DeviceHelper';
 import { EffectWrapper } from '../EffectWrapper';
 
@@ -40,8 +40,8 @@ export interface RenderContext {
   /** Number of loop cycles to render when sending effect as a movie. */
   getLoopCycles(): number;
 
-  /** Get LED mapper that compensates for physical wiring order. */
-  getLedMapper(fixStringsIfNeeded: boolean): Promise<LedMapper>;
+  /** Get the LED index mapping for the chosen output. */
+  getLedMapper(output: LedMappingOutput): Promise<LedMapper>;
 }
 
 // ── Implementation ────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ export class RenderContextImpl implements RenderContext {
     return this.effectWrapper.getLoopCycles();
   }
 
-  async getLedMapper(fixStringsIfNeeded: boolean): Promise<LedMapper> {
-    return this.deviceHelper.getLedMapper(fixStringsIfNeeded);
+  async getLedMapper(output: LedMappingOutput): Promise<LedMapper> {
+    return this.deviceHelper.getLedMapper(output);
   }
 }

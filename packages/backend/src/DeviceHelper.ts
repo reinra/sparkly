@@ -23,10 +23,17 @@ import {
 } from './color/ColorFloat';
 import { Rgb24 } from './color/Color8bit';
 import { type AnyEffect, LedPoint1D, LedPoint2D } from './effects/Effect';
-import { IdentityLedMapper, LedMapper, ReverseLedMapper, SegmentedLedMapper } from './render/LedMapper';
+import {
+  IdentityLedMapper,
+  LedMapper,
+  type LedMappingOutput,
+  ReverseLedMapper,
+  SegmentedLedMapper,
+} from './render/LedMapper';
 import { DeviceModeSchema, EnabledDisabledSchema } from './deviceClient/ApiContract';
 import { EffectWrapper } from './EffectWrapper';
 import type { FrameBuffer } from './render/FrameOutputStream';
+import { logError } from './logger';
 
 export interface LedMapping {
   coordinates: LedCoordinates[];
@@ -66,6 +73,7 @@ export class DeviceHelper {
   private deviceConnected = false;
   private currentEffect: EffectWrapper | null = null;
   private points1DCache: LedPoint1D[] | null = null;
+  private firstStringMapper?: LedMapper | null;
   private currentMode: DeviceModeType = DeviceModeSchema.Values.off;
   private lastDeviceRefreshTime = 0;
   private static readonly DEVICE_REFRESH_INTERVAL_MS = 60_000; // 1 minute
@@ -158,6 +166,14 @@ export class DeviceHelper {
     description: 'Reverse LED order for the entire device (e.g. for strips mounted in opposite orientation)',
     type: ParameterType.BOOLEAN,
     value: false,
+  });
+  private readonly reverseFirstLedString: BooleanEffectParameter = this.deviceParams.register({
+    id: 'reverseFirstLedString',
+    name: 'Reverse first LED string',
+    description: 'Reverse LED order within the first string on this two-string device',
+    type: ParameterType.BOOLEAN,
+    value: false,
+    hidden: true,
   });
   private readonly gainRed: RangeEffectParameter = this.deviceParams.register({
     id: 'gainRed',
@@ -279,10 +295,32 @@ export class DeviceHelper {
 
   /** Load latest state from device and update local state. */
   private async loadStateFromDevice(): Promise<void> {
+    const lastRefresh = this.lastDeviceRefreshTime;
     const summary = await this.getCachedSummary();
     this.currentMode = summary.led_mode.mode;
     this.brightness.value = this.getFilterFromSummary(summary, 'brightness') ?? this.brightness.value;
     this.saturation.value = this.getFilterFromSummary(summary, 'saturation') ?? this.saturation.value;
+    if (this.firstStringMapper === undefined && this.lastDeviceRefreshTime !== lastRefresh) {
+      await this.detectFirstStringMapper();
+    }
+  }
+
+  private async detectFirstStringMapper(): Promise<void> {
+    try {
+      const { strings } = await this.apiClient.getLedConfig();
+      if (strings.length === 2) {
+        const firstStringLength = strings[0].length;
+        this.firstStringMapper = new SegmentedLedMapper([
+          { startIndex: 0, mapper: new ReverseLedMapper(firstStringLength) },
+          { startIndex: firstStringLength, mapper: new IdentityLedMapper() },
+        ]);
+        this.reverseFirstLedString.hidden = false;
+      } else {
+        this.firstStringMapper = null;
+      }
+    } catch (error) {
+      logError(error).warn(`Could not read the LED string configuration for device ${this.id}`);
+    }
   }
 
   /**
@@ -453,23 +491,17 @@ export class DeviceHelper {
     return result;
   }
 
-  public async getLedMapper(fixStringsIfNeeded: boolean): Promise<LedMapper> {
-    const ledConfig = await this.apiClient.getLedConfig();
-
-    let mapper: LedMapper = new IdentityLedMapper();
-    if (fixStringsIfNeeded && ledConfig.strings.length === 2) {
-      const halfLength = ledConfig.strings[0].length;
-      mapper = new SegmentedLedMapper([
-        { startIndex: 0, mapper: new ReverseLedMapper(halfLength) },
-        { startIndex: halfLength, mapper: new IdentityLedMapper() },
-      ]);
-    }
-    const reverseMapper = new ReverseLedMapper((await this.getGestalt()).number_of_led, mapper);
+  public async getLedMapper(output: LedMappingOutput): Promise<LedMapper> {
+    const reverseMapper = new ReverseLedMapper(await this.getLedCount());
+    const movieStringMapper = output === 'movie' && this.reverseFirstLedString.value ? this.firstStringMapper : null;
 
     return {
       mapLedIndex: (index: number) => {
-        const shouldReverse = this.mirror.value !== (this.currentEffect?.getMirror() ?? false);
-        return shouldReverse ? reverseMapper.mapLedIndex(index) : mapper.mapLedIndex(index);
+        const shouldMirror = this.mirror.value !== (this.currentEffect?.getMirror() ?? false);
+        const mirroredIndex = shouldMirror ? reverseMapper.mapLedIndex(index) : index;
+        const stringMapper =
+          output === 'live' && this.reverseFirstLedString.value ? this.firstStringMapper : movieStringMapper;
+        return stringMapper?.mapLedIndex(mirroredIndex) ?? mirroredIndex;
       },
     };
   }
