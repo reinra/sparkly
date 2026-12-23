@@ -2,12 +2,18 @@
 
 LED controller for [Twinkly](https://www.twinkly.com/) smart LED devices. Control effects, brightness, and colors through a web interface served from a single executable.
 
+## Download & Run
+
+1. Download [sparkly-dev.zip](../../releases/download/dev-latest/sparkly-dev.zip) for Windows.
+2. Extract the ZIP and open `sparkly.exe`.
+3. Sparkly opens in your browser at <http://localhost:3001>. Go to **Devices** to add your lights.
+
+The executable includes the web interface and everything needed to run it.
+
 ![Screenshot of sample UI.](docs/images/sample_ui.png)
 
 ## Table of Contents
 
-- [Background](#background)
-- [Current State](#current-state)
 - [Download & Run](#download--run)
 - [Using Sparkly](#using-sparkly)
   - [Adding Devices](#adding-devices)
@@ -16,20 +22,9 @@ LED controller for [Twinkly](https://www.twinkly.com/) smart LED devices. Contro
   - [Debug Page](#debug-page)
 - [Troubleshooting](#troubleshooting)
 - [Requirements](#requirements)
-
-**[Developer Guide](#developer-guide)**
-
-- [Architecture](#architecture)
-  - [Colors](#colors)
-  - [Parameters (Backend-Driven UI)](#parameters-backend-driven-ui)
-  - [Effects Abstraction](#effects-abstraction)
-  - [Modules](#modules)
-- [Prerequisites](#prerequisites)
-- [Getting Started](#getting-started)
-- [Scripts](#scripts)
-- [Building the Executable](#building-the-executable)
-- [API Reference](#api-reference)
-- [Further Documentation](#further-documentation)
+- [Current State](#current-state)
+- [Background](#background)
+- [Developer Guide](#developer-guide)
 - [Acknowledgment](#acknowledgment)
 
 ## Background
@@ -89,15 +84,6 @@ In 2020 I implemented an earlier proof-of-concept Twinkly LED controller in Java
 - **Order** — Round robin or random
 - **Easing** — instant or smooth transitions between colors
 
-## Download & Run
-
-1. **Download** the latest release from [GitHub Releases](../../releases)
-2. **Extract** the zip archive
-3. **Run** `sparkly.exe`
-4. The browser opens automatically to **<http://localhost:3001>**
-
-No installation or setup required — the executable is fully self-contained.
-
 ## Using Sparkly
 
 ### Adding Devices
@@ -150,7 +136,14 @@ The **Debug** page provides detailed device information and effect metadata — 
 
 # Developer Guide
 
-Everything below is for contributors and developers working on the Sparkly source code.
+For contributors working on the Sparkly source code.
+
+- [Development Mode](#development-mode)
+- [Architecture](#architecture)
+- [Scripts](#scripts)
+- [Building the Executable](#building-the-executable)
+- [API Reference](#api-reference)
+- [Further Documentation](#further-documentation)
 
 ## Architecture
 
@@ -371,17 +364,18 @@ scripts/             # Build & distribution scripts
 docs/                # Developer documentation
 ```
 
-## Prerequisites
+## Development Mode
 
-- Node.js v18+
+Install Node.js 24 LTS with npm. Node.js 22.12 or later in the 22.x series also works.
 
-- npm
+On Windows, run `startDev.cmd` from the checkout. It stops any previous dev servers from that checkout, installs missing or changed dependencies, builds the shared package, and opens separate consoles for both servers with hot reload. Open the frontend at <http://localhost:5173>. The backend API runs at <http://localhost:3001>.
 
-## Getting Started
+To run the same steps manually:
 
 ```bash
-# Install all dependencies
-npm install
+# Install dependencies and build the shared package
+npm install --include=dev --engine-strict
+npm run build:common
 
 # Start backend (http://localhost:3001)
 npm run dev:backend
@@ -402,7 +396,7 @@ npm run dev:frontend
 | `npm run build:frontend`       | Build frontend                                         |
 | `npm run build:executable`     | Build self-contained Windows executable (requires Bun) |
 | `npm run package:distribution` | Build + create distribution zip                        |
-| `npm run start:backend`        | Run compiled backend                                   |
+| `npm run start:backend`        | Run backend from source without hot reload             |
 | `npm run start:frontend`       | Preview built frontend                                 |
 
 ## Building the Executable
