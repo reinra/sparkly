@@ -21,7 +21,7 @@ abstract class BaseRainEffect implements EffectSequence<LedPoint1D> {
   readonly probability = this.parameters.register({
     id: 'probability',
     name: 'Chance of new particle',
-    description: 'Chance for a new raindrop particle to spawn on each frame (0.0 - 100.0)%',
+    description: 'Percentage chance of spawning a new raindrop on each frame',
     type: ParameterType.RANGE,
     value: 50,
     min: 0,

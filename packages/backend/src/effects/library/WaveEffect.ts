@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import { ParameterType } from '../../ParameterTypes';
 import { type RgbFloat, lerp } from '../../color/ColorFloat';
 import { BLUE_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR } from '../../color/Hsl';
@@ -37,6 +38,7 @@ export class WaveEffect implements EffectLoop<LedPoint1D> {
     value: 3,
     min: 1,
     max: 10,
+    presentation: { track: RangeTrack.DISCRETE },
   });
   readonly blendMode = this.customParams.register(
     {

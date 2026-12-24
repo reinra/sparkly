@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import { ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, type RgbFloat, lerp, blend } from '../../color/ColorFloat';
 import { hslToRgbFloat, multiplyIntensity } from '../../color/Hsl';
@@ -87,6 +88,7 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, LedPoint2D> {
     min: 0,
     max: 1,
     step: 0.01,
+    presentation: { track: RangeTrack.HUE, referenceValue: 0, referenceDescription: 'Original colors' },
   });
   private noise = new NoiseGenerator();
 
@@ -164,6 +166,7 @@ export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, LedPoin
     min: 0,
     max: 1,
     step: 0.01,
+    presentation: { track: RangeTrack.HUE, referenceValue: 0, referenceDescription: 'Original colors' },
   });
   private noise = new NoiseGenerator();
   getLoopDurationSeconds(ledCount: number): number {

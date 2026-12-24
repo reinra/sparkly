@@ -361,6 +361,7 @@ export class MeteorEffect implements EffectLoop<LedPoint1D> {
     value: 10,
     min: 1,
     max: 50,
+    presentation: { minLabel: 'Long trail', maxLabel: 'Short trail' },
   });
   readonly palette = new PaletteParameters();
   public readonly parameters: EffectParameterView = new MultiParameterStorageView(
@@ -442,7 +443,7 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, LedPoi
   private readonly probability = this.parameters.register({
     id: 'twinkle_probability',
     name: 'Twinkle Probability',
-    description: 'Chance for each LED to twinkle on each frame (0.0 - 1.0)',
+    description: 'Percentage chance that each LED twinkles on each frame',
     type: ParameterType.RANGE,
     value: 1,
     min: 0,

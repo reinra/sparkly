@@ -27,6 +27,10 @@ export const RangeTrack = {
   GAIN_RED: 'gain-red',
   GAIN_GREEN: 'gain-green',
   GAIN_BLUE: 'gain-blue',
+  SPEED: 'speed',
+  HUE: 'hue',
+  DENSITY: 'density',
+  DISCRETE: 'discrete',
 } as const;
 
 // Request/Response schemas for backend API
@@ -68,10 +72,23 @@ const EffectParameterBaseSchema = z.object({
   group: z.nativeEnum(ParameterGroup),
 });
 
+// Optional UI hints for a range parameter. These fields do not change accepted or saved values.
 const RangePresentationSchema = z.object({
-  track: z.string().optional(), // Clients can fall back to a plain track for new presets.
-  // Fixed visual tick in the parameter's units, independent of the current value.
+  // Wire value from RangeTrack, such as 'density'. Omit it for the standard filled track.
+  // 'hue' displays a 0–1 turn as 0–360 degrees. 'discrete' draws a tick at each step of a small range.
+  track: z.nativeEnum(RangeTrack).optional(),
+  // Fixed tick position in the same scale as min, max and value, before any display conversion.
+  // The client shows the tick only when the reference falls within the range.
   referenceValue: z.number().optional(),
+  // Tooltip for the reference tick, such as 'Normal speed'. Providing it also shows the formatted tick value.
+  referenceDescription: z.string().optional(),
+  // Short caption at the minimum end of the slider, such as 'Sparse'.
+  minLabel: z.string().optional(),
+  // Short caption at the maximum end of the slider, such as 'Dense'.
+  maxLabel: z.string().optional(),
+  // Local ID of the paired minimum, such as 'min_duration', without the shared parameter path prefix.
+  // Set this on the maximum to show a warning when the minimum exceeds it.
+  minimumParameterId: z.string().optional(),
 });
 
 export type RangePresentation = z.infer<typeof RangePresentationSchema>;

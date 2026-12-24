@@ -88,6 +88,7 @@
 
   /* Slider / range track */
   --color-range-track: #dddddd;
+  --color-hue-track: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
 
   /* Tabs */
   --color-tab-bg: #f7f7f7;

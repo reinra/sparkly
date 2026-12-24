@@ -319,7 +319,7 @@
                 min="0"
                 max="360"
                 value={hueDegrees}
-                style="background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);"
+                style="background: var(--color-hue-track);"
                 oninput={(event) => handleHslSliderChange('hue', Number(event.currentTarget.value))}
               />
               <span>{hueDegrees}°</span>

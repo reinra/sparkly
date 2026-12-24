@@ -207,6 +207,20 @@
     return optimisticValues.get(param.id) ?? (param.value as ParameterValue);
   }
 
+  function getRangeWarning(param: RangeEffectParameter): string | undefined {
+    const minimumId = param.presentation?.minimumParameterId;
+    if (!minimumId) return;
+
+    const prefix = param.id.slice(0, param.id.lastIndexOf('.') + 1);
+    const minimum = parameters.find((candidate) => candidate.id === prefix + minimumId);
+    if (
+      minimum?.type === ParameterType.RANGE &&
+      Number(getEffectiveValue(minimum)) > Number(getEffectiveValue(param))
+    ) {
+      return 'Min exceeds max. Using min for both.';
+    }
+  }
+
   $effect(() => {
     const currentParams = parameters ?? [];
     const validIds = new Set(currentParams.map((p) => p.id));
@@ -243,7 +257,7 @@
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
     const target = event.target as HTMLElement;
-    if (target instanceof HTMLInputElement && target.type === 'number') return;
+    if (target instanceof HTMLInputElement && (target.type === 'number' || target.type === 'range')) return;
     if (!sectionEl?.contains(target)) return;
 
     const paramContainer = target.closest('[data-param-index]') as HTMLElement | null;
@@ -280,6 +294,7 @@
           <RangeParameter
             param={typedParam}
             value={getEffectiveValue(param) as number}
+            warning={getRangeWarning(typedParam)}
             onchange={(v) => updateParameter(param, v)}
             onregister={(el) => (parameterElements[index] = el)}
           />

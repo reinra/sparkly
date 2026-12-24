@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
 import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
@@ -35,6 +36,7 @@ export class StarsEffect implements EffectSequence<LedPoint1D> {
     min: 0,
     max: 100,
     unit: '%',
+    presentation: { track: RangeTrack.DENSITY, minLabel: 'Sparse', maxLabel: 'Dense' },
   });
   private readonly minDuration = this.customParams.register({
     id: 'min_duration',
@@ -57,6 +59,7 @@ export class StarsEffect implements EffectSequence<LedPoint1D> {
     max: 10,
     step: 0.1,
     unit: 's',
+    presentation: { minimumParameterId: 'min_duration' },
   });
 
   readonly palette = new PaletteParameters();

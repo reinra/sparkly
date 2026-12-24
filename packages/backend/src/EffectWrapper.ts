@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import {
   EffectParameterStorage,
   EffectParameterView,
@@ -38,13 +39,14 @@ export class EffectWrapper {
   private readonly speed: RangeEffectParameter = this.parameters.register({
     id: 'speed',
     name: 'Speed',
-    description: 'Global speed multiplier for effects',
+    description: 'Playback speed multiplier. 1× plays at the original speed.',
     type: ParameterType.RANGE,
     value: 1.0,
     min: 0.0,
     max: 5.0,
-    unit: 'x',
+    unit: '×',
     step: 0.1,
+    presentation: { track: RangeTrack.SPEED, referenceValue: 1, referenceDescription: 'Normal speed' },
   });
   private readonly mappingMode: OptionEffectParameter = this.parameters.register(
     {
@@ -100,13 +102,14 @@ export class EffectWrapper {
   private readonly ledsPerPixel: RangeEffectParameter = this.parameters.register(
     {
       id: 'ledsPerPixel',
-      name: 'Leds per pixel',
+      name: 'LEDs per pixel',
       description: 'Number of consecutive LEDs that share the same position (same color)',
       type: ParameterType.RANGE,
       value: 1,
       min: 1,
       max: 100,
       step: 1,
+      unit: 'LEDs',
     },
     () => {
       for (const listener of this.mappingModeChangeListeners) {
@@ -118,12 +121,19 @@ export class EffectWrapper {
   private readonly gamma: RangeEffectParameter = this.parameters.register({
     id: 'gamma',
     name: 'Gamma correction',
-    description: 'Gamma correction value for this effect (multiplied with device gamma)',
+    description: 'Lower values lighten midtones and higher values darken them. At 1×, only device gamma applies.',
     type: ParameterType.RANGE,
     value: 1.0,
     min: 0.1,
     max: 4.0,
     step: 0.1,
+    unit: '×',
+    presentation: {
+      referenceValue: 1,
+      referenceDescription: 'No additional gamma correction',
+      minLabel: 'Lighter',
+      maxLabel: 'Darker',
+    },
   });
   private readonly invertColors: BooleanEffectParameter = this.parameters.register({
     id: 'invertColors',
@@ -134,13 +144,14 @@ export class EffectWrapper {
   });
   private readonly loopCycles: RangeEffectParameter = this.parameters.register({
     id: 'loopCycles',
-    name: 'Loop cycles for movie',
+    name: 'Movie loops',
     description: 'Number of loop cycles to include when sending effect as a movie',
     type: ParameterType.RANGE,
     value: 3,
     min: 1,
     max: 20,
     step: 1,
+    unit: 'cycles',
   });
   private readonly defaultName: string;
   private readonly mappingModeChangeListeners = new Set<() => void>();

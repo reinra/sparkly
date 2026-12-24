@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK } from '../../color/ColorFloat';
 import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
@@ -40,6 +41,7 @@ export class RandomDotsStaticEffect implements EffectStatic<LedPoint1D> {
       min: 0,
       max: 100,
       unit: '%',
+      presentation: { track: RangeTrack.DENSITY, minLabel: 'Sparse', maxLabel: 'Dense' },
     },
     this.invalidate
   );

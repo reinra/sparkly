@@ -139,8 +139,8 @@ export class PaletteParameters {
   private readonly colorRateOfChange: RangeEffectParameter = this.parameters.register(
     {
       id: 'colorRateOfChange',
-      name: 'Color rate of change',
-      description: 'How fast the hue rotates per step',
+      name: 'Hue change per step',
+      description: 'Percentage of a full hue rotation per palette step',
       type: ParameterType.RANGE,
       value: 1,
       min: 0.1,

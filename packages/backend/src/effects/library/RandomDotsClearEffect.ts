@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
 import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
@@ -42,6 +43,7 @@ export class RandomDotsClearEffect implements EffectSequence<LedPoint1D> {
     min: 0,
     max: 100,
     unit: '%',
+    presentation: { track: RangeTrack.DENSITY, minLabel: 'Sparse', maxLabel: 'Dense' },
   });
 
   readonly palette = new PaletteParameters();
