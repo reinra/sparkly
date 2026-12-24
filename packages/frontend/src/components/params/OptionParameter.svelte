@@ -10,6 +10,10 @@
 
   let { param, value, onchange, onregister }: Props = $props();
 
+  function curvePoints(samples: number[]): string {
+    return samples.map((sample, index) => `${2 + (20 * index) / (samples.length - 1)},${14 - 12 * sample}`).join(' ');
+  }
+
   let containerEl: HTMLElement | null = null;
 
   function setupContainer(node: HTMLElement) {
@@ -61,6 +65,21 @@
         title={option.description ?? ''}
         onclick={() => onchange(option.value)}
       >
+        {#if option.icon?.type === 'curve'}
+          <svg class="option-icon" viewBox="0 0 24 16" aria-hidden="true">
+            <path d="M2 2V14H22" fill="none" stroke="currentColor" stroke-opacity="0.35" />
+            <polyline
+              points={curvePoints(option.icon.samples)}
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        {:else if option.icon?.type === 'palette'}
+          <span class="option-icon palette-icon {option.icon.design}" aria-hidden="true"></span>
+        {/if}
         {option.label}
       </button>
     {/each}
@@ -91,6 +110,9 @@
   }
 
   .option-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     padding: 0.25rem 0.6rem;
     border: 1px solid var(--color-border);
     border-radius: 999px;
@@ -100,6 +122,55 @@
     cursor: pointer;
     transition: all 0.15s ease;
     user-select: none;
+  }
+
+  .option-icon {
+    width: 1.5rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .palette-icon {
+    border-radius: 0.2rem;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+  }
+
+  .palette-icon.solid {
+    background: #368bdf;
+  }
+
+  .palette-icon.multiple {
+    background: linear-gradient(90deg, #368bdf 33%, #f5ac51 33% 67%, #c25894 67%);
+  }
+
+  .palette-icon.rainbow {
+    background: linear-gradient(90deg, #ef4656, #ffae36, #f8e448, #4ccb66, #3884fc, #b45cf0);
+  }
+
+  .palette-icon.spectrum {
+    background:
+      linear-gradient(180deg, #fff, transparent 53%, #171521),
+      linear-gradient(90deg, #f14053, #f4d848, #43c676, #4489ed, #a24ee5);
+  }
+
+  .palette-icon.rotate {
+    width: 1rem;
+    margin-inline: 0.25rem;
+    border-radius: 50%;
+    background: conic-gradient(#ef4656, #ffae36, #f8e448, #4ccb66, #3884fc, #b45cf0, #ef4656);
+  }
+
+  .palette-icon.random {
+    box-shadow: none;
+    background:
+      radial-gradient(circle at 16% 34%, #ef4656 2px, transparent 2.5px),
+      radial-gradient(circle at 42% 76%, #3884fc 2px, transparent 2.5px),
+      radial-gradient(circle at 65% 24%, #f5ac51 2px, transparent 2.5px),
+      radial-gradient(circle at 90% 64%, #4ccb66 2px, transparent 2.5px);
+  }
+
+  .palette-icon.round-robin {
+    background: linear-gradient(90deg, #368bdf 25%, #f5ac51 25% 50%, #c25894 50% 75%, #368bdf 75%);
   }
 
   .option-tag:hover {

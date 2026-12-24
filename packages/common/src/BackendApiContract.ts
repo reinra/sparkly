@@ -113,10 +113,26 @@ const HslEffectParameterSchema = EffectParameterBaseSchema.extend({
   value: HslValueSchema,
 });
 
+const OptionIconSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('curve'),
+    // Normalized output samples at evenly spaced input positions from 0 to 1, inclusive.
+    samples: z.array(z.number().min(0).max(1)).min(2),
+  }),
+  z.object({
+    type: z.literal('palette'),
+    // Key for a representative color illustration of the palette behavior.
+    design: z.enum(['solid', 'multiple', 'rainbow', 'spectrum', 'rotate', 'random', 'round-robin']),
+  }),
+]);
+
+export type OptionIcon = z.infer<typeof OptionIconSchema>;
+
 const OptionSchema = z.object({
   value: z.string(),
   label: z.string(),
   description: z.string().optional(),
+  icon: OptionIconSchema.optional(),
 });
 
 const OptionEffectParameterSchema = EffectParameterBaseSchema.extend({

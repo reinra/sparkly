@@ -1,4 +1,4 @@
-import type { ParameterGroup, RangePresentation } from '@sparkly/common';
+import type { OptionIcon, ParameterGroup, RangePresentation } from '@sparkly/common';
 
 export enum ParameterType {
   RANGE = 'range',
@@ -66,6 +66,7 @@ export interface Option {
   value: string;
   label: string;
   description?: string;
+  icon?: OptionIcon;
 }
 export interface OptionEffectParameter extends BaseEffectParameter {
   type: ParameterType.OPTION;

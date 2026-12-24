@@ -1,5 +1,5 @@
 import { EffectParameterStorage } from '../../EffectParameters';
-import { OptionEffectParameter, ParameterType } from '../../ParameterTypes';
+import { type Option, OptionEffectParameter, ParameterType } from '../../ParameterTypes';
 import {
   circularEasing,
   cubicEasing,
@@ -46,8 +46,44 @@ function getBaseEasingFunction(mode: EasingMode): EasingFunction {
   }
 }
 
+function curveIcon(fn: EasingFunction): NonNullable<Option['icon']> {
+  const segments = 32;
+  return {
+    type: 'curve',
+    samples: Array.from({ length: segments + 1 }, (_, index) => Math.round(fn(index / segments) * 1000) / 1000),
+  };
+}
+
+const easingChoices: { value: EasingMode; label: string; description: string }[] = [
+  { value: EasingMode.Noop, label: 'Noop', description: 'No easing (instant)' },
+  { value: EasingMode.Linear, label: 'Linear', description: 'Linear easing' },
+  { value: EasingMode.Quadratic, label: 'Quadratic', description: 'Gentle acceleration' },
+  { value: EasingMode.Cubic, label: 'Cubic', description: 'Cubic easing' },
+  { value: EasingMode.Quartic, label: 'Quartic', description: 'Strong acceleration' },
+  { value: EasingMode.Sine, label: 'Sine', description: 'Smooth, natural feel' },
+  { value: EasingMode.Exponential, label: 'Exponential', description: 'Dramatic, starts slow then snaps' },
+  { value: EasingMode.Circular, label: 'Circular', description: 'Circle arc, smooth start' },
+];
+
+const easingOptions = easingChoices.map((choice) => ({
+  ...choice,
+  icon: curveIcon(getBaseEasingFunction(choice.value)),
+}));
+
+const directionChoices: { value: Direction; label: string; description: string }[] = [
+  { value: Direction.In, label: 'In', description: 'Fade in (0 to 1)' },
+  { value: Direction.Out, label: 'Out', description: 'Fade out (1 to 0)' },
+  { value: Direction.InOut, label: 'In+Out', description: 'Wave (0 to 1 to 0)' },
+];
+
+const directionOptions = directionChoices.map((choice) => ({
+  ...choice,
+  // Use the same linear reference for all directions to isolate the time transformation.
+  icon: curveIcon(wrapWithDirection(linearEasing, choice.value)),
+}));
+
 /**
- * Easing parameter that lets the user choose an easing curve (Noop, Linear, Cubic).
+ * Easing parameter that lets the user choose an easing curve.
  * Provides convenience methods for In/Out wrapped functions.
  */
 export class EasingParameters {
@@ -58,16 +94,7 @@ export class EasingParameters {
     description: 'Easing function to use for fade-in and fade-out',
     type: ParameterType.OPTION,
     value: EasingMode.Linear,
-    options: [
-      { value: EasingMode.Noop, label: 'Noop', description: 'No easing' },
-      { value: EasingMode.Linear, label: 'Linear', description: 'Linear easing' },
-      { value: EasingMode.Quadratic, label: 'Quadratic', description: 'Gentle acceleration' },
-      { value: EasingMode.Cubic, label: 'Cubic', description: 'Cubic easing' },
-      { value: EasingMode.Quartic, label: 'Quartic', description: 'Strong acceleration' },
-      { value: EasingMode.Sine, label: 'Sine', description: 'Smooth, natural feel' },
-      { value: EasingMode.Exponential, label: 'Exponential', description: 'Dramatic, starts slow then snaps' },
-      { value: EasingMode.Circular, label: 'Circular', description: 'Circle arc, smooth start' },
-    ],
+    options: easingOptions,
   });
 
   public getInEasingFunction(): EasingFunction {
@@ -81,7 +108,7 @@ export class EasingParameters {
 
 /**
  * Easing parameter that lets the user choose direction (In, Out, In+Out)
- * and easing function (Noop, Linear, Cubic) independently.
+ * and easing function independently.
  * The direction wraps the base easing function accordingly.
  */
 export class FullEasingParameters {
@@ -92,11 +119,7 @@ export class FullEasingParameters {
     description: 'Easing direction',
     type: ParameterType.OPTION,
     value: Direction.InOut,
-    options: [
-      { value: Direction.In, label: 'In', description: 'Fade in (0→1)' },
-      { value: Direction.Out, label: 'Out', description: 'Fade out (1→0)' },
-      { value: Direction.InOut, label: 'In+Out', description: 'Wave (0→1→0)' },
-    ],
+    options: directionOptions,
   });
   private readonly type: OptionEffectParameter = this.parameters.register({
     id: 'type',
@@ -104,16 +127,7 @@ export class FullEasingParameters {
     description: 'Easing function',
     type: ParameterType.OPTION,
     value: EasingMode.Linear,
-    options: [
-      { value: EasingMode.Noop, label: 'Noop', description: 'No easing (instant)' },
-      { value: EasingMode.Linear, label: 'Linear', description: 'Linear easing' },
-      { value: EasingMode.Quadratic, label: 'Quadratic', description: 'Gentle acceleration' },
-      { value: EasingMode.Cubic, label: 'Cubic', description: 'Cubic easing' },
-      { value: EasingMode.Quartic, label: 'Quartic', description: 'Strong acceleration' },
-      { value: EasingMode.Sine, label: 'Sine', description: 'Smooth, natural feel' },
-      { value: EasingMode.Exponential, label: 'Exponential', description: 'Dramatic, starts slow then snaps' },
-      { value: EasingMode.Circular, label: 'Circular', description: 'Circle arc, smooth start' },
-    ],
+    options: easingOptions,
   });
 
   public getEasingFunction(): EasingFunction {
