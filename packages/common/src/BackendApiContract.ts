@@ -183,6 +183,7 @@ const DeviceInfoResponseSchema = z.object({
     mapping: z.boolean(),
     movie: z.boolean(),
     previewByDefault: z.boolean(),
+    virtualOutput: z.boolean(),
   }),
   connectionStatus: DeviceConnectionStatusSchema,
   name: z.string().optional(),
@@ -575,6 +576,20 @@ export const backendApiContract = c.router({
     }),
     responses: {
       200: GetBufferResponseSchema,
+      500: ErrorResponseSchema,
+    },
+  },
+  getVirtualOutput: {
+    method: 'GET',
+    path: '/api/virtualOutput',
+    query: DeviceRequestBaseSchema,
+    responses: {
+      200: z.object({
+        /** Current device mode key, such as `off` or `rt`. */
+        mode: z.string(),
+        /** Current output for display as Base64-encoded RGB. Decodes to exactly 3 bytes per LED (R, G, B), with no separate white channel. */
+        base64_encoded: z.string(),
+      }),
       500: ErrorResponseSchema,
     },
   },

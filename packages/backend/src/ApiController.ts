@@ -55,6 +55,10 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json(buffer);
   },
 
+  getVirtualOutput: (req, res) => {
+    res.set('Cache-Control', 'no-store').json(deviceService.getVirtualOutput(req.query.device_id));
+  },
+
   getLedMapping: async (req, res) => {
     const ledMapping = await deviceService.getLedMapping(req.query.device_id);
     res.json(ledMapping);

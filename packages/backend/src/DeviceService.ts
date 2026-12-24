@@ -416,7 +416,7 @@ export class DeviceService {
 
   getBuffer(deviceId: string, sequencePreview = false): FrameBuffer {
     const device = this.getOnlineDevice(deviceId);
-    const buffer = device.getPreviewBuffer();
+    const buffer = device.buffer;
     if (!sequencePreview || !device.isSequencePreviewReversed() || !buffer.base64_encoded) {
       return buffer;
     }
@@ -428,6 +428,12 @@ export class DeviceService {
     }
 
     return { ...buffer, base64_encoded: reversed.toString('base64') };
+  }
+
+  getVirtualOutput(deviceId: string): { mode: string; base64_encoded: string } {
+    const device = this.getOnlineDevice(deviceId);
+    if (!device.driver.getOutputBuffer) throw new DeviceNotFoundError(deviceId);
+    return { mode: device.getMode(), base64_encoded: device.driver.getOutputBuffer() };
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {

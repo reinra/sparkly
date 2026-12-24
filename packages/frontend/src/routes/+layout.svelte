@@ -1,6 +1,5 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { onMount } from 'svelte';
   import { backendClient } from '../FrontendApiClient';
   import { deviceStore } from '../stores/DeviceStore.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
@@ -8,8 +7,9 @@
 
   let { children } = $props();
   let buildDate = $state<string | undefined>(undefined);
+  let standalone = $derived(page.route.id === '/virtual-devices/[id]');
 
-  onMount(async () => {
+  async function loadSystemInfo() {
     try {
       const { status, body } = await backendClient.getSystemInfo();
       if (status === 200) {
@@ -23,41 +23,49 @@
     } catch (e) {
       console.error('Failed to fetch system info', e);
     }
+  }
+
+  $effect(() => {
+    if (!standalone) void loadSystemInfo();
   });
 </script>
 
-<div class="app">
-  <nav>
-    <div class="nav-container">
-      <div class="brand-container">
-        <h1 class="logo">
-          <a href="/devices">Sparkly <span class="app-description">LED controller for Twinkly devices</span></a>
-        </h1>
-        {#if buildDate}
-          <div class="build-date">Build: {buildDate}</div>
-        {/if}
+{#if standalone}
+  {@render children()}
+{:else}
+  <div class="app">
+    <nav>
+      <div class="nav-container">
+        <div class="brand-container">
+          <h1 class="logo">
+            <a href="/devices">Sparkly <span class="app-description">LED controller for Twinkly devices</span></a>
+          </h1>
+          {#if buildDate}
+            <div class="build-date">Build: {buildDate}</div>
+          {/if}
+        </div>
+        <ul class="menu">
+          <li>
+            <a href="/devices" class:active={page.url.pathname === '/devices'}> Devices </a>
+          </li>
+          <li>
+            <a href="/debug" class:active={page.url.pathname === '/debug'}> Debug </a>
+          </li>
+          <li>
+            <a href="/about" class:active={page.url.pathname === '/about'}> About </a>
+          </li>
+          <li class="theme-toggle-item">
+            <ThemeToggle />
+          </li>
+        </ul>
       </div>
-      <ul class="menu">
-        <li>
-          <a href="/devices" class:active={page.url.pathname === '/devices'}> Devices </a>
-        </li>
-        <li>
-          <a href="/debug" class:active={page.url.pathname === '/debug'}> Debug </a>
-        </li>
-        <li>
-          <a href="/about" class:active={page.url.pathname === '/about'}> About </a>
-        </li>
-        <li class="theme-toggle-item">
-          <ThemeToggle />
-        </li>
-      </ul>
-    </div>
-  </nav>
+    </nav>
 
-  <main>
-    {@render children()}
-  </main>
-</div>
+    <main>
+      {@render children()}
+    </main>
+  </div>
+{/if}
 
 <style>
   .app {

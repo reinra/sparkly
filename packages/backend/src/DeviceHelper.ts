@@ -255,10 +255,8 @@ export class DeviceHelper {
   ) {
     this.maxFps.value = driver.defaultFrameRate ?? DeviceHelper.DEFAULT_MAX_FPS;
     if (driver.defaultFrameRate !== undefined) this.deviceParams.snapshotDefaults();
-    if (driver.getPreviewBuffer) {
-      this.brightness.description = 'Brightness of the preview LEDs';
+    if (driver.getOutputBuffer) {
       this.brightness.transient = false;
-      this.saturation.description = 'Color saturation of the preview LEDs';
       this.saturation.transient = false;
     }
   }
@@ -272,7 +270,8 @@ export class DeviceHelper {
       modes: [...this.driver.supportedModes],
       mapping: Boolean(this.driver.getLayout),
       movie: Boolean(this.driver.postMovieFull && this.driver.setLedMovieConfig),
-      previewByDefault: Boolean(this.driver.getPreviewBuffer),
+      previewByDefault: Boolean(this.driver.getOutputBuffer),
+      virtualOutput: Boolean(this.driver.getOutputBuffer),
     };
   }
 
@@ -284,10 +283,6 @@ export class DeviceHelper {
     if (id === 'effect.wrapper.mode') return this.capabilities.mapping;
     if (id === 'effect.wrapper.loopCycles') return this.capabilities.movie;
     return true;
-  }
-
-  getPreviewBuffer(): FrameBuffer {
-    return this.driver.getPreviewBuffer?.(this.buffer) ?? this.buffer;
   }
 
   public isOnline(): boolean {

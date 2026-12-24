@@ -1,5 +1,4 @@
 import { LedType } from '../color/Color8bit';
-import type { FrameBuffer } from '../render/FrameOutputStream';
 import type { DeviceModeType } from './ApiClient';
 import type { DeviceDriver } from './DeviceDriver';
 
@@ -12,7 +11,8 @@ const PROFILE = {
   led_profile: LedType.RGB,
 };
 
-const DARK_FRAME = Buffer.alloc(PROFILE.number_of_led * 3).toString('base64');
+const FRAME_BYTES = PROFILE.number_of_led * 3;
+const DARK_FRAME = Buffer.alloc(FRAME_BYTES).toString('base64');
 
 export class VirtualDeviceDriver implements DeviceDriver {
   readonly supportedModes: readonly DeviceModeType[] = ['off', 'rt'];
@@ -21,6 +21,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   private mode: DeviceModeType = 'off';
   private brightness = 100;
   private saturation = 100;
+  private rtFrame: Buffer | null = null;
 
   getIp(): undefined {
     return undefined;
@@ -45,6 +46,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   async setMode(mode: DeviceModeType): Promise<void> {
+    if (mode !== this.mode) this.rtFrame = null;
     this.mode = mode;
   }
 
@@ -56,13 +58,18 @@ export class VirtualDeviceDriver implements DeviceDriver {
     this.saturation = value;
   }
 
-  getPreviewBuffer(buffer: FrameBuffer): FrameBuffer {
-    if (this.mode === 'off' || !buffer.base64_encoded) {
-      return { base64_encoded: DARK_FRAME, phase: null };
+  async sendLedValues(values: number[]): Promise<void> {
+    if (values.length !== FRAME_BYTES) {
+      throw new Error(`Expected ${FRAME_BYTES} RGB bytes, received ${values.length}`);
     }
-    if (this.brightness === 100 && this.saturation === 100) return buffer;
+    if (this.mode === 'rt') this.rtFrame = Buffer.from(values);
+  }
 
-    const bytes = Buffer.from(buffer.base64_encoded, 'base64');
+  getOutputBuffer(): string {
+    if (this.mode !== 'rt' || !this.rtFrame) return DARK_FRAME;
+    if (this.brightness === 100 && this.saturation === 100) return this.rtFrame.toString('base64');
+
+    const bytes = Buffer.from(this.rtFrame);
     const brightness = this.brightness / 100;
     const saturation = this.saturation / 100;
     for (let i = 0; i < bytes.length; i += 3) {
@@ -71,6 +78,6 @@ export class VirtualDeviceDriver implements DeviceDriver {
         bytes[channel] = Math.round(brightness * (gray + saturation * (bytes[channel] - gray)));
       }
     }
-    return { ...buffer, base64_encoded: bytes.toString('base64') };
+    return bytes.toString('base64');
   }
 }

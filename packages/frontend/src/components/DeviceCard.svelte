@@ -2,6 +2,7 @@
   import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
   import DeviceBufferViewer from './DeviceBufferViewer.svelte';
+  import OpenVirtualDeviceLink from './OpenVirtualDeviceLink.svelte';
   import SendMovieDialog from './SendMovieDialog.svelte';
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
@@ -155,6 +156,9 @@
         {isOnline ? 'Online' : isOffline ? 'Disconnected' : 'Connecting'}
       </span>
       <a href="/devices/{device.id}" class="details-button">Details</a>
+      {#if device.capabilities.virtualOutput}
+        <OpenVirtualDeviceLink deviceId={device.id} />
+      {/if}
     </div>
   </div>
   {#if !isOnline}

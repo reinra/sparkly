@@ -1,6 +1,5 @@
 import type { z } from 'zod';
 import type { LedType } from '../color/Color8bit';
-import type { FrameBuffer } from '../render/FrameOutputStream';
 import type { SummaryResponseSchema } from './ApiContract';
 import type { DeviceModeType, SetLedMovieConfigRequestType } from './ApiClient';
 
@@ -29,5 +28,6 @@ export interface DeviceDriver {
   setLedMovieConfig?(config: SetLedMovieConfigRequestType): Promise<unknown>;
   getLedMovieConfig?(): Promise<unknown>;
   getLedEffects?(): Promise<unknown>;
-  getPreviewBuffer?(buffer: FrameBuffer): FrameBuffer;
+  /** Current output for display as Base64-encoded RGB. Decodes to exactly 3 bytes per LED (R, G, B), with no separate white channel. */
+  getOutputBuffer?(): string;
 }

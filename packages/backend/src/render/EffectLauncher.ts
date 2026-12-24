@@ -56,8 +56,12 @@ export async function startEffect(device: DeviceHelper, renderCtx: RenderContext
   if (signal.aborted) return;
   const output = new MultipleFrameOutputStream([
     preview,
-    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.driver, frameFormat), liveLedMapper),
+    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.driver, frameFormat, signal), liveLedMapper),
   ]);
+  if (device.driver.appManagesPlayback) {
+    await renderer.renderLive(renderCtx, output, signal);
+    return;
+  }
   await prepareForSendingLedValues(device);
 
   // Schedule regular keep-alive calls every 5 minutes

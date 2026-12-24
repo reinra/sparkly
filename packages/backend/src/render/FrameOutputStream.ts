@@ -34,7 +34,8 @@ export class MultipleFrameOutputStream implements FrameOutputStream {
 export class ApiClientFrameOutputStream implements FrameOutputStream {
   constructor(
     private readonly driver: DeviceDriver,
-    private readonly frameFormat: FrameFormat
+    private readonly frameFormat: FrameFormat,
+    private readonly signal: AbortSignal
   ) {}
   async writeFrame(frame: LedValue[]): Promise<void> {
     if (frame.length !== this.frameFormat.led_count) {
@@ -46,6 +47,7 @@ export class ApiClientFrameOutputStream implements FrameOutputStream {
     for (const color of frame) {
       await copyValues(color, this.frameFormat.led_type, ledValues);
     }
+    this.signal.throwIfAborted();
     logger.withMetadata({ device: this.driver.getIp() }).trace(`Sending LED values`);
     await this.driver.sendLedValues?.(ledValues);
   }

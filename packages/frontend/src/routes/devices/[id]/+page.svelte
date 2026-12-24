@@ -4,6 +4,7 @@
   import DeviceBufferViewer from '../../../components/DeviceBufferViewer.svelte';
   import EffectParameters from '../../../components/EffectParameters.svelte';
   import SendMovieDialog from '../../../components/SendMovieDialog.svelte';
+  import OpenVirtualDeviceLink from '../../../components/OpenVirtualDeviceLink.svelte';
   import DeleteEffectDialog from '../../../components/DeleteEffectDialog.svelte';
   import RemoveDeviceDialog from '../../../components/RemoveDeviceDialog.svelte';
   import { deviceStore } from '../../../stores/DeviceStore.svelte';
@@ -464,6 +465,10 @@
             </div>
           {/if}
         </div>
+
+        {#if device.capabilities.virtualOutput}
+          <OpenVirtualDeviceLink deviceId={device.id} />
+        {/if}
 
         {#if deviceParams.length}
           <EffectParameters deviceId={device.id} parameters={deviceParams} bind:updating />
