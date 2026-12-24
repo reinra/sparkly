@@ -4,24 +4,27 @@
 
   const FRAME_INTERVAL = 1000 / 30;
   const RETRY_INTERVAL = 1000;
+  const MODE_LABELS: Record<string, string> = { off: 'Off', rt: 'Real-time', movie: 'Movie' };
 
   let canvas = $state<HTMLCanvasElement>();
   let frame = $state('');
   let mode = $state('');
+  let nextMode = $state('');
   let error = $state('');
   let modeError = $state('');
   let updating = $state(false);
   let width = $state(0);
   let height = $state(0);
   let modeChange = 0;
-  let nextMode = $derived(mode === 'off' ? 'rt' : 'off');
-  let modeLabel = $derived(mode === 'rt' ? 'Real-time' : mode === 'off' ? 'Off' : 'Connecting…');
+  let modeLabel = $derived(MODE_LABELS[mode] ?? 'Connecting…');
+  let modeAction = $derived(nextMode === 'off' ? 'Switch off' : `Switch to ${MODE_LABELS[nextMode] ?? 'next mode'}`);
 
   $effect(() => {
     const deviceId = page.params.id!;
     const request = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     mode = '';
+    nextMode = '';
     frame = '';
     error = '';
     modeError = '';
@@ -37,6 +40,7 @@
         if (request.signal.aborted || previousModeChange !== modeChange || updating) return;
         if (result.status === 200) {
           mode = result.body.mode;
+          nextMode = result.body.next_mode;
           frame = atob(result.body.base64_encoded);
           error = '';
         } else {
@@ -60,7 +64,7 @@
   });
 
   async function cycleMode() {
-    if (!mode || updating) return;
+    if (!nextMode || updating) return;
     const deviceId = page.params.id!;
     const target = nextMode;
     updating = true;
@@ -71,6 +75,7 @@
       if (page.params.id !== deviceId) return;
       if (result.status !== 200) throw new Error('Mode change failed');
       mode = target;
+      nextMode = '';
       if (target === 'off') frame = '\0'.repeat(frame.length);
     } catch {
       if (page.params.id === deviceId) modeError = 'Could not change mode.';
@@ -143,9 +148,9 @@
     {/if}
     <button
       type="button"
-      title={nextMode === 'rt' ? 'Switch to Real-time' : 'Switch off'}
-      aria-label={`Mode: ${modeLabel}. ${nextMode === 'rt' ? 'Switch to Real-time' : 'Switch off'}`}
-      disabled={!mode || updating || Boolean(error)}
+      title={modeAction}
+      aria-label={`Mode: ${modeLabel}. ${modeAction}`}
+      disabled={!nextMode || updating || Boolean(error)}
       onclick={cycleMode}
     >
       {modeLabel}

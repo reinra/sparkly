@@ -71,6 +71,7 @@ export class DeviceHelper {
   private points1DCache: LedPoint1D[] | null = null;
   private firstStringMapper?: LedMapper | null;
   private currentMode: DeviceModeType = DeviceModeSchema.Values.off;
+  private modeLifetime = new AbortController();
   private lastDeviceRefreshTime = 0;
   private static readonly DEVICE_REFRESH_INTERVAL_MS = 60_000; // 1 minute
   public connectionStatus = ConnectionStatus.CONNECTING;
@@ -269,7 +270,7 @@ export class DeviceHelper {
     return {
       modes: [...this.driver.supportedModes],
       mapping: Boolean(this.driver.getLayout),
-      movie: Boolean(this.driver.postMovieFull && this.driver.setLedMovieConfig),
+      movie: Boolean(this.driver.loadMovie || (this.driver.postMovieFull && this.driver.setLedMovieConfig)),
       previewByDefault: Boolean(this.driver.getOutputBuffer),
       virtualOutput: Boolean(this.driver.getOutputBuffer),
     };
@@ -383,9 +384,22 @@ export class DeviceHelper {
     return this.currentMode;
   }
 
+  /** Aborts when the device receives its next mode command or is disposed. */
+  public getModeChangeSignal(): AbortSignal {
+    return this.modeLifetime.signal;
+  }
+
   public async setMode(mode: DeviceModeType): Promise<void> {
+    const previousModeLifetime = this.modeLifetime;
+    this.modeLifetime = new AbortController();
+    previousModeLifetime.abort();
     await this.driver.setMode(mode);
     this.currentMode = mode;
+  }
+
+  public dispose(): void {
+    this.modeLifetime.abort();
+    this.setCurrentEffect(null);
   }
 
   public getBrightness(): number {
@@ -448,13 +462,11 @@ export class DeviceHelper {
     return gestalt.device_name || 'Unknown Device';
   }
 
-  public async getPoints(effect: AnyEffect): Promise<LedPoint1D[] | LedPoint2D[]> {
+  public async getPoints(wrapper: EffectWrapper): Promise<LedPoint1D[] | LedPoint2D[]> {
     const ledCount = await this.getLedCount();
+    const effect = wrapper.effect;
     if (effect.pointType === '1D') {
-      if (!this.currentEffect) {
-        throw new Error('No current effect set');
-      }
-      return this.getPoints1D(ledCount);
+      return this.getPoints1D(ledCount, wrapper);
     }
     if (effect.pointType === '2D') {
       return this.getPoints2D(ledCount);
@@ -462,15 +474,17 @@ export class DeviceHelper {
     throw new Error(`Unsupported effect point type: ${effect.pointType}`);
   }
 
-  private async getPoints1D(count: number): Promise<LedPoint1D[]> {
-    if (this.points1DCache) {
+  private async getPoints1D(count: number, wrapper: EffectWrapper): Promise<LedPoint1D[]> {
+    const isCurrentEffect = wrapper === this.currentEffect;
+    if (isCurrentEffect && this.points1DCache) {
       return this.points1DCache;
     }
-    this.points1DCache = await this.currentEffect!.computePoints1D(
+    const points = await wrapper.computePoints1D(
       count,
       this.driver.getLayout ? () => this.getPoints2D(count) : undefined
     );
-    return this.points1DCache;
+    if (isCurrentEffect && wrapper === this.currentEffect) this.points1DCache = points;
+    return points;
   }
 
   private invalidatePoints1DCache() {
@@ -535,13 +549,13 @@ export class DeviceHelper {
     return result;
   }
 
-  public async getLedMapper(output: LedMappingOutput): Promise<LedMapper> {
+  public async getLedMapper(output: LedMappingOutput, wrapper: EffectWrapper): Promise<LedMapper> {
     const reverseMapper = new ReverseLedMapper(await this.getLedCount());
     const movieStringMapper = output === 'movie' && this.reverseFirstLedString.value ? this.firstStringMapper : null;
 
     return {
       mapLedIndex: (index: number) => {
-        const shouldMirror = this.mirror.value !== (this.currentEffect?.getMirror() ?? false);
+        const shouldMirror = this.mirror.value !== wrapper.getMirror();
         const mirroredIndex = shouldMirror ? reverseMapper.mapLedIndex(index) : index;
         const stringMapper =
           output === 'live' && this.reverseFirstLedString.value ? this.firstStringMapper : movieStringMapper;

@@ -190,12 +190,10 @@ export function removeDevice(deviceId: string): void {
   }
 
   const ip = device.driver.getIp();
-  if (ip === undefined) {
-    setVirtualDeviceInConfig(false);
-    delete devices[deviceId];
-    return;
-  }
+  if (ip === undefined) setVirtualDeviceInConfig(false);
   delete devices[deviceId];
+  device.dispose();
+  if (ip === undefined) return;
 
   try {
     removeDeviceFromConfig(ip);

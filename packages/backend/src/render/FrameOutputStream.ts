@@ -1,5 +1,3 @@
-import type { DeviceDriver } from '../deviceClient/DeviceDriver';
-import { logger } from '../logger';
 import { hasWhiteChannel, LedType, type LedValue } from '../color/Color8bit';
 import type { LedMapper } from './LedMapper';
 
@@ -7,6 +5,20 @@ export interface FrameFormat {
   led_type: LedType;
   led_count: number;
 }
+
+export interface RecordedMovie {
+  /** Contiguous frames in the device's native LED format. */
+  data: Buffer;
+  format: FrameFormat;
+  frameCount: number;
+}
+
+export interface MovieInstallRequest {
+  movie: RecordedMovie;
+  /** Playback delay to apply when installing the recording, in milliseconds. */
+  initialFrameDelayMs: number;
+}
+
 export interface FrameOutputStream {
   writeFrame(frame: LedValue[]): Promise<void>;
   setPhase?(phase: number | null): void;
@@ -31,11 +43,10 @@ export class MultipleFrameOutputStream implements FrameOutputStream {
   }
 }
 
-export class ApiClientFrameOutputStream implements FrameOutputStream {
+export class PackedFrameOutputStream implements FrameOutputStream {
   constructor(
-    private readonly driver: DeviceDriver,
     private readonly frameFormat: FrameFormat,
-    private readonly signal: AbortSignal
+    private readonly writeValues: (values: number[]) => Promise<unknown>
   ) {}
   async writeFrame(frame: LedValue[]): Promise<void> {
     if (frame.length !== this.frameFormat.led_count) {
@@ -47,9 +58,7 @@ export class ApiClientFrameOutputStream implements FrameOutputStream {
     for (const color of frame) {
       await copyValues(color, this.frameFormat.led_type, ledValues);
     }
-    this.signal.throwIfAborted();
-    logger.withMetadata({ device: this.driver.getIp() }).trace(`Sending LED values`);
-    await this.driver.sendLedValues?.(ledValues);
+    await this.writeValues(ledValues);
   }
 }
 

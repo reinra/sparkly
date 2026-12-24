@@ -1,6 +1,8 @@
 import { LedType } from '../color/Color8bit';
+import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import type { DeviceModeType } from './ApiClient';
 import type { DeviceDriver } from './DeviceDriver';
+import { validateMovieFrameDelay, VirtualMoviePlayback } from './VirtualMoviePlayback';
 
 export const VIRTUAL_DEVICE_NAME = 'Virtual RGB Strip';
 
@@ -13,15 +15,23 @@ const PROFILE = {
 
 const FRAME_BYTES = PROFILE.number_of_led * 3;
 const DARK_FRAME = Buffer.alloc(FRAME_BYTES).toString('base64');
+const LIVE_MODES = ['off', 'rt'] as const;
+const MOVIE_MODES = [...LIVE_MODES, 'movie'] as const;
 
 export class VirtualDeviceDriver implements DeviceDriver {
-  readonly supportedModes: readonly DeviceModeType[] = ['off', 'rt'];
   readonly appManagesPlayback = true;
   readonly defaultFrameRate = PROFILE.frame_rate;
   private mode: DeviceModeType = 'off';
   private brightness = 100;
   private saturation = 100;
   private rtFrame: Buffer | null = null;
+  private movie: VirtualMoviePlayback | null = null;
+
+  constructor(private readonly now = () => performance.now()) {}
+
+  get supportedModes(): readonly DeviceModeType[] {
+    return this.movie ? MOVIE_MODES : LIVE_MODES;
+  }
 
   getIp(): undefined {
     return undefined;
@@ -46,8 +56,24 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   async setMode(mode: DeviceModeType): Promise<void> {
+    if (!this.supportedModes.includes(mode)) {
+      throw new Error(`Mode ${mode} is unavailable for the virtual strip`);
+    }
     if (mode !== this.mode) this.rtFrame = null;
+    if (mode === 'movie') this.movie?.restart();
     this.mode = mode;
+  }
+
+  loadMovie(request: MovieInstallRequest): void {
+    if (request.movie.format.led_count !== PROFILE.number_of_led) {
+      throw new Error('Invalid movie for the virtual RGB strip');
+    }
+    this.movie = new VirtualMoviePlayback(request, this.now);
+  }
+
+  setMovieFrameDelayMs(frameDelayMs: number): void {
+    if (this.movie) this.movie.setFrameDelayMs(frameDelayMs);
+    else validateMovieFrameDelay(frameDelayMs);
   }
 
   async setBrightnessAbsolute(value: number): Promise<void> {
@@ -66,10 +92,11 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   getOutputBuffer(): string {
-    if (this.mode !== 'rt' || !this.rtFrame) return DARK_FRAME;
-    if (this.brightness === 100 && this.saturation === 100) return this.rtFrame.toString('base64');
+    const frame = this.mode === 'movie' ? this.movie?.getFrame() : this.rtFrame;
+    if (!frame) return DARK_FRAME;
+    if (this.brightness === 100 && this.saturation === 100) return frame.toString('base64');
 
-    const bytes = Buffer.from(this.rtFrame);
+    const bytes = Buffer.from(frame);
     const brightness = this.brightness / 100;
     const saturation = this.saturation / 100;
     for (let i = 0; i < bytes.length; i += 3) {

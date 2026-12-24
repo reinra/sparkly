@@ -39,6 +39,7 @@ export class TaskExecutor {
         }
       }
     });
+    return abortController.signal;
   }
 
   abortTask(key: string) {

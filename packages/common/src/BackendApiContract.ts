@@ -585,8 +585,10 @@ export const backendApiContract = c.router({
     query: DeviceRequestBaseSchema,
     responses: {
       200: z.object({
-        /** Current device mode key, such as `off` or `rt`. */
+        /** Current virtual device mode key (`off`, `rt`, or `movie`). */
         mode: z.string(),
+        /** Mode key the virtual device button selects next. */
+        next_mode: z.string(),
         /** Current output for display as Base64-encoded RGB. Decodes to exactly 3 bytes per LED (R, G, B), with no separate white channel. */
         base64_encoded: z.string(),
       }),

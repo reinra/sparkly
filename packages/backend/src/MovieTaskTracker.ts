@@ -55,30 +55,30 @@ export function getMovieTaskProgress(deviceId: string): MovieTaskProgress | null
   return movieTasks.get(deviceId) ?? null;
 }
 
-export function updateMovieTask(deviceId: string, update: Partial<MovieTaskProgress>): void {
-  const task = movieTasks.get(deviceId);
-  if (task) {
-    Object.assign(task, update);
-  }
+export function updateMovieTask(task: MovieTaskProgress, update: Partial<MovieTaskProgress>): boolean {
+  if (movieTasks.get(task.deviceId) !== task || !isMovieTaskActive(task.deviceId)) return false;
+  Object.assign(task, update);
+  return true;
 }
 
-export function completeMovieTask(deviceId: string, frameCount: number, effectDurationMs: number): void {
-  updateMovieTask(deviceId, {
+export function completeMovieTask(task: MovieTaskProgress, frameCount: number, effectDurationMs: number): void {
+  const updated = updateMovieTask(task, {
     status: 'completed',
     progress: 1,
     frameCount,
     framesRendered: frameCount,
     effectDurationMs,
   });
-  logger.withMetadata({ deviceId, frameCount, effectDurationMs }).info('Movie task completed');
+  if (updated)
+    logger.withMetadata({ deviceId: task.deviceId, frameCount, effectDurationMs }).info('Movie task completed');
 }
 
-export function failMovieTask(deviceId: string, error: string): void {
-  updateMovieTask(deviceId, {
+export function failMovieTask(task: MovieTaskProgress, error: string): void {
+  const updated = updateMovieTask(task, {
     status: 'error',
     error,
   });
-  logger.withMetadata({ deviceId, error }).error('Movie task failed');
+  if (updated) logger.withMetadata({ deviceId: task.deviceId, error }).error('Movie task failed');
 }
 
 /** Returns true if the given device has an in-progress movie task. */

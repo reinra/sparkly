@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { LedType } from '../color/Color8bit';
+import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import type { SummaryResponseSchema } from './ApiContract';
 import type { DeviceModeType, SetLedMovieConfigRequestType } from './ApiClient';
 
@@ -26,6 +27,8 @@ export interface DeviceDriver {
     frames_number: number;
   }>;
   setLedMovieConfig?(config: SetLedMovieConfigRequestType): Promise<unknown>;
+  /** Installs a complete recording and sets its initial local playback delay. */
+  loadMovie?(request: MovieInstallRequest): void;
   getLedMovieConfig?(): Promise<unknown>;
   getLedEffects?(): Promise<unknown>;
   /** Current output for display as Base64-encoded RGB. Decodes to exactly 3 bytes per LED (R, G, B), with no separate white channel. */

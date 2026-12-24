@@ -1,16 +1,18 @@
-import type { DeviceHelper } from '../DeviceHelper';
 import {
-  MultipleFrameOutputStream,
   BufferReplacingFrameOutputStream,
   MappedFrameOutputStream,
-  ApiClientFrameOutputStream,
   MovieBufferOutputStream,
+  MultipleFrameOutputStream,
+  PackedFrameOutputStream,
   ProgressTrackingFrameOutputStream,
+  type FrameBuffer,
   type FrameFormat,
+  type FrameOutputStream,
+  type MovieInstallRequest,
+  type RecordedMovie,
 } from './FrameOutputStream';
 import { EffectRenderer } from './Renderer';
 import { logger } from '../logger';
-import { DeviceModeSchema } from '../deviceClient/ApiContract';
 import { AnimationMode, type EffectLoop, type EffectSequence } from '../effects/Effect';
 import type { RenderContext } from './RenderContext';
 
@@ -19,22 +21,26 @@ const renderer = new EffectRenderer();
 /** Default recording duration for Sequence effects — must match Renderer constant. */
 const DEFAULT_SEQUENCE_DURATION_MS = 30_000;
 
-/** Callback interface for reporting movie-send progress. */
-export interface MovieProgressCallback {
+export interface LiveEffectTarget {
+  /** Receives one frame packed in the render context's LED profile. */
+  writeValues(values: number[]): Promise<unknown>;
+  /** Starts output if setup is required and returns its cleanup. */
+  open?(signal: AbortSignal): Promise<(() => void) | undefined>;
+}
+
+export interface MovieTarget {
+  /** Prepares the target if recording requires a mode change. */
+  prepare?(): Promise<void>;
+  /** Delivers the recording and selects Movie mode with the initial playback delay. */
+  install(request: MovieInstallRequest, signal: AbortSignal): Promise<void>;
+}
+
+/** Progress reported while rendering an effect into recorded frames. */
+export interface MovieRenderProgress {
   /** Called once, before rendering starts. totalFrames and effectDurationMs may be null if unknown (estimates). */
   onRenderStart(totalFrames: number | null, effectDurationMs: number | null): void;
   /** Called after each frame is rendered. */
   onFrameRendered(frameIndex: number, totalFrames: number | null): void;
-  /** Called when rendering is done, about to upload. */
-  onUploadStart(frameCount: number, uploadBytesTotal: number, effectDurationMs: number): void;
-  /** Called periodically during upload with bytes sent so far. */
-  onUploadProgress(bytesSent: number, bytesTotal: number): void;
-  /** Called when upload is done, configuring device. */
-  onConfiguring(): void;
-  /** Called when everything is done. */
-  onComplete(frameCount: number, effectDurationMs: number): void;
-  /** Called on error. */
-  onError(error: string): void;
 }
 
 async function buildFrameFormat(renderCtx: RenderContext): Promise<FrameFormat> {
@@ -44,77 +50,69 @@ async function buildFrameFormat(renderCtx: RenderContext): Promise<FrameFormat> 
   };
 }
 
-export async function startEffect(device: DeviceHelper, renderCtx: RenderContext, signal: AbortSignal) {
-  const previewLedMapper = await renderCtx.getLedMapper('preview');
-  const preview = new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(device.buffer), previewLedMapper);
-  if (!device.driver.sendLedValues) {
-    if (!signal.aborted) await renderer.renderLive(renderCtx, preview, signal);
-    return;
-  }
-  const liveLedMapper = await renderCtx.getLedMapper('live');
-  const frameFormat = await buildFrameFormat(renderCtx);
-  if (signal.aborted) return;
-  const output = new MultipleFrameOutputStream([
-    preview,
-    new MappedFrameOutputStream(new ApiClientFrameOutputStream(device.driver, frameFormat, signal), liveLedMapper),
-  ]);
-  if (device.driver.appManagesPlayback) {
-    await renderer.renderLive(renderCtx, output, signal);
-    return;
-  }
-  await prepareForSendingLedValues(device);
-
-  // Schedule regular keep-alive calls every 5 minutes
-  let keepAliveInterval: NodeJS.Timeout | null = setInterval(
-    () => {
-      prepareForSendingLedValues(device).catch((err) => {
-        logger.error('Keep-alive call failed:', err);
-      });
-    },
-    5 * 60 * 1000
-  ); // 5 minutes
-
-  // Clear interval on abort signal - using unique handler per invocation
-  const abortHandler = () => {
-    if (keepAliveInterval !== null) {
-      clearInterval(keepAliveInterval);
-      keepAliveInterval = null;
-    }
-  };
-  signal.addEventListener('abort', abortHandler);
-
-  try {
-    await renderer.renderLive(renderCtx, output, signal);
-  } finally {
-    if (keepAliveInterval !== null) {
-      clearInterval(keepAliveInterval);
-      keepAliveInterval = null;
-    }
-    signal.removeEventListener('abort', abortHandler);
-  }
-}
-
-async function prepareForSendingLedValues(device: DeviceHelper) {
-  await device.setMode(DeviceModeSchema.Values.rt);
-}
-
-export async function sendEffectAsMovie(
-  device: DeviceHelper,
+export async function launchLiveEffect(
   renderCtx: RenderContext,
+  previewBuffer: FrameBuffer,
   signal: AbortSignal,
-  progressCb?: MovieProgressCallback
+  target?: LiveEffectTarget
 ) {
-  if (!device.driver.postMovieFull || !device.driver.setLedMovieConfig) {
-    throw new Error('This device does not support movies');
+  const previewMapper = await renderCtx.getLedMapper('preview');
+  const preview = new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(previewBuffer), previewMapper);
+  let output: FrameOutputStream = preview;
+
+  if (target) {
+    const liveMapper = await renderCtx.getLedMapper('live');
+    const frameFormat = await buildFrameFormat(renderCtx);
+    const live = new PackedFrameOutputStream(frameFormat, (values) => {
+      signal.throwIfAborted();
+      return target.writeValues(values);
+    });
+    output = new MultipleFrameOutputStream([preview, new MappedFrameOutputStream(live, liveMapper)]);
   }
+
+  if (signal.aborted) return;
+  const close = await target?.open?.(signal);
+  try {
+    if (!signal.aborted) await renderer.renderLive(renderCtx, output, signal);
+  } finally {
+    close?.();
+  }
+}
+
+export async function launchEffectAsMovie(
+  renderCtx: RenderContext,
+  target: MovieTarget,
+  signal: AbortSignal,
+  progress?: MovieRenderProgress
+) {
+  signal.throwIfAborted();
+  await target.prepare?.();
+  signal.throwIfAborted();
+  const initialFrameDelayMs = renderCtx.getMinFrameTimeMs();
+  const frameTimeMs = initialFrameDelayMs * renderCtx.getCurrentSpeedMultiplier();
+  const movie = await renderEffectMovie(renderCtx, frameTimeMs, signal, progress);
+  signal.throwIfAborted();
+  await target.install({ movie, initialFrameDelayMs }, signal);
+  return {
+    frameCount: movie.frameCount,
+    effectDurationMs: Math.round(movie.frameCount * initialFrameDelayMs),
+  };
+}
+
+async function renderEffectMovie(
+  renderCtx: RenderContext,
+  frameTimeMs: number,
+  signal: AbortSignal,
+  progressCb?: MovieRenderProgress
+): Promise<RecordedMovie> {
   const ledMapper = await renderCtx.getLedMapper('movie');
   const frameFormat = await buildFrameFormat(renderCtx);
   const movieBuffer = new MovieBufferOutputStream(frameFormat);
 
   // Estimate total frame count and duration before rendering
   const loopCycles = renderCtx.getLoopCycles();
-  const totalFrames = estimateTotalFrames(renderCtx, frameFormat.led_count, loopCycles);
-  const estimatedDurationMs = estimateEffectDurationMs(renderCtx, frameFormat.led_count);
+  const totalFrames = estimateTotalFrames(renderCtx, frameFormat.led_count, loopCycles, frameTimeMs);
+  const estimatedDurationMs = estimateEffectDurationMs(renderCtx, frameFormat.led_count, frameTimeMs);
   progressCb?.onRenderStart(totalFrames, estimatedDurationMs);
 
   // Wrap output to track frame-by-frame progress
@@ -123,44 +121,23 @@ export async function sendEffectAsMovie(
   });
   const output = new MappedFrameOutputStream(progressOutput, ledMapper);
 
-  await prepareForSendingLedValues(device);
-
   const renderStart = Date.now();
   await renderer.renderAsap(renderCtx, output, signal);
+  signal.throwIfAborted();
+  const frameCount = movieBuffer.getFrameCount();
   const renderDuration = Date.now() - renderStart;
-  logger.debug(`renderAsap completed in ${renderDuration}ms with ${movieBuffer.getFrameCount()} frames`);
+  logger.debug(`renderAsap completed in ${renderDuration}ms with ${frameCount} frames`);
+  if (!frameCount) throw new Error('Movie has no frames');
 
-  const movieData = movieBuffer.getMovieBuffer();
-  const frameMs = renderCtx.getMinFrameTimeMs();
-  const effectDurationMs = Math.round(movieBuffer.getFrameCount() * frameMs);
-  progressCb?.onUploadStart(movieBuffer.getFrameCount(), movieData.byteLength, effectDurationMs);
-
-  const postStart = Date.now();
-  const movieResult = await device.driver.postMovieFull(movieData, (bytesSent, bytesTotal) => {
-    progressCb?.onUploadProgress(bytesSent, bytesTotal);
-  });
-  const postDuration = Date.now() - postStart;
-  logger.debug(`postMovieFull completed in ${postDuration}ms with frames_number=${movieResult.frames_number}`);
-
-  progressCb?.onConfiguring();
-
-  await device.driver.setLedMovieConfig({
-    frame_delay: frameMs,
-    leds_number: frameFormat.led_count,
-    frames_number: movieBuffer.getFrameCount(),
-  });
-
-  await device.setMode(DeviceModeSchema.Values.movie);
-  progressCb?.onComplete(movieBuffer.getFrameCount(), effectDurationMs);
+  return { data: movieBuffer.getMovieBuffer(), format: frameFormat, frameCount };
 }
 
 /**
  * Estimate the effect's own duration in milliseconds before rendering,
  * based on the effect's animation mode. Returns null if unknown.
  */
-function estimateEffectDurationMs(renderCtx: RenderContext, ledCount: number): number | null {
+function estimateEffectDurationMs(renderCtx: RenderContext, ledCount: number, frameTimeMs: number): number | null {
   const effect = renderCtx.effect;
-  const frameTimeMs = renderCtx.getMinFrameTimeMs() * renderCtx.getCurrentSpeedMultiplier();
 
   switch (effect.animationMode) {
     case AnimationMode.Static:
@@ -185,9 +162,13 @@ function estimateEffectDurationMs(renderCtx: RenderContext, ledCount: number): n
  * Estimate the total number of frames that renderAsap will produce,
  * based on the effect's animation mode and timing parameters.
  */
-function estimateTotalFrames(renderCtx: RenderContext, ledCount: number, loopCycles: number): number | null {
+function estimateTotalFrames(
+  renderCtx: RenderContext,
+  ledCount: number,
+  loopCycles: number,
+  frameTimeMs: number
+): number | null {
   const effect = renderCtx.effect;
-  const frameTimeMs = renderCtx.getMinFrameTimeMs() * renderCtx.getCurrentSpeedMultiplier();
 
   switch (effect.animationMode) {
     case AnimationMode.Static:

@@ -2,8 +2,6 @@ import type { RgbFloat } from '../color/ColorFloat';
 import type { LedType, Rgb24 } from '../color/Color8bit';
 import type { LedPoint1D, LedPoint2D, AnyEffect } from '../effects/Effect';
 import type { LedMapper, LedMappingOutput } from './LedMapper';
-import type { DeviceHelper } from '../DeviceHelper';
-import { EffectWrapper } from '../EffectWrapper';
 
 // ── Interface ─────────────────────────────────────────────────────────
 
@@ -42,68 +40,4 @@ export interface RenderContext {
 
   /** Get the LED index mapping for the chosen output. */
   getLedMapper(output: LedMappingOutput): Promise<LedMapper>;
-}
-
-// ── Implementation ────────────────────────────────────────────────────
-
-/**
- * Concrete implementation that delegates every call to
- * {@link DeviceHelper} and {@link EffectWrapper}.
- *
- * Created by the service layer so that downstream rendering code never
- * needs to know about the two backing objects.
- */
-export class RenderContextImpl implements RenderContext {
-  constructor(
-    private readonly deviceHelper: DeviceHelper,
-    private readonly effectWrapper: EffectWrapper
-  ) {}
-
-  get effect(): AnyEffect {
-    return this.effectWrapper.effect;
-  }
-
-  get effectName(): string {
-    return this.effectWrapper.getName();
-  }
-
-  async getNumberOfLeds(): Promise<number> {
-    return (await this.deviceHelper.getGestalt()).number_of_led;
-  }
-
-  async getLedProfile(): Promise<LedType> {
-    return (await this.deviceHelper.getGestalt()).led_profile;
-  }
-
-  async getPoints(): Promise<LedPoint1D[] | LedPoint2D[]> {
-    const points = await this.deviceHelper.getPoints(this.effectWrapper.effect);
-    if (this.effectWrapper.effect.pointType === '2D') {
-      return EffectWrapper.rotatePoints2D(points as LedPoint2D[], this.effectWrapper.getRotation());
-    }
-    return points;
-  }
-
-  floatTo8bitColor(colors: RgbFloat[]): Rgb24[] {
-    return this.deviceHelper.floatTo8bitColor(
-      colors,
-      this.effectWrapper.getGamma(),
-      this.effectWrapper.getInvertColors()
-    );
-  }
-
-  getMinFrameTimeMs(): number {
-    return this.deviceHelper.getMinFrameTimeMs();
-  }
-
-  getCurrentSpeedMultiplier(): number {
-    return this.effectWrapper.getCurrentSpeedMultiplier();
-  }
-
-  getLoopCycles(): number {
-    return this.effectWrapper.getLoopCycles();
-  }
-
-  async getLedMapper(output: LedMappingOutput): Promise<LedMapper> {
-    return this.deviceHelper.getLedMapper(output);
-  }
 }

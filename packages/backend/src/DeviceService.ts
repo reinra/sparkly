@@ -15,14 +15,14 @@ import {
 } from './DeviceList';
 import type { EffectWrapper } from './EffectWrapper';
 import type { DiscoveredDevice } from '@sparkly/common';
-import { sendEffectAsMovie, startEffect } from './render/EffectLauncher';
-import type { MovieProgressCallback } from './render/EffectLauncher';
+import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
 import { logger, logError } from './logger';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
+import { createLiveEffectTarget, createMovieTarget, type MovieUploadProgress } from './deviceClient/DevicePlayback';
+import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
 import { getEffectGroup, type DeviceHelper, type LedMapping } from './DeviceHelper';
 import { AnimationMode, type EffectLoop, type EffectSequence, type LedPoint } from './effects/Effect';
-import { RenderContextImpl } from './render/RenderContext';
 import type { FrameBuffer } from './render/FrameOutputStream';
 import type { DeviceInfo } from '@sparkly/common';
 import type { ParameterValue } from './EffectParameters';
@@ -32,6 +32,7 @@ import {
   updateMovieTask,
   completeMovieTask,
   failMovieTask,
+  isMovieTaskActive,
   type MovieTaskProgress,
 } from './MovieTaskTracker';
 import fs from 'fs';
@@ -40,6 +41,7 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const MOVIE_CANCELLED = 'Movie task was cancelled.';
 
 // ── Changelog ─────────────────────────────────────────────────────────
 
@@ -136,6 +138,7 @@ export class EffectNotFoundError extends Error {
 /** Business-logic layer. Agnostic of HTTP / TS-Rest. Trusts input types. */
 export class DeviceService {
   private taskExecutor = new TaskExecutor();
+  private localMovieExecutor = new TaskExecutor();
   private autoRotateTimers = new Map<string, ReturnType<typeof setInterval>>();
 
   /**
@@ -192,7 +195,7 @@ export class DeviceService {
 
   private getNextEffectId(deviceId: string): string | null {
     const device = this.getDevice(deviceId);
-    if (device.driver.appManagesPlayback && device.getMode() !== 'rt') return null;
+    if (device.driver.appManagesPlayback && (device.getMode() !== 'rt' || isMovieTaskActive(deviceId))) return null;
     const rotatableIds = Object.keys(effects).filter(
       (id) => !effects[id].effect.skipInAutoRotate && device.supportsEffect(effects[id].effect)
     );
@@ -408,9 +411,9 @@ export class DeviceService {
   }
 
   private startLiveEffect(device: DeviceHelper, effect: EffectWrapper): void {
-    const renderCtx = new RenderContextImpl(device, effect);
+    const renderCtx = new DeviceRenderContext(device, effect);
     this.taskExecutor.startAndAbortPreviousTask(device.id, {
-      run: (signal) => startEffect(device, renderCtx, signal),
+      run: (signal) => launchLiveEffect(renderCtx, device.buffer, signal, createLiveEffectTarget(device)),
     });
   }
 
@@ -430,10 +433,13 @@ export class DeviceService {
     return { ...buffer, base64_encoded: reversed.toString('base64') };
   }
 
-  getVirtualOutput(deviceId: string): { mode: string; base64_encoded: string } {
+  getVirtualOutput(deviceId: string) {
     const device = this.getOnlineDevice(deviceId);
     if (!device.driver.getOutputBuffer) throw new DeviceNotFoundError(deviceId);
-    return { mode: device.getMode(), base64_encoded: device.driver.getOutputBuffer() };
+    const mode = device.getMode();
+    const modes = device.driver.supportedModes;
+    const nextMode = modes[(modes.indexOf(mode) + 1) % modes.length];
+    return { mode, next_mode: nextMode, base64_encoded: device.driver.getOutputBuffer() };
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {
@@ -455,21 +461,26 @@ export class DeviceService {
       throw new EffectNotFoundError(effectId);
     }
 
-    this.taskExecutor.abortTask(deviceId);
+    if (!device.supportsEffect(effect.effect)) {
+      throw new Error('This effect requires a device with 2D mapping');
+    }
 
-    const taskProgress = startMovieTask(deviceId, effect.getName());
+    const task = startMovieTask(deviceId, effect.getName());
 
-    const renderCtx = new RenderContextImpl(device, effect);
-    const progressCb: MovieProgressCallback = {
+    const renderCtx = new DeviceRenderContext(device, effect, {
+      frameDelayMs: device.getMinFrameTimeMs(),
+      speedMultiplier: effect.getCurrentSpeedMultiplier(),
+    });
+    const progressCb: MovieRenderProgress & MovieUploadProgress = {
       onRenderStart(totalFrames, effectDurationMs) {
-        updateMovieTask(deviceId, { totalFrames, effectDurationMs });
+        updateMovieTask(task, { totalFrames, effectDurationMs });
       },
       onFrameRendered(frameIndex, totalFrames) {
-        const progress = totalFrames ? frameIndex / totalFrames : 0;
-        updateMovieTask(deviceId, { framesRendered: frameIndex, progress });
+        const progress = totalFrames ? Math.min(1, frameIndex / totalFrames) : 0;
+        updateMovieTask(task, { framesRendered: frameIndex, progress });
       },
       onUploadStart(frameCount, uploadBytesTotal, effectDurationMs) {
-        updateMovieTask(deviceId, {
+        updateMovieTask(task, {
           status: 'uploading',
           frameCount,
           framesRendered: frameCount,
@@ -479,37 +490,52 @@ export class DeviceService {
         });
       },
       onUploadProgress(bytesSent, _bytesTotal) {
-        updateMovieTask(deviceId, { uploadBytesSent: bytesSent });
+        updateMovieTask(task, { uploadBytesSent: bytesSent });
       },
       onConfiguring() {
-        updateMovieTask(deviceId, { status: 'configuring' });
-      },
-      onComplete(frameCount, effectDurationMs) {
-        completeMovieTask(deviceId, frameCount, effectDurationMs);
-      },
-      onError(error) {
-        failMovieTask(deviceId, error);
+        updateMovieTask(task, { status: 'configuring' });
       },
     };
 
-    // Fire-and-forget — run in the background
-    this.taskExecutor.startAndAbortPreviousTask(deviceId, {
-      run: async (signal) => {
+    const target = createMovieTarget(device, progressCb, {
+      beforeLoad() {
+        if (effects[effectId] !== effect) throw new Error('The effect changed during movie rendering');
+      },
+      afterLoad: () => this.taskExecutor.abortTask(deviceId),
+    });
+    const playsLocally = Boolean(device.driver.loadMovie);
+    const executor = playsLocally ? this.localMovieExecutor : this.taskExecutor;
+    const onCancel = () => failMovieTask(task, MOVIE_CANCELLED);
+    const dispose = () => {
+      target.dispose?.();
+      target.cancellationSignal?.removeEventListener('abort', onCancel);
+    };
+    const onTaskAbort = () => {
+      dispose();
+      onCancel();
+    };
+    const taskSignal = executor.startAndAbortPreviousTask(deviceId, {
+      run: async (executorSignal) => {
+        const signal = target.cancellationSignal
+          ? AbortSignal.any([executorSignal, target.cancellationSignal])
+          : executorSignal;
         try {
-          await sendEffectAsMovie(device, renderCtx, signal, progressCb);
+          const { frameCount, effectDurationMs } = await launchEffectAsMovie(renderCtx, target, signal, progressCb);
+          if (playsLocally) markDirty();
+          completeMovieTask(task, frameCount, effectDurationMs);
         } catch (error: unknown) {
-          // Abort errors happen when user starts a new task — don't mark as failed
-          // since a new task will overwrite the tracker entry
-          const isAbort =
-            error instanceof Error &&
-            (error.name === 'AbortError' || error.message?.includes('The operation was aborted'));
-          if (!isAbort) {
-            failMovieTask(deviceId, error instanceof Error ? error.message : 'Unknown error');
-          }
-          throw error; // Re-throw for backendLoops logging
+          const message = error instanceof Error ? error.message : 'Unknown error';
+          failMovieTask(task, signal.aborted ? MOVIE_CANCELLED : message);
+          throw error;
+        } finally {
+          dispose();
+          executorSignal.removeEventListener('abort', onTaskAbort);
         }
       },
     });
+    taskSignal.addEventListener('abort', onTaskAbort, { once: true });
+    target.cancellationSignal?.addEventListener('abort', onCancel, { once: true });
+    if (target.cancellationSignal?.aborted) onCancel();
   }
 
   /** Get current movie-send progress for a device, or null if none. */
@@ -557,7 +583,7 @@ export class DeviceService {
       if (currentEffect && currentEffect.id === effectId) {
         device.setCurrentEffect(null);
         this.taskExecutor.abortTask(device.id);
-        if (device.driver.appManagesPlayback) void device.setMode('off');
+        if (device.driver.appManagesPlayback && device.getMode() === 'rt') void device.setMode('off');
       }
     }
     deleteEffect(effectId);
@@ -592,14 +618,9 @@ export class DeviceService {
    */
   removeDevice(deviceId: string): { success: true } | { success: false; error: string } {
     try {
-      const device = devices[deviceId];
       removeDevice(deviceId);
       this.taskExecutor.abortTask(deviceId);
       this.stopAutoRotate(deviceId);
-
-      if (device) {
-        device.setCurrentEffect(null);
-      }
 
       markDirty();
       return { success: true };
