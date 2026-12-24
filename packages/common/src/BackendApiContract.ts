@@ -136,6 +136,11 @@ const OptionIconSchema = z.discriminatedUnion('type', [
     // Key for a representative color illustration of the palette behavior.
     design: z.enum(['solid', 'multiple', 'rainbow', 'spectrum', 'rotate', 'random', 'round-robin']),
   }),
+  z.object({
+    type: z.literal('gradient'),
+    // Whether the sample colors transition through black at the midpoint.
+    viaBlack: z.boolean(),
+  }),
 ]);
 
 export type OptionIcon = z.infer<typeof OptionIconSchema>;

@@ -52,11 +52,13 @@ export class WaveEffect implements EffectLoop<LedPoint1D> {
           value: WaveBlendMode.FadeToBlack,
           label: 'Fade to black',
           description: 'Each wave fades to black at the edges',
+          icon: { type: 'gradient', viaBlack: true },
         },
         {
           value: WaveBlendMode.BlendColors,
           label: 'Blend colors',
           description: 'Smooth gradient between adjacent colors',
+          icon: { type: 'gradient', viaBlack: false },
         },
       ],
     },

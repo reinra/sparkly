@@ -79,6 +79,8 @@
           </svg>
         {:else if option.icon?.type === 'palette'}
           <span class="option-icon palette-icon {option.icon.design}" aria-hidden="true"></span>
+        {:else if option.icon?.type === 'gradient'}
+          <span class="option-icon gradient-icon" class:via-black={option.icon.viaBlack} aria-hidden="true"></span>
         {/if}
         {option.label}
       </button>
@@ -130,9 +132,20 @@
     flex-shrink: 0;
   }
 
-  .palette-icon {
+  .palette-icon,
+  .gradient-icon {
     border-radius: 0.2rem;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+  }
+
+  .gradient-icon {
+    --gradient-start: #368bdf;
+    --gradient-end: #f5ac51;
+    background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+  }
+
+  .gradient-icon.via-black {
+    background: linear-gradient(90deg, var(--gradient-start), #000, var(--gradient-end));
   }
 
   .palette-icon.solid {
