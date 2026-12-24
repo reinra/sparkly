@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ColorMode, type MultiColorEffectParameter, type ColorValue, type Hsl, type RgbFloat } from '@sparkly/common';
+  import { ColorMode, type MultiColorEffectParameter, type ColorValue } from '@sparkly/common';
   import ColorColorPicker from '../ColorColorPicker.svelte';
   import { formatHslDisplay } from '../../utils/HslUtils';
   import { formatRgbDisplay } from '../../utils/RgbUtils';
@@ -14,9 +14,9 @@
   let { param, value, onchange, onregister }: Props = $props();
 
   let containerEl: HTMLElement | null = null;
-  let dragFromIndex: number | null = $state(null);
+  let listEl: HTMLDivElement;
+  let drag: { pointerId: number; fromIndex: number } | null = $state(null);
   let dragOverIndex: number | null = $state(null);
-  let mouseDownTarget: HTMLElement | null = null;
 
   function setupContainer(node: HTMLElement) {
     containerEl = node;
@@ -65,37 +65,44 @@
     onchange(colors);
   }
 
-  function handleMouseDown(event: MouseEvent) {
-    mouseDownTarget = event.target as HTMLElement;
-  }
-
-  function handleDragStart(event: DragEvent, colorIndex: number) {
-    if (!mouseDownTarget?.closest('.drag-handle')) {
-      event.preventDefault();
-      return;
-    }
-    dragFromIndex = colorIndex;
-  }
-
-  function handleDragOver(event: DragEvent, colorIndex: number) {
+  function startDrag(event: PointerEvent, colorIndex: number) {
+    if (event.button !== 0 || drag || value.length < 2) return;
     event.preventDefault();
-    dragOverIndex = colorIndex;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    drag = { pointerId: event.pointerId, fromIndex: colorIndex };
   }
 
-  function handleDrop(toIndex: number) {
-    if (dragFromIndex === null || dragFromIndex === toIndex) {
-      resetDrag();
-      return;
-    }
+  function getDropIndex(event: PointerEvent): number | null {
+    const { clientX, clientY } = event;
+    const { left, right, top, bottom } = listEl.getBoundingClientRect();
+    if (clientX < left || clientX > right || clientY < top || clientY > bottom) return null;
+
+    const index = Array.from(listEl.children).findIndex((row) => clientY <= row.getBoundingClientRect().bottom);
+    return index === -1 ? null : index;
+  }
+
+  function updateDrag(event: PointerEvent) {
+    if (drag?.pointerId !== event.pointerId) return;
+    const nextIndex = getDropIndex(event);
+    dragOverIndex = nextIndex === drag.fromIndex ? null : nextIndex;
+  }
+
+  function finishDrag(event: PointerEvent) {
+    if (drag?.pointerId !== event.pointerId) return;
+    const { fromIndex } = drag;
+    const toIndex = getDropIndex(event);
+    cancelDrag(event);
+    if (toIndex === null || toIndex === fromIndex || fromIndex >= value.length) return;
+
     const colors = cloneColors();
-    const [moved] = colors.splice(dragFromIndex, 1);
+    const [moved] = colors.splice(fromIndex, 1);
     colors.splice(toIndex, 0, moved);
     onchange(colors);
-    resetDrag();
   }
 
-  function resetDrag() {
-    dragFromIndex = null;
+  function cancelDrag(event: PointerEvent) {
+    if (drag?.pointerId !== event.pointerId) return;
+    drag = null;
     dragOverIndex = null;
   }
 
@@ -150,19 +157,14 @@
   onkeydown={handleListKeyDown}
 >
   <div class="multi-color-label"><strong>{param.name}</strong></div>
-  <div class="multi-color-list">
+  <div class="multi-color-list" bind:this={listEl}>
     {#each value as color, colorIndex}
       {@const colorTriggerId = `color-picker-${param.id}-${colorIndex}`}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="multi-color-row"
+        class:drag-source={drag?.fromIndex === colorIndex}
         class:drag-over={dragOverIndex === colorIndex}
-        draggable="true"
-        onmousedown={handleMouseDown}
-        ondragstart={(e) => handleDragStart(e, colorIndex)}
-        ondragover={(e) => handleDragOver(e, colorIndex)}
-        ondrop={() => handleDrop(colorIndex)}
-        ondragend={resetDrag}
         onclick={(e) => {
           const target = e.target as HTMLElement;
           if (
@@ -176,7 +178,16 @@
         }}
         role="listitem"
       >
-        <span class="drag-handle" title="Drag to reorder" aria-hidden="true">⠿</span>
+        <span
+          class="drag-handle"
+          title="Drag to reorder"
+          aria-hidden="true"
+          onpointerdown={(e) => startDrag(e, colorIndex)}
+          onpointermove={updateDrag}
+          onpointerup={finishDrag}
+          onpointercancel={cancelDrag}
+          onlostpointercapture={cancelDrag}>⠿</span
+        >
         <div class="color-picker-cell">
           <ColorColorPicker
             triggerId={colorTriggerId}
@@ -249,13 +260,22 @@
     outline-offset: -2px;
   }
 
+  .multi-color-row.drag-source {
+    opacity: 0.6;
+  }
+
   .drag-handle {
     cursor: grab;
     color: var(--color-drag-handle);
     font-size: 1.1rem;
     line-height: 1;
     user-select: none;
+    touch-action: none;
     padding: 0 0.1rem;
+  }
+
+  .drag-handle:active {
+    cursor: grabbing;
   }
 
   .drag-handle:hover {
