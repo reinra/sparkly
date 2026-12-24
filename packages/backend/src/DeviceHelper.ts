@@ -163,6 +163,7 @@ export class DeviceHelper {
     description: 'Reverse LED order for the entire device (e.g. for strips mounted in opposite orientation)',
     type: ParameterType.BOOLEAN,
     value: false,
+    icon: 'reverse-led-order',
   });
   private readonly reverseSequencePreview: BooleanEffectParameter = this.deviceParams.register({
     id: 'reverseSequencePreview',
@@ -171,6 +172,7 @@ export class DeviceHelper {
     type: ParameterType.BOOLEAN,
     group: ParameterGroup.SEQUENCE_PREVIEW,
     value: false,
+    icon: 'reverse-sequence-preview',
   });
   private readonly reverseFirstLedString: BooleanEffectParameter = this.deviceParams.register({
     id: 'reverseFirstLedString',
@@ -179,6 +181,7 @@ export class DeviceHelper {
     type: ParameterType.BOOLEAN,
     value: false,
     hidden: true,
+    icon: 'reverse-first-led-string',
   });
   private readonly gainRed: RangeEffectParameter = this.deviceParams.register({
     id: 'gainRed',
@@ -223,6 +226,7 @@ export class DeviceHelper {
       description: 'Automatically cycle through all effects on a timer',
       type: ParameterType.BOOLEAN,
       value: false,
+      icon: 'cycle-effects',
     },
     () => {
       this.onAutoRotateChanged?.(this.autoRotate.value, this.autoRotateInterval.value);

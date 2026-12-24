@@ -1,4 +1,4 @@
-import type { OptionIcon, ParameterGroup, RangePresentation } from '@sparkly/common';
+import type { BooleanIcon, OptionIcon, ParameterGroup, RangePresentation } from '@sparkly/common';
 
 export enum ParameterType {
   RANGE = 'range',
@@ -48,6 +48,8 @@ export interface RangeEffectParameter extends BaseEffectParameter {
 export interface BooleanEffectParameter extends BaseEffectParameter {
   type: ParameterType.BOOLEAN;
   value: boolean;
+  // Key for the frontend glyph describing what the checkbox controls.
+  icon?: BooleanIcon;
 }
 
 export interface Hsl {

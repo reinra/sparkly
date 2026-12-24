@@ -103,9 +103,21 @@ const RangeEffectParameterSchema = EffectParameterBaseSchema.extend({
   presentation: RangePresentationSchema.optional(),
 });
 
+const BooleanIconSchema = z.enum([
+  'reverse-led-order',
+  'reverse-sequence-preview',
+  'reverse-first-led-string',
+  'cycle-effects',
+  'invert-colors',
+]);
+
+export type BooleanIcon = z.infer<typeof BooleanIconSchema>;
+
 const BooleanEffectParameterSchema = EffectParameterBaseSchema.extend({
   type: z.literal(ParameterType.BOOLEAN),
   value: z.boolean(),
+  // Key for the frontend glyph describing what the checkbox controls.
+  icon: BooleanIconSchema.optional(),
 });
 
 const HslEffectParameterSchema = EffectParameterBaseSchema.extend({

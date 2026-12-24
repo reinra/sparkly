@@ -98,6 +98,7 @@ export class EffectWrapper {
     description: 'Reverse the effect direction for this effect',
     type: ParameterType.BOOLEAN,
     value: false,
+    icon: 'reverse-led-order',
   });
   private readonly ledsPerPixel: RangeEffectParameter = this.parameters.register(
     {
@@ -141,6 +142,7 @@ export class EffectWrapper {
     description: 'Invert the RGB color output of this effect',
     type: ParameterType.BOOLEAN,
     value: false,
+    icon: 'invert-colors',
   });
   private readonly loopCycles: RangeEffectParameter = this.parameters.register({
     id: 'loopCycles',
