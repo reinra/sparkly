@@ -140,8 +140,9 @@ export class EffectWrapper {
   // Color correction
   private readonly gamma: RangeEffectParameter = this.parameters.register({
     id: 'gamma',
-    name: 'Gamma correction',
-    description: 'Lower values lighten midtones and higher values darken them. At 1×, only device gamma applies.',
+    name: 'Extra gamma correction',
+    description:
+      'Multiplies device gamma for this effect. Values below 1× lighten midtones and values above 1× darken them.',
     type: ParameterType.RANGE,
     value: 1.0,
     min: 0.1,
@@ -151,8 +152,7 @@ export class EffectWrapper {
     presentation: {
       referenceValue: 1,
       referenceDescription: 'No additional gamma correction',
-      minLabel: 'Lighter',
-      maxLabel: 'Darker',
+      endpointIcons: 'gamma-curve',
     },
   });
   private readonly invertColors: BooleanEffectParameter = this.parameters.register({
