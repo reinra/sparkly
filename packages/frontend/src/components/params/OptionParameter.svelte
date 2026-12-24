@@ -81,6 +81,30 @@
           <span class="option-icon palette-icon {option.icon.design}" aria-hidden="true"></span>
         {:else if option.icon?.type === 'gradient'}
           <span class="option-icon gradient-icon" class:via-black={option.icon.viaBlack} aria-hidden="true"></span>
+        {:else if option.icon?.type === 'rotation'}
+          <svg class="option-icon geometry-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.5" />
+            <path d="M8 3.5 12 11 8 9.5 4 11Z" fill="currentColor" transform={`rotate(${option.icon.degrees} 8 8)`} />
+          </svg>
+        {:else if option.icon?.type === 'mapping'}
+          <svg class="option-icon geometry-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.5" />
+            {#if option.icon.mode === 'sequence'}
+              <path d="M4 4h8v4H4v4h8" fill="none" stroke="currentColor" stroke-opacity="0.6" />
+              <path
+                d="M4 4h.01M8 4h.01M12 4h.01M4 8h.01M8 8h.01M12 8h.01M4 12h.01M8 12h.01M12 12h.01"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            {:else}
+              <g transform={option.icon.mode === 'y' ? 'rotate(-90 8 8)' : undefined}>
+                <path d="M3 3h2v10H3z" fill="currentColor" opacity="0.25" />
+                <path d="M7 3h2v10H7z" fill="currentColor" opacity="0.6" />
+                <path d="M11 3h2v10h-2z" fill="currentColor" />
+              </g>
+            {/if}
+          </svg>
         {/if}
         {option.label}
       </button>
@@ -130,6 +154,10 @@
     width: 1.5rem;
     height: 1rem;
     flex-shrink: 0;
+  }
+
+  .geometry-icon {
+    width: 1rem;
   }
 
   .palette-icon,

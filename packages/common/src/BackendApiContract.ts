@@ -158,6 +158,16 @@ const OptionIconSchema = z.discriminatedUnion('type', [
     // Whether the sample colors transition through black at the midpoint.
     viaBlack: z.boolean(),
   }),
+  z.object({
+    type: z.literal('rotation'),
+    // Clockwise rotation of the displayed effect in degrees.
+    degrees: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+  }),
+  z.object({
+    type: z.literal('mapping'),
+    // Whether the effect position follows LED order or a coordinate axis.
+    mode: z.enum(['sequence', 'x', 'y']),
+  }),
 ]);
 
 export type OptionIcon = z.infer<typeof OptionIconSchema>;

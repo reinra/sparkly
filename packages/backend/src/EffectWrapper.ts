@@ -59,17 +59,20 @@ export class EffectWrapper {
         {
           value: MappingMode.UseDistanceAsPosition,
           label: 'Sequence',
-          description: 'Map the distance from center (0-1) to the 1D effect position',
+          description: 'Follow the LEDs in sequence order',
+          icon: { type: 'mapping', mode: 'sequence' },
         },
         {
           value: MappingMode.UseXAsPosition,
           label: 'Horizontal',
           description: 'Map the X coordinate (0-1) to the 1D effect position',
+          icon: { type: 'mapping', mode: 'x' },
         },
         {
           value: MappingMode.UseYAsPosition,
           label: 'Vertical',
           description: 'Map the Y coordinate (0-1) to the 1D effect position',
+          icon: { type: 'mapping', mode: 'y' },
         },
       ],
     },
@@ -86,10 +89,25 @@ export class EffectWrapper {
     type: ParameterType.OPTION,
     value: Rotation.Deg0,
     options: [
-      { value: Rotation.Deg0, label: '0°', description: 'No rotation' },
-      { value: Rotation.Deg90, label: '90°', description: 'Rotate 90 degrees clockwise' },
-      { value: Rotation.Deg180, label: '180°', description: 'Rotate 180 degrees' },
-      { value: Rotation.Deg270, label: '270°', description: 'Rotate 270 degrees clockwise' },
+      { value: Rotation.Deg0, label: '0°', description: 'No rotation', icon: { type: 'rotation', degrees: 0 } },
+      {
+        value: Rotation.Deg90,
+        label: '90°',
+        description: 'Rotate 90 degrees clockwise',
+        icon: { type: 'rotation', degrees: 90 },
+      },
+      {
+        value: Rotation.Deg180,
+        label: '180°',
+        description: 'Rotate 180 degrees',
+        icon: { type: 'rotation', degrees: 180 },
+      },
+      {
+        value: Rotation.Deg270,
+        label: '270°',
+        description: 'Rotate 270 degrees clockwise',
+        icon: { type: 'rotation', degrees: 270 },
+      },
     ],
   });
   private readonly mirror: BooleanEffectParameter = this.parameters.register({
