@@ -116,20 +116,22 @@ export function adjustColorTemperatureNormalized(color: RgbFloat, temperature: n
   }
   // Clamp temperature between -1 (cool/blue) and 1 (warm/orange)
   const t = Math.max(-1, Math.min(1, temperature));
+  // Scale the shift with the brightest channel so fades to black stay smooth.
+  const peak = Math.max(color.red, color.green, color.blue);
 
   if (t > 0) {
     // Warm shift: increase red, slightly reduce green, reduce blue
     return {
-      red: Math.min(1, color.red + t * 0.3 * (1 - color.red)),
-      green: Math.max(0, color.green - t * 0.1),
-      blue: Math.max(0, color.blue - t * 0.5),
+      red: color.red + t * 0.3 * (peak - color.red),
+      green: Math.max(0, color.green - t * 0.1 * peak),
+      blue: Math.max(0, color.blue - t * 0.5 * peak),
     };
   } else {
     // Cool shift: reduce red, slightly increase green, increase blue
     return {
-      red: Math.max(0, color.red + t * 0.5), // t is negative, so this reduces
-      green: Math.min(1, color.green - t * 0.1 * (1 - color.green)),
-      blue: Math.min(1, color.blue - t * 0.3 * (1 - color.blue)),
+      red: Math.max(0, color.red + t * 0.5 * peak),
+      green: color.green - t * 0.1 * (peak - color.green),
+      blue: color.blue - t * 0.3 * (peak - color.blue),
     };
   }
 }

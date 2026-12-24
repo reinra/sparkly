@@ -5,6 +5,7 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-21
 
+- Color temperature adjustments keep black pixels off and preserve smooth fades to black.
 - Launching Sparkly again closes the previous instance and saves pending settings.
 - Updates close the running copy from the installation being updated before replacing it.
 - The home page now opens Devices directly.
