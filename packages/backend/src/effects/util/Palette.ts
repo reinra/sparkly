@@ -173,6 +173,7 @@ export class PaletteParameters {
       max: 50,
       step: 0.1,
       unit: '%',
+      presentation: { endpointIcons: 'hue-step' },
       hidden: this.shouldHideColorRateOfChange(),
     },
     () => this.onUpdate()

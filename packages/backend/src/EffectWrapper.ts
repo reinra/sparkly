@@ -111,6 +111,7 @@ export class EffectWrapper {
       max: 100,
       step: 1,
       unit: 'LEDs',
+      presentation: { endpointIcons: 'leds-per-pixel' },
     },
     () => {
       for (const listener of this.mappingModeChangeListeners) {
@@ -154,6 +155,7 @@ export class EffectWrapper {
     max: 20,
     step: 1,
     unit: 'cycles',
+    presentation: { endpointIcons: 'movie-loops' },
   });
   private readonly defaultName: string;
   private readonly mappingModeChangeListeners = new Set<() => void>();

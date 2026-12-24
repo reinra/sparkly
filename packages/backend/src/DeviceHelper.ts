@@ -134,17 +134,18 @@ export class DeviceHelper {
     min: 1,
     max: 60,
     unit: 'fps',
+    presentation: { endpointIcons: 'frame-rate' },
   });
   private readonly gamma: RangeEffectParameter = this.deviceParams.register({
     id: 'gamma',
     name: 'Gamma correction',
-    description: 'Gamma correction value for brightness adjustment',
+    description: 'Lower gamma values lighten midtones and higher values darken them.',
     type: ParameterType.RANGE,
     value: DeviceHelper.DEFAULT_GAMMA,
     min: 0.1,
     max: 4.0,
     step: 0.1,
-    presentation: { referenceValue: DeviceHelper.DEFAULT_GAMMA },
+    presentation: { referenceValue: DeviceHelper.DEFAULT_GAMMA, endpointIcons: 'gamma-curve' },
   });
   private readonly temperature: RangeEffectParameter = this.deviceParams.register({
     id: 'temperature',
@@ -243,6 +244,7 @@ export class DeviceHelper {
       max: 600,
       step: 5,
       unit: 's',
+      presentation: { endpointIcons: 'switch-interval' },
     },
     () => {
       if (this.autoRotate.value) {

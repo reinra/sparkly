@@ -72,11 +72,28 @@ const EffectParameterBaseSchema = z.object({
   group: z.nativeEnum(ParameterGroup),
 });
 
+const RangeEndpointIconsSchema = z.enum([
+  'leds-per-pixel',
+  'movie-loops',
+  'frame-rate',
+  'switch-interval',
+  'block-length',
+  'star-duration',
+  'twinkle-chance',
+  'raindrop-chance',
+  'hue-step',
+  'gamma-curve',
+]);
+
+export type RangeEndpointIcons = z.infer<typeof RangeEndpointIconsSchema>;
+
 // Optional UI hints for a range parameter. These fields do not change accepted or saved values.
 const RangePresentationSchema = z.object({
   // Wire value from RangeTrack, such as 'density'. Omit it for the standard filled track.
   // 'hue' displays a 0–1 turn as 0–360 degrees. 'discrete' draws a tick at each step of a small range.
   track: z.nativeEnum(RangeTrack).optional(),
+  // Wire key for the matched glyphs at the minimum and maximum ends, such as 'block-length'.
+  endpointIcons: RangeEndpointIconsSchema.optional(),
   // Fixed tick position in the same scale as min, max and value, before any display conversion.
   // The client shows the tick only when the reference falls within the range.
   referenceValue: z.number().optional(),

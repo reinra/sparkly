@@ -27,6 +27,7 @@ abstract class BaseRainEffect implements EffectSequence<LedPoint1D> {
     min: 0,
     max: 100,
     unit: '%',
+    presentation: { endpointIcons: 'raindrop-chance' },
   });
   createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint1D> = () => new RainEffectLogic(this);
   abstract nextColor(): RgbFloat;

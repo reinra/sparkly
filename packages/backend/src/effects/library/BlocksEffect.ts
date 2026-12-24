@@ -39,6 +39,7 @@ export class BlocksEffect implements EffectSequence<LedPoint1D> {
     max: 50,
     step: 1,
     unit: 'LEDs',
+    presentation: { endpointIcons: 'block-length' },
   });
 
   private readonly maxBlockLength = this.customParams.register({
@@ -51,7 +52,7 @@ export class BlocksEffect implements EffectSequence<LedPoint1D> {
     max: 50,
     step: 1,
     unit: 'LEDs',
-    presentation: { minimumParameterId: 'min_block_length' },
+    presentation: { minimumParameterId: 'min_block_length', endpointIcons: 'block-length' },
   });
 
   readonly palette = new PaletteParameters();

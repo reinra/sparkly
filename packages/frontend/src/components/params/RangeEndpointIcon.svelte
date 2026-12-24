@@ -1,0 +1,103 @@
+<script lang="ts">
+  import type { RangeEndpointIcons } from '@sparkly/common';
+
+  interface Glyph {
+    label: string;
+    outline: string;
+  }
+
+  const glyphs: Record<RangeEndpointIcons, { min: Glyph; max: Glyph }> = {
+    'leds-per-pixel': {
+      min: { label: 'One LED per pixel', outline: 'M8 7H6v10h2m8-10h2v10h-2M12 12h.1' },
+      max: { label: 'More LEDs per pixel', outline: 'M5 7H3v10h2m14-10h2v10h-2M7 12h.1m4.9 0h.1m4.9 0h.1' },
+    },
+    'movie-loops': {
+      min: {
+        label: 'One movie loop',
+        outline: 'M3 5h18v14H3zM6 5v14M18 5v14M3 10h3m12 0h3m-18 4h3m12 0h3M10 14a3 3 0 1 1 4-4l1 1m0-3v3h-3',
+      },
+      max: {
+        label: 'More movie loops',
+        outline:
+          'M3 5h18v14H3zM6 5v14M18 5v14M3 10h3m12 0h3m-18 4h3m12 0h3M8 11a4.5 4.5 0 0 1 7-2l1 1m0-2v2h-2m2 3a4.5 4.5 0 0 1-7 2l-1-1m0 2v-2h2',
+      },
+    },
+    'frame-rate': {
+      min: { label: 'Fewer frames per second', outline: 'M2 8h6v8H2zM16 8h6v8h-6z' },
+      max: { label: 'More frames per second', outline: 'M2 8h20v8H2zM7 8v8m5-8v8m5-8v8' },
+    },
+    'switch-interval': {
+      min: { label: 'Less time between switches', outline: 'M3 12h18M9 8v8m6-8v8' },
+      max: { label: 'More time between switches', outline: 'M3 12h18M5 8v8m14-8v8' },
+    },
+    'block-length': {
+      min: { label: 'Shorter blocks', outline: 'M7 9h10v6H7zM12 9v6' },
+      max: { label: 'Longer blocks', outline: 'M2 9h20v6H2zM7 9v6m5-6v6m5-6v6' },
+    },
+    'star-duration': {
+      min: {
+        label: 'Shorter star duration',
+        outline: 'M9 3h6m-3 0v3M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 10a4 4 0 0 1 2.8 1.2',
+      },
+      max: {
+        label: 'Longer star duration',
+        outline: 'M9 3h6m-3 0v3M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 10a4 4 0 1 1-4 4',
+      },
+    },
+    'twinkle-chance': {
+      min: { label: 'No twinkling', outline: 'M12 5l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM4 20 20 4' },
+      max: {
+        label: 'More frequent twinkling',
+        outline: 'M9 7l1.8 4.2L15 13l-4.2 1.8L9 19l-1.8-4.2L3 13l4.2-1.8zM18 3v6m-3-3h6m-2 8v4m-2-2h4',
+      },
+    },
+    'raindrop-chance': {
+      min: { label: 'No new raindrops', outline: 'M12 4c-2 4-5 6-5 10a5 5 0 0 0 10 0c0-4-3-6-5-10ZM4 20 20 4' },
+      max: {
+        label: 'More frequent raindrops',
+        outline:
+          'M5 4C4 6 2 7.5 2 10a3 3 0 0 0 6 0C8 7.5 6 6 5 4Zm14 0c-1 2-3 3.5-3 6a3 3 0 0 0 6 0c0-2.5-2-4-3-6Zm-7 8c-1 2-3 3.5-3 6a3 3 0 0 0 6 0c0-2.5-2-4-3-6Z',
+      },
+    },
+    'hue-step': {
+      min: { label: 'Small hue change per step', outline: 'M9 10a4 4 0 0 1 5-1.5m-2.5 1.2L14 8.5l-1-2' },
+      max: { label: 'Large hue change per step', outline: 'M12 8a4 4 0 0 1 0 8m2-2-2 2 2 2' },
+    },
+    'gamma-curve': {
+      min: { label: 'Lighter midtones', outline: 'M4 20C6 10 11 6 20 4' },
+      max: { label: 'Darker midtones', outline: 'M4 20C13 18 18 14 20 4' },
+    },
+  };
+
+  let { design, end }: { design: RangeEndpointIcons; end: 'min' | 'max' } = $props();
+  const glyph = $derived(glyphs[design][end]);
+</script>
+
+<span class="range-endpoint-icon" title={glyph.label} aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    {#if design === 'hue-step'}
+      <path d="M12 2.5a9.5 9.5 0 0 1 8.23 14.25" stroke="#d76b40" />
+      <path d="M20.23 16.75a9.5 9.5 0 0 1-16.46 0" stroke="#379c67" />
+      <path d="M3.77 16.75A9.5 9.5 0 0 1 12 2.5" stroke="#8175e5" />
+    {/if}
+    {#if design === 'gamma-curve'}
+      <path d="M4 4v16h16" opacity=".55" stroke="currentColor" />
+    {/if}
+    <path d={glyph.outline} stroke="currentColor" />
+  </svg>
+</span>
+
+<style>
+  .range-endpoint-icon {
+    display: grid;
+    flex-shrink: 0;
+    height: 28px;
+    place-items: center;
+    color: var(--color-text-secondary);
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+</style>

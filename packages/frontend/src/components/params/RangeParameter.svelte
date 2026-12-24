@@ -1,5 +1,6 @@
 <script lang="ts">
   import { RangeTrack, type RangeEffectParameter } from '@sparkly/common';
+  import RangeEndpointIcon from './RangeEndpointIcon.svelte';
 
   interface Props {
     param: RangeEffectParameter;
@@ -87,7 +88,9 @@
     </div>
   </div>
   <div class="range-control" data-track={track} style:--fill={`${fill}%`}>
-    {#if track === RangeTrack.SPEED}
+    {#if presentation?.endpointIcons}
+      <RangeEndpointIcon design={presentation.endpointIcons} end="min" />
+    {:else if track === RangeTrack.SPEED}
       <span class="speed-icon" aria-hidden="true" title="Slower">
         <svg
           viewBox="0 0 24 24"
@@ -140,7 +143,9 @@
         </div>
       {/if}
     </div>
-    {#if track === RangeTrack.SPEED}
+    {#if presentation?.endpointIcons}
+      <RangeEndpointIcon design={presentation.endpointIcons} end="max" />
+    {:else if track === RangeTrack.SPEED}
       <span class="speed-icon" aria-hidden="true" title="Faster">
         <svg
           viewBox="0 0 24 24"

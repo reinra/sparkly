@@ -48,6 +48,7 @@ export class StarsEffect implements EffectSequence<LedPoint1D> {
     max: 10,
     step: 0.1,
     unit: 's',
+    presentation: { endpointIcons: 'star-duration' },
   });
   private readonly maxDuration = this.customParams.register({
     id: 'max_duration',
@@ -59,7 +60,7 @@ export class StarsEffect implements EffectSequence<LedPoint1D> {
     max: 10,
     step: 0.1,
     unit: 's',
-    presentation: { minimumParameterId: 'min_duration' },
+    presentation: { minimumParameterId: 'min_duration', endpointIcons: 'star-duration' },
   });
 
   readonly palette = new PaletteParameters();

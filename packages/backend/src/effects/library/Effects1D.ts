@@ -449,6 +449,7 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, LedPoi
     min: 0,
     max: 100,
     unit: '%',
+    presentation: { endpointIcons: 'twinkle-chance' },
   });
   private readonly color = this.parameters.register({
     id: 'color',
