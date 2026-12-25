@@ -30,6 +30,14 @@
       min: { label: 'Less time between switches', outline: 'M3 12h18M9 8v8m6-8v8' },
       max: { label: 'More time between switches', outline: 'M3 12h18M5 8v8m14-8v8' },
     },
+    'static-hold': {
+      min: { label: 'Shorter static hold', outline: 'M8 8v8m8-8v8M8 12h8' },
+      max: { label: 'Longer static hold', outline: 'M3 8v8m18-8v8M3 12h18' },
+    },
+    'sequence-length': {
+      min: { label: 'Shorter sequence', outline: 'M7 8h10v8H7zM12 8v8' },
+      max: { label: 'Longer sequence', outline: 'M2 8h20v8H2zM7 8v8m5-8v8m5-8v8' },
+    },
     'block-length': {
       min: { label: 'Shorter blocks', outline: 'M7 9h10v6H7zM12 9v6' },
       max: { label: 'Longer blocks', outline: 'M2 9h20v6H2zM7 9v6m5-6v6m5-6v6' },

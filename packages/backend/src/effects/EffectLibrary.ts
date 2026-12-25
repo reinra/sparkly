@@ -116,6 +116,16 @@ export function getDefaultEffectOrder(): readonly string[] {
   return defaultEffectOrder;
 }
 
+export function selectNextAutoRotateEffect(
+  currentEffect: EffectWrapper | null,
+  supportsEffect: (effect: AnyEffect) => boolean
+): EffectWrapper | undefined {
+  const eligible = Object.values(effects).filter(({ effect }) => !effect.skipInAutoRotate && supportsEffect(effect));
+  if (eligible.length === 0) return undefined;
+  const currentIndex = eligible.findIndex(({ id }) => id === currentEffect?.id);
+  return eligible[(currentIndex + 1) % eligible.length];
+}
+
 export function deleteEffect(effectId: string): void {
   const effect = effects[effectId];
   if (!effect) {

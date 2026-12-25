@@ -1,5 +1,11 @@
 import { ParameterGroup, RangeTrack } from '@sparkly/common';
-import { BooleanEffectParameter, EffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
+import {
+  BooleanEffectParameter,
+  EffectParameter,
+  OptionEffectParameter,
+  ParameterType,
+  RangeEffectParameter,
+} from './ParameterTypes';
 import type { DeviceModeType } from './deviceClient/ApiClient';
 import type { DeviceDriver } from './deviceClient/DeviceDriver';
 import {
@@ -224,13 +230,36 @@ export class DeviceHelper {
     {
       id: 'autoRotate',
       name: 'Auto-rotate effects',
-      description: 'Automatically cycle through all effects on a timer',
+      description: 'Automatically cycle through eligible effects',
       type: ParameterType.BOOLEAN,
       value: false,
       icon: 'cycle-effects',
     },
     () => {
-      this.onAutoRotateChanged?.(this.autoRotate.value, this.autoRotateInterval.value);
+      this.updateAutoRotatePresentation();
+      this.onAutoRotateChanged?.(this.autoRotateMode.value === 'movie-length');
+    }
+  );
+  private readonly autoRotateMode: OptionEffectParameter = this.deviceParams.register(
+    {
+      id: 'autoRotateMode',
+      name: 'Rotation timing',
+      description: 'How long each effect plays before auto-rotate advances',
+      type: ParameterType.OPTION,
+      value: 'fixed-interval',
+      options: [
+        { value: 'fixed-interval', label: 'Fixed interval', icon: { type: 'timing', design: 'clock' } },
+        {
+          value: 'movie-length',
+          label: 'Movie length',
+          description: 'Run each effect live using movie timing',
+          icon: { type: 'timing', design: 'film' },
+        },
+      ],
+    },
+    () => {
+      this.updateAutoRotatePresentation();
+      this.onAutoRotateChanged?.(this.autoRotate.value);
     }
   );
   private readonly autoRotateInterval: RangeEffectParameter = this.deviceParams.register(
@@ -244,22 +273,48 @@ export class DeviceHelper {
       max: 600,
       step: 5,
       unit: 's',
-      presentation: { endpointIcons: 'switch-interval' },
+      presentation: { track: RangeTrack.DURATION, endpointIcons: 'switch-interval' },
     },
     () => {
-      if (this.autoRotate.value) {
-        this.onAutoRotateChanged?.(true, this.autoRotateInterval.value);
+      if (this.autoRotate.value && this.autoRotateMode.value === 'fixed-interval') {
+        this.onAutoRotateChanged?.(false);
       }
     }
   );
+  private readonly autoRotateStaticHold: RangeEffectParameter = this.deviceParams.register({
+    id: 'autoRotateStaticHold',
+    name: 'Static hold',
+    description: 'How long auto-rotate displays a static effect in Movie length mode',
+    type: ParameterType.RANGE,
+    value: 5,
+    min: 1,
+    max: 600,
+    step: 1,
+    unit: 's',
+    presentation: { track: RangeTrack.DURATION, endpointIcons: 'static-hold' },
+  });
+  private readonly autoRotateSequenceLength: RangeEffectParameter = this.deviceParams.register({
+    id: 'sequenceLength',
+    name: 'Sequence length',
+    description:
+      'Animation seconds for sequences without their own end, before applying effect speed. Used by Send Movie and Movie length rotation.',
+    type: ParameterType.RANGE,
+    value: 30,
+    min: 1,
+    max: 600,
+    step: 1,
+    unit: 's',
+    presentation: { track: RangeTrack.DURATION, endpointIcons: 'sequence-length' },
+  });
 
-  private onAutoRotateChanged?: (enabled: boolean, intervalSeconds: number) => void;
+  private onAutoRotateChanged?: (restartLive: boolean) => void;
 
   public constructor(
     public readonly id: string,
     public readonly driver: DeviceDriver,
     public alias: string
   ) {
+    this.updateAutoRotatePresentation();
     this.maxFps.value = driver.defaultFrameRate ?? DeviceHelper.DEFAULT_MAX_FPS;
     if (driver.defaultFrameRate !== undefined) this.deviceParams.snapshotDefaults();
     if (driver.getOutputBuffer) {
@@ -288,15 +343,25 @@ export class DeviceHelper {
 
   supportsParameter(id: string): boolean {
     if (id === 'effect.wrapper.mode') return this.capabilities.mapping;
-    if (id === 'effect.wrapper.loopCycles') return this.capabilities.movie;
+    if (id === 'effect.wrapper.loopCycles') return this.capabilities.movie || Boolean(this.getMovieLengthRotation());
     return true;
+  }
+
+  private updateAutoRotatePresentation(): void {
+    const enabled = this.autoRotate.value;
+    const movieRotation = enabled && this.autoRotateMode.value === 'movie-length';
+    this.autoRotateMode.hidden = !enabled;
+    this.autoRotateInterval.hidden = !enabled || movieRotation;
+    this.autoRotateStaticHold.hidden = !movieRotation;
+    this.autoRotateSequenceLength.hidden = !movieRotation && !this.capabilities.movie;
+    this.autoRotateSequenceLength.group = movieRotation ? ParameterGroup.DEVICE : ParameterGroup.MOVIE;
   }
 
   public isOnline(): boolean {
     return this.connectionStatus === ConnectionStatus.ONLINE;
   }
 
-  public setAutoRotateCallback(callback: (enabled: boolean, intervalSeconds: number) => void): void {
+  public setAutoRotateCallback(callback: (restartLive: boolean) => void): void {
     this.onAutoRotateChanged = callback;
   }
 
@@ -306,6 +371,18 @@ export class DeviceHelper {
 
   public getAutoRotateIntervalSeconds(): number {
     return this.autoRotateInterval.value;
+  }
+
+  public getMovieLengthRotation() {
+    if (!this.autoRotate.value || this.autoRotateMode.value !== 'movie-length') return undefined;
+    return {
+      staticHoldMs: this.autoRotateStaticHold.value * 1000,
+      sequenceDurationMs: this.getSequenceDurationMs(),
+    };
+  }
+
+  public getSequenceDurationMs(): number {
+    return this.autoRotateSequenceLength.value * 1000;
   }
 
   /** Expose device parameters as an EffectParameterView for callers to read/filter. */

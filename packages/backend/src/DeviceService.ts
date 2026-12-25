@@ -1,4 +1,4 @@
-import { effects, cloneEffect, deleteEffect, resetEffect } from './effects/EffectLibrary';
+import { effects, cloneEffect, deleteEffect, resetEffect, selectNextAutoRotateEffect } from './effects/EffectLibrary';
 import { EFFECT_CATEGORIES, type EffectCategoryInfo } from './effects/Effect';
 import { markDirty } from './StateManager';
 import { TaskExecutor } from './TaskExecutor';
@@ -38,6 +38,7 @@ import {
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { setTimeout as wait } from 'node:timers/promises';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -152,34 +153,26 @@ export class DeviceService {
   }
 
   private initAutoRotateForDevice(device: DeviceHelper): void {
-    device.setAutoRotateCallback((enabled, intervalSeconds) => {
-      if (enabled) {
-        this.startAutoRotate(device.id, intervalSeconds);
-      } else {
-        this.stopAutoRotate(device.id);
-      }
-    });
-    // Start timer if already enabled (e.g. from restored state)
-    if (device.isAutoRotateEnabled()) {
-      this.startAutoRotate(device.id, device.getAutoRotateIntervalSeconds());
-    }
+    device.setAutoRotateCallback((restartLive) => this.updateAutoRotate(device, restartLive));
+    this.updateAutoRotate(device, Boolean(device.getMovieLengthRotation()));
   }
 
-  private startAutoRotate(deviceId: string, intervalSeconds: number): void {
-    this.stopAutoRotate(deviceId);
+  private updateAutoRotate(device: DeviceHelper, restartLive: boolean): void {
+    this.stopAutoRotate(device.id);
+    if (device.isAutoRotateEnabled() && !device.getMovieLengthRotation()) {
+      this.startAutoRotate(device, device.getAutoRotateIntervalSeconds());
+    }
+    if (!restartLive || !device.isOnline() || device.getMode() !== 'rt' || isMovieTaskActive(device.id)) return;
+    const effect = device.getCurrentEffect();
+    if (effect) this.startLiveEffect(device, effect);
+    else if (device.getMovieLengthRotation()) this.requestAutoRotateAdvance(device);
+  }
+
+  private startAutoRotate(device: DeviceHelper, intervalSeconds: number): void {
+    const deviceId = device.id;
     logger.withMetadata({ deviceId, intervalSeconds }).info('Auto-rotate started');
 
-    const timer = setInterval(async () => {
-      try {
-        const nextEffectId = this.getNextEffectId(deviceId);
-        if (nextEffectId) {
-          await this.chooseEffect(deviceId, nextEffectId);
-          logger.withMetadata({ deviceId, effectId: nextEffectId }).info('Auto-rotate switched effect');
-        }
-      } catch (error) {
-        logError(error).error(`Auto-rotate failed for device ${deviceId}`);
-      }
-    }, intervalSeconds * 1000);
+    const timer = setInterval(() => this.requestAutoRotateAdvance(device), intervalSeconds * 1000);
 
     this.autoRotateTimers.set(deviceId, timer);
   }
@@ -193,22 +186,22 @@ export class DeviceService {
     }
   }
 
-  private getNextEffectId(deviceId: string): string | null {
-    const device = this.getDevice(deviceId);
-    if (device.driver.appManagesPlayback && (device.getMode() !== 'rt' || isMovieTaskActive(deviceId))) return null;
-    const rotatableIds = Object.keys(effects).filter(
-      (id) => !effects[id].effect.skipInAutoRotate && device.supportsEffect(effects[id].effect)
-    );
-    if (rotatableIds.length === 0) return null;
-    const currentEffect = device.getCurrentEffect();
-    if (!currentEffect) {
-      return rotatableIds[0];
+  private requestAutoRotateAdvance(device: DeviceHelper): void {
+    const deviceId = device.id;
+    if (!device.isAutoRotateEnabled() || !device.isOnline()) return;
+    if (device.driver.appManagesPlayback && (device.getMode() !== 'rt' || isMovieTaskActive(deviceId))) return;
+    try {
+      const effect = selectNextAutoRotateEffect(device.getCurrentEffect(), (candidate) =>
+        device.supportsEffect(candidate)
+      );
+      if (!effect) return;
+      device.setCurrentEffect(effect);
+      this.startLiveEffect(device, effect);
+      markDirty();
+      logger.withMetadata({ deviceId, effectId: effect.id }).info('Auto-rotate switched effect');
+    } catch (error) {
+      logError(error).error(`Auto-rotate failed for device ${deviceId}`);
     }
-
-    const currentIndex = rotatableIds.indexOf(currentEffect.id);
-    // If current effect is not in the rotatable list (e.g. a test effect), start from the beginning
-    if (currentIndex === -1) return rotatableIds[0];
-    return rotatableIds[(currentIndex + 1) % rotatableIds.length];
   }
 
   getDevice(deviceId: string): DeviceHelper {
@@ -399,8 +392,14 @@ export class DeviceService {
         throw new Error('This effect requires a device with 2D mapping');
       }
 
+      this.taskExecutor.abortTask(deviceId);
       device.setCurrentEffect(effect);
-      if (device.driver.appManagesPlayback) await device.setMode('rt');
+      if (device.driver.appManagesPlayback) {
+        const modeChange = device.setMode('rt');
+        const modeSignal = device.getModeChangeSignal();
+        await modeChange;
+        if (modeSignal.aborted) return;
+      }
       this.startLiveEffect(device, effect);
     } else {
       device.setCurrentEffect(null);
@@ -412,9 +411,24 @@ export class DeviceService {
 
   private startLiveEffect(device: DeviceHelper, effect: EffectWrapper): void {
     const renderCtx = new DeviceRenderContext(device, effect);
+    const rotationTiming = device.getMovieLengthRotation();
     this.taskExecutor.startAndAbortPreviousTask(device.id, {
-      run: (signal) => launchLiveEffect(renderCtx, device.buffer, signal, createLiveEffectTarget(device)),
+      run: async (signal) => {
+        await launchLiveEffect(renderCtx, device.buffer, signal, createLiveEffectTarget(device), rotationTiming);
+        if (rotationTiming) await this.finishMovieLengthRun(device, effect, signal);
+      },
     });
+  }
+
+  private async finishMovieLengthRun(device: DeviceHelper, effect: EffectWrapper, signal: AbortSignal): Promise<void> {
+    // A local movie can render alongside live playback. Give it priority if it is ready to install.
+    while (!signal.aborted && isMovieTaskActive(device.id)) {
+      await wait(250, undefined, { signal });
+    }
+    if (signal.aborted || !device.isOnline() || device.getMode() !== 'rt' || device.getCurrentEffect() !== effect)
+      return;
+    if (device.getMovieLengthRotation()) this.requestAutoRotateAdvance(device);
+    else this.startLiveEffect(device, effect);
   }
 
   getBuffer(deviceId: string, sequencePreview = false): FrameBuffer {
@@ -466,6 +480,7 @@ export class DeviceService {
     }
 
     const task = startMovieTask(deviceId, effect.getName());
+    const sequenceDurationMs = device.getSequenceDurationMs();
 
     const renderCtx = new DeviceRenderContext(device, effect, {
       frameDelayMs: device.getMinFrameTimeMs(),
@@ -520,7 +535,13 @@ export class DeviceService {
           ? AbortSignal.any([executorSignal, target.cancellationSignal])
           : executorSignal;
         try {
-          const { frameCount, effectDurationMs } = await launchEffectAsMovie(renderCtx, target, signal, progressCb);
+          const { frameCount, effectDurationMs } = await launchEffectAsMovie(
+            renderCtx,
+            target,
+            signal,
+            sequenceDurationMs,
+            progressCb
+          );
           if (playsLocally) markDirty();
           completeMovieTask(task, frameCount, effectDurationMs);
         } catch (error: unknown) {

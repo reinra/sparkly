@@ -234,6 +234,16 @@
     --track-background: var(--color-hue-track);
   }
 
+  .range-control[data-track='duration'] {
+    --track-background:
+      repeating-linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-text-primary) 30%, transparent) 0 1px,
+        transparent 1px 12px
+      ),
+      linear-gradient(to right, var(--color-info) var(--fill), var(--color-range-track) var(--fill));
+  }
+
   .range-control[data-track='brightness'] {
     --track-background: linear-gradient(to right, #161619, #fafafa);
   }

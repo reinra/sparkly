@@ -11,15 +11,11 @@ import {
   type MovieInstallRequest,
   type RecordedMovie,
 } from './FrameOutputStream';
-import { EffectRenderer } from './Renderer';
+import { EffectRenderer, getFiniteEffectTiming, type LiveRotationTiming } from './Renderer';
 import { logger } from '../logger';
-import { AnimationMode, type EffectLoop, type EffectSequence } from '../effects/Effect';
 import type { RenderContext } from './RenderContext';
 
 const renderer = new EffectRenderer();
-
-/** Default recording duration for Sequence effects — must match Renderer constant. */
-const DEFAULT_SEQUENCE_DURATION_MS = 30_000;
 
 export interface LiveEffectTarget {
   /** Receives one frame packed in the render context's LED profile. */
@@ -54,7 +50,8 @@ export async function launchLiveEffect(
   renderCtx: RenderContext,
   previewBuffer: FrameBuffer,
   signal: AbortSignal,
-  target?: LiveEffectTarget
+  target?: LiveEffectTarget,
+  rotationTiming?: LiveRotationTiming
 ) {
   const previewMapper = await renderCtx.getLedMapper('preview');
   const preview = new MappedFrameOutputStream(new BufferReplacingFrameOutputStream(previewBuffer), previewMapper);
@@ -73,7 +70,15 @@ export async function launchLiveEffect(
   if (signal.aborted) return;
   const close = await target?.open?.(signal);
   try {
-    if (!signal.aborted) await renderer.renderLive(renderCtx, output, signal);
+    if (signal.aborted) return;
+    if (rotationTiming) {
+      const ledCount = await renderCtx.getNumberOfLeds();
+      const { sequenceDurationMs, staticHoldMs } = rotationTiming;
+      const timing = getFiniteEffectTiming(renderCtx, ledCount, sequenceDurationMs, staticHoldMs);
+      await renderer.renderFinite(renderCtx, output, signal, timing, true);
+    } else {
+      await renderer.renderLive(renderCtx, output, signal);
+    }
   } finally {
     close?.();
   }
@@ -83,14 +88,14 @@ export async function launchEffectAsMovie(
   renderCtx: RenderContext,
   target: MovieTarget,
   signal: AbortSignal,
+  sequenceDurationMs: number,
   progress?: MovieRenderProgress
 ) {
   signal.throwIfAborted();
   await target.prepare?.();
   signal.throwIfAborted();
   const initialFrameDelayMs = renderCtx.getMinFrameTimeMs();
-  const frameTimeMs = initialFrameDelayMs * renderCtx.getCurrentSpeedMultiplier();
-  const movie = await renderEffectMovie(renderCtx, frameTimeMs, signal, progress);
+  const movie = await renderEffectMovie(renderCtx, sequenceDurationMs, signal, progress);
   signal.throwIfAborted();
   await target.install({ movie, initialFrameDelayMs }, signal);
   return {
@@ -101,7 +106,7 @@ export async function launchEffectAsMovie(
 
 async function renderEffectMovie(
   renderCtx: RenderContext,
-  frameTimeMs: number,
+  sequenceDurationMs: number,
   signal: AbortSignal,
   progressCb?: MovieRenderProgress
 ): Promise<RecordedMovie> {
@@ -109,10 +114,9 @@ async function renderEffectMovie(
   const frameFormat = await buildFrameFormat(renderCtx);
   const movieBuffer = new MovieBufferOutputStream(frameFormat);
 
-  // Estimate total frame count and duration before rendering
-  const loopCycles = renderCtx.getLoopCycles();
-  const totalFrames = estimateTotalFrames(renderCtx, frameFormat.led_count, loopCycles, frameTimeMs);
-  const estimatedDurationMs = estimateEffectDurationMs(renderCtx, frameFormat.led_count, frameTimeMs);
+  const timing = getFiniteEffectTiming(renderCtx, frameFormat.led_count, sequenceDurationMs);
+  const totalFrames = timing.stopOnCycleEnd && timing.frameCount > 1 ? null : timing.frameCount;
+  const estimatedDurationMs = totalFrames === null ? null : Math.round(totalFrames * timing.frameDelayMs);
   progressCb?.onRenderStart(totalFrames, estimatedDurationMs);
 
   // Wrap output to track frame-by-frame progress
@@ -122,69 +126,12 @@ async function renderEffectMovie(
   const output = new MappedFrameOutputStream(progressOutput, ledMapper);
 
   const renderStart = Date.now();
-  await renderer.renderAsap(renderCtx, output, signal);
+  await renderer.renderFinite(renderCtx, output, signal, timing, false);
   signal.throwIfAborted();
   const frameCount = movieBuffer.getFrameCount();
   const renderDuration = Date.now() - renderStart;
-  logger.debug(`renderAsap completed in ${renderDuration}ms with ${frameCount} frames`);
+  logger.debug(`Movie rendering completed in ${renderDuration}ms with ${frameCount} frames`);
   if (!frameCount) throw new Error('Movie has no frames');
 
   return { data: movieBuffer.getMovieBuffer(), format: frameFormat, frameCount };
-}
-
-/**
- * Estimate the effect's own duration in milliseconds before rendering,
- * based on the effect's animation mode. Returns null if unknown.
- */
-function estimateEffectDurationMs(renderCtx: RenderContext, ledCount: number, frameTimeMs: number): number | null {
-  const effect = renderCtx.effect;
-
-  switch (effect.animationMode) {
-    case AnimationMode.Static:
-      return Math.round(frameTimeMs);
-    case AnimationMode.Loop: {
-      const loopEffect = effect as EffectLoop<any>;
-      const loopDurationMs = loopEffect.getLoopDurationSeconds(ledCount) * 1000;
-      const loopCycles = renderCtx.getLoopCycles();
-      return loopDurationMs > 0 ? Math.round(loopDurationMs * loopCycles) : null;
-    }
-    case AnimationMode.Sequence: {
-      const seqEffect = effect as EffectSequence<any>;
-      if (seqEffect.hasCycleReset) return null; // Duration depends on randomness
-      return DEFAULT_SEQUENCE_DURATION_MS;
-    }
-    default:
-      return null;
-  }
-}
-
-/**
- * Estimate the total number of frames that renderAsap will produce,
- * based on the effect's animation mode and timing parameters.
- */
-function estimateTotalFrames(
-  renderCtx: RenderContext,
-  ledCount: number,
-  loopCycles: number,
-  frameTimeMs: number
-): number | null {
-  const effect = renderCtx.effect;
-
-  switch (effect.animationMode) {
-    case AnimationMode.Static:
-      return 1;
-    case AnimationMode.Loop: {
-      const loopEffect = effect as EffectLoop<any>;
-      const loopDurationMs = loopEffect.getLoopDurationSeconds(ledCount) * 1000;
-      if (loopDurationMs <= 0) return null;
-      return Math.ceil((loopDurationMs * loopCycles) / frameTimeMs);
-    }
-    case AnimationMode.Sequence: {
-      const seqEffect = effect as EffectSequence<any>;
-      if (seqEffect.hasCycleReset) return null; // Duration depends on randomness
-      return Math.ceil(DEFAULT_SEQUENCE_DURATION_MS / frameTimeMs);
-    }
-    default:
-      return null;
-  }
 }

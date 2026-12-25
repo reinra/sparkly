@@ -1,3 +1,4 @@
+import { setTimeout as sleepUntilFrame } from 'node:timers/promises';
 import type { FrameOutputStream } from './FrameOutputStream';
 import {
   AnimationMode,
@@ -11,18 +12,49 @@ import type { RenderContext } from './RenderContext';
 
 const YIELD_FRAME_COUNT = 50;
 
-/** Default recording duration for Sequence effects in renderAsap. */
-const DEFAULT_SEQUENCE_DURATION_MS = 30_000;
-
 /** Fallback max duration for cycle-reset effects (5 minutes). */
 const MAX_CYCLE_RESET_DURATION_MS = 5 * 60 * 1000;
 
-export interface Renderer {
-  renderLive(ctx: RenderContext, output: FrameOutputStream, signal: AbortSignal): Promise<void>;
-  renderAsap(ctx: RenderContext, output: FrameOutputStream, signal: AbortSignal): Promise<void>;
+export interface LiveRotationTiming {
+  staticHoldMs: number;
+  sequenceDurationMs: number;
 }
 
-export class EffectRenderer implements Renderer {
+export function getFiniteEffectTiming(
+  renderCtx: RenderContext,
+  ledCount: number,
+  sequenceDurationMs: number,
+  staticHoldMs?: number
+) {
+  const effect = renderCtx.effect;
+  const frameDelayMs = renderCtx.getMinFrameTimeMs();
+  const frameTimeMs = frameDelayMs * renderCtx.getCurrentSpeedMultiplier();
+  const loopDurationMs =
+    effect.animationMode === AnimationMode.Loop
+      ? (effect as EffectLoop<any>).getLoopDurationSeconds(ledCount) * 1000
+      : 0;
+  if (effect.animationMode === AnimationMode.Loop && (!Number.isFinite(loopDurationMs) || loopDurationMs <= 0)) {
+    throw new Error(`Loop effect ${renderCtx.effectName} has invalid loop duration`);
+  }
+
+  const stopOnCycleEnd =
+    effect.animationMode === AnimationMode.Sequence && (effect as EffectSequence<any>).hasCycleReset === true;
+  let animationDurationMs = sequenceDurationMs;
+  if (effect.animationMode === AnimationMode.Loop) animationDurationMs = loopDurationMs * renderCtx.getLoopCycles();
+  if (stopOnCycleEnd) animationDurationMs = MAX_CYCLE_RESET_DURATION_MS;
+
+  // Static movies and paused animations each need one frame.
+  let frameCount = 1;
+  if (effect.animationMode === AnimationMode.Static && staticHoldMs !== undefined) {
+    frameCount = Math.ceil(staticHoldMs / frameDelayMs);
+  } else if (effect.animationMode !== AnimationMode.Static && frameTimeMs > 0) {
+    frameCount = Math.ceil(animationDurationMs / frameTimeMs);
+  }
+
+  return { frameDelayMs, frameTimeMs, loopDurationMs, stopOnCycleEnd, animationDurationMs, frameCount };
+}
+
+export class EffectRenderer {
   async renderLive(renderCtx: RenderContext, output: FrameOutputStream, signal: AbortSignal): Promise<void> {
     const effect = renderCtx.effect;
     const numberOfLeds = await renderCtx.getNumberOfLeds();
@@ -114,81 +146,54 @@ export class EffectRenderer implements Renderer {
     }
   }
 
-  async renderAsap(renderCtx: RenderContext, output: FrameOutputStream, signal: AbortSignal): Promise<void> {
+  async renderFinite(
+    renderCtx: RenderContext,
+    output: FrameOutputStream,
+    signal: AbortSignal,
+    timing: ReturnType<typeof getFiniteEffectTiming>,
+    paced: boolean
+  ): Promise<void> {
     const effect = renderCtx.effect;
     const numberOfLeds = await renderCtx.getNumberOfLeds();
     const ledProfile = await renderCtx.getLedProfile();
-    const points = await renderCtx.getPoints();
+    const moviePoints = paced ? undefined : await renderCtx.getPoints();
     const logic = effect.createLogic();
-    const frameTimeMs = renderCtx.getMinFrameTimeMs() * renderCtx.getCurrentSpeedMultiplier();
+    const { frameDelayMs, frameTimeMs, loopDurationMs, stopOnCycleEnd, animationDurationMs, frameCount } = timing;
+    output.setPhase?.(null);
+    let playbackStartMs = 0;
 
-    switch (effect.animationMode) {
-      case AnimationMode.Static: {
-        // Single frame — no animation
-        signal.throwIfAborted();
-        const ctx: EffectContextStatic = { total_leds: numberOfLeds, led_type: ledProfile };
-        const ledValues = logic.renderGlobal(ctx as any, points);
-        await output.writeFrame(renderCtx.floatTo8bitColor(ledValues));
-        break;
+    for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
+      signal.throwIfAborted();
+      const timeMs = frameIndex * frameTimeMs;
+      const base = { total_leds: numberOfLeds, led_type: ledProfile };
+      let ctx: EffectContextStatic | EffectContextLoop | EffectContextSequence = base;
+      if (effect.animationMode === AnimationMode.Loop) {
+        const phase = (timeMs % loopDurationMs) / loopDurationMs;
+        ctx = { ...base, phase };
+        output.setPhase?.(phase);
+      } else if (effect.animationMode === AnimationMode.Sequence) {
+        ctx = {
+          ...base,
+          total_time_ms: stopOnCycleEnd ? null : animationDurationMs,
+          time_ms: timeMs,
+          delta_time_ms: frameTimeMs,
+        };
       }
 
-      case AnimationMode.Loop: {
-        // Render the configured number of loop cycles
-        const loopEffect = effect as EffectLoop<any>;
-        const loopDurationMs = loopEffect.getLoopDurationSeconds(numberOfLeds) * 1000;
-        if (loopDurationMs <= 0) {
-          throw new Error(`Loop effect ${renderCtx.effectName} has invalid loop duration`);
-        }
-        const loopCycles = renderCtx.getLoopCycles();
-        const totalDurationMs = loopDurationMs * loopCycles;
-        let virtualTime = 0;
-        let frameIndex = 0;
-        while (virtualTime < totalDurationMs) {
-          signal.throwIfAborted();
-          const ctx: EffectContextLoop = {
-            total_leds: numberOfLeds,
-            led_type: ledProfile,
-            phase: (virtualTime % loopDurationMs) / loopDurationMs,
-          };
-          const ledValues = logic.renderGlobal(ctx as any, points);
-          await output.writeFrame(renderCtx.floatTo8bitColor(ledValues));
-          if (frameIndex % YIELD_FRAME_COUNT === 0) {
-            await yieldNow();
-          }
-          virtualTime += frameTimeMs;
-          frameIndex++;
-        }
-        break;
+      const points = moviePoints ?? (await renderCtx.getPoints());
+      signal.throwIfAborted();
+      const ledValues = logic.renderGlobal(ctx as any, points);
+      await output.writeFrame(renderCtx.floatTo8bitColor(ledValues));
+      const cycleFinished = stopOnCycleEnd && logic.cycleJustCompleted;
+      if (paced) {
+        if (frameIndex === 0) playbackStartMs = performance.now();
+        const waitMs = playbackStartMs + (frameIndex + 1) * frameDelayMs - performance.now();
+        if (waitMs > 0) await sleepUntilFrame(Math.ceil(waitMs), undefined, { signal });
+        else await yieldNow();
+      } else if (!cycleFinished && frameIndex % YIELD_FRAME_COUNT === 0) {
+        await yieldNow();
       }
-
-      case AnimationMode.Sequence: {
-        const seqEffect = effect as EffectSequence<any>;
-        const isCycleReset = seqEffect.hasCycleReset === true;
-        const totalDurationMs = isCycleReset ? MAX_CYCLE_RESET_DURATION_MS : DEFAULT_SEQUENCE_DURATION_MS;
-        let virtualTime = 0;
-        let frameIndex = 0;
-        while (virtualTime < totalDurationMs) {
-          signal.throwIfAborted();
-          const ctx: EffectContextSequence = {
-            total_leds: numberOfLeds,
-            led_type: ledProfile,
-            total_time_ms: isCycleReset ? null : totalDurationMs,
-            time_ms: virtualTime,
-            delta_time_ms: frameTimeMs,
-          };
-          const ledValues = logic.renderGlobal(ctx as any, points);
-          await output.writeFrame(renderCtx.floatTo8bitColor(ledValues));
-          if (isCycleReset && logic.cycleJustCompleted) {
-            break; // Seamless loop point reached
-          }
-          if (frameIndex % YIELD_FRAME_COUNT === 0) {
-            await yieldNow();
-          }
-          virtualTime += frameTimeMs;
-          frameIndex++;
-        }
-        break;
-      }
+      if (cycleFinished) break;
     }
   }
 }

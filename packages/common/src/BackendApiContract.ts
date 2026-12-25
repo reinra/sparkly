@@ -16,6 +16,7 @@ export const ParameterType = {
 export const ParameterGroup = {
   DEVICE: 'device',
   EFFECT: 'effect',
+  MOVIE: 'movie',
   SEQUENCE_PREVIEW: 'sequence-preview',
 } as const;
 export type ParameterGroup = (typeof ParameterGroup)[keyof typeof ParameterGroup];
@@ -31,6 +32,7 @@ export const RangeTrack = {
   HUE: 'hue',
   DENSITY: 'density',
   DISCRETE: 'discrete',
+  DURATION: 'duration',
 } as const;
 
 // Request/Response schemas for backend API
@@ -77,6 +79,8 @@ const RangeEndpointIconsSchema = z.enum([
   'movie-loops',
   'frame-rate',
   'switch-interval',
+  'static-hold',
+  'sequence-length',
   'block-length',
   'star-duration',
   'twinkle-chance',
@@ -91,6 +95,7 @@ export type RangeEndpointIcons = z.infer<typeof RangeEndpointIconsSchema>;
 const RangePresentationSchema = z.object({
   // Wire value from RangeTrack, such as 'density'. Omit it for the standard filled track.
   // 'hue' displays a 0–1 turn as 0–360 degrees. 'discrete' draws a tick at each step of a small range.
+  // 'duration' uses a timeline pattern over the filled track.
   track: z.nativeEnum(RangeTrack).optional(),
   // Wire key for the matched glyphs at the minimum and maximum ends, such as 'block-length'.
   endpointIcons: RangeEndpointIconsSchema.optional(),
@@ -167,6 +172,11 @@ const OptionIconSchema = z.discriminatedUnion('type', [
     type: z.literal('mapping'),
     // Whether the effect position follows LED order or a coordinate axis.
     mode: z.enum(['sequence', 'x', 'y']),
+  }),
+  z.object({
+    type: z.literal('timing'),
+    // Clock and film glyph keys for timing options.
+    design: z.enum(['clock', 'film']),
   }),
 ]);
 

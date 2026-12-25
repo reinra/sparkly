@@ -81,6 +81,25 @@
           <span class="option-icon palette-icon {option.icon.design}" aria-hidden="true"></span>
         {:else if option.icon?.type === 'gradient'}
           <span class="option-icon gradient-icon" class:via-black={option.icon.viaBlack} aria-hidden="true"></span>
+        {:else if option.icon?.type === 'timing'}
+          <svg
+            class="option-icon geometry-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            {#if option.icon.design === 'clock'}
+              <circle cx="8" cy="8" r="6" />
+              <path d="M8 4.5V8l2.5 1.5" />
+            {:else}
+              <rect x="1.5" y="3" width="13" height="10" rx="1" />
+              <path d="M5 3v10m6-10v10M2 7h3m6 0h3m-12 3h3m6 0h3" />
+            {/if}
+          </svg>
         {:else if option.icon?.type === 'rotation'}
           <svg class="option-icon geometry-icon" viewBox="0 0 16 16" aria-hidden="true">
             <rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.5" />

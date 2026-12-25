@@ -40,6 +40,7 @@
 
   let deviceParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.DEVICE));
   let effectParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.EFFECT));
+  let movieParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.MOVIE));
 
   // Filtered effects preserving original indices for selection/operations
   let filteredEffects = $derived(
@@ -475,7 +476,13 @@
         {/if}
 
         {#if device.capabilities.movie}
-          <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
+          <section aria-label="Movie">
+            {#if movieParams.length}
+              <h4>Movie settings</h4>
+              <EffectParameters deviceId={device.id} parameters={movieParams} />
+            {/if}
+            <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
+          </section>
         {/if}
       </div>
 
