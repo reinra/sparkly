@@ -14,6 +14,10 @@ const ASPECT_RATIOS: Record<VirtualDeviceLayoutSettings['aspect_ratio'], number>
   '2:1': 2,
 };
 
+const SPIRAL_TURNS = 3.5;
+const CURVE_SAMPLES_PER_TURN = 360;
+type Point = { x: number; y: number };
+
 function gridColumns(count: number, ratio: number): number {
   let columns = 1;
   let spacing = 0;
@@ -27,15 +31,119 @@ function gridColumns(count: number, ratio: number): number {
   return columns;
 }
 
+function pathDistances(points: readonly Point[], ratio: number): number[] {
+  const distances = [0];
+  for (let index = 1; index < points.length; index++) {
+    const previous = points[index - 1];
+    const point = points[index];
+    distances.push(distances[index - 1] + Math.hypot((point.x - previous.x) * ratio, point.y - previous.y));
+  }
+  return distances;
+}
+
+function interpolatePoint(start: Point, end: Point, fraction: number): Point {
+  return {
+    x: start.x + (end.x - start.x) * fraction,
+    y: start.y + (end.y - start.y) * fraction,
+  };
+}
+
+function sampleCornerPath(corners: readonly Point[], count: number, ratio: number, closed: boolean): Point[] {
+  const distances = pathDistances(corners, ratio);
+  const length = distances[distances.length - 1];
+  const intervals = closed ? count : count - 1;
+  const minimumSteps = intervals >= corners.length - 1 ? 1 : 0;
+  let first = 0;
+  const points = corners.slice(1).flatMap((end, index) => {
+    const start = corners[index];
+    const remaining = corners.length - index - 2;
+    const target = Math.round((distances[index + 1] / length) * intervals);
+    // Reserve room for every corner, even where an inner edge is short.
+    const next = Math.min(intervals - remaining * minimumSteps, Math.max(first + minimumSteps, target));
+    const steps = next - first;
+    first = next;
+    return Array.from({ length: steps }, (_, step) => interpolatePoint(start, end, step / steps));
+  });
+
+  if (!closed && count > 0) points.push(corners[corners.length - 1]);
+  return points;
+}
+
+function curvedSpiralPoints(count: number, ratio: number): Point[] {
+  const samples = SPIRAL_TURNS * CURVE_SAMPLES_PER_TURN;
+  const curve = Array.from({ length: samples + 1 }, (_, index) => {
+    const fraction = index / samples;
+    const angle = fraction * SPIRAL_TURNS * 2 * Math.PI - Math.PI / 2;
+    const radius = (1 - fraction) / 2;
+    return { x: 0.5 + Math.cos(angle) * radius, y: 0.5 + Math.sin(angle) * radius };
+  });
+  const distances = pathDistances(curve, ratio);
+  let segment = 1;
+  return Array.from({ length: count }, (_, index) => {
+    const target = distances[samples] * (index / Math.max(1, count - 1));
+    while (distances[segment] < target) segment++;
+    const start = distances[segment - 1];
+    return interpolatePoint(curve[segment - 1], curve[segment], (target - start) / (distances[segment] - start));
+  });
+}
+
+function rightAngleSpiralPoints(count: number, ratio: number): Point[] {
+  const turns = Math.ceil(SPIRAL_TURNS);
+  // Measure the gap in height units so the turns are equally spaced along both axes.
+  const yPitch = 0.5 / turns;
+  const xPitch = yPitch / ratio;
+  const corners = [{ x: 0, y: 0 }];
+  for (let turn = 0; turn < turns; turn++) {
+    const left = turn * xPitch;
+    const top = turn * yPitch;
+    const right = 1 - left;
+    const bottom = 1 - top;
+    corners.push(
+      { x: right, y: top },
+      { x: right, y: bottom },
+      { x: left, y: bottom },
+      { x: left, y: (turn + 1) * yPitch }
+    );
+  }
+  // Finish the center run at the opposite side of the remaining interior.
+  corners.push({ x: 1 - turns * xPitch, y: 0.5 });
+  return sampleCornerPath(corners, count, ratio, false);
+}
+
+function createPath(mode: VirtualDeviceLayoutSettings['mode'], count: number, ratio: number): Point[] | undefined {
+  switch (mode) {
+    case 'rectangle':
+      return sampleCornerPath(
+        [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+          { x: 1, y: 1 },
+          { x: 0, y: 1 },
+          { x: 0, y: 0 },
+        ],
+        count,
+        ratio,
+        true
+      );
+    case 'curved-spiral':
+      return curvedSpiralPoints(count, ratio);
+    case 'right-angle-spiral':
+      return rightAngleSpiralPoints(count, ratio);
+  }
+}
+
 export function createVirtualDeviceLayout(count: number, settings: VirtualDeviceLayoutSettings): VirtualDeviceLayout {
   const { mode, rotation, flip } = settings;
   const ratio = ASPECT_RATIOS[settings.aspect_ratio];
   const columns = gridColumns(count, ratio);
   const rows = Math.ceil(count / columns);
+  const path = createPath(mode, count, ratio);
   const coordinates = Array.from({ length: count }, (_, id) => {
     let x: number;
     let y: number;
-    if (mode === 'loop') {
+    if (path) {
+      ({ x, y } = path[id]);
+    } else if (mode === 'loop') {
       const angle = (id * 2 * Math.PI) / count - Math.PI / 2;
       x = 0.5 + Math.cos(angle) * 0.5;
       y = 0.5 + Math.sin(angle) * 0.5;

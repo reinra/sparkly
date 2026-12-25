@@ -8,6 +8,7 @@
   const MODE_LABELS: Record<string, string> = { off: 'Off', rt: 'Real-time', movie: 'Movie' };
 
   let canvas = $state<HTMLCanvasElement>();
+  let layoutPanel = $state<HTMLDetailsElement>();
   let frame = $state('');
   let mode = $state('');
   let nextMode = $state('');
@@ -130,6 +131,10 @@
     }
   }
 
+  function closeLayoutOnOutsideClick(event: MouseEvent) {
+    if (layoutPanel?.open && !event.composedPath().includes(layoutPanel)) layoutPanel.open = false;
+  }
+
   function sameLayoutSettings(first: VirtualDeviceLayoutSettings, second: VirtualDeviceLayoutSettings) {
     return (
       first.aspect_ratio === second.aspect_ratio &&
@@ -195,10 +200,13 @@
   function fitLayout(layout: VirtualDeviceLayout, width: number, height: number) {
     const fitWidth = Math.min(width, height * layout.aspect_ratio);
     const fitHeight = fitWidth / layout.aspect_ratio;
-    const loop = layout.settings.mode === 'loop';
-    const lineByLine = layout.settings.mode === 'line-by-line';
-    // Leave room for loop markers and for wiring around the ends of rows.
-    const scale = loop ? 0.94 : lineByLine ? 0.97 : 1;
+    const { mode } = layout.settings;
+    const closed = mode === 'loop' || mode === 'rectangle';
+    const rightAngleSpiral = mode === 'right-angle-spiral';
+    const spiral = mode === 'curved-spiral' || rightAngleSpiral;
+    const lineByLine = mode === 'line-by-line';
+    // Leave room for perimeter markers and for wiring around the ends of rows.
+    const scale = rightAngleSpiral ? 0.88 : spiral ? 0.92 : closed ? 0.94 : lineByLine ? 0.97 : 1;
     const points = layout.coordinates.map(({ id, x, y }) => ({
       id,
       x: width / 2 + (x - 0.5) * fitWidth * scale,
@@ -212,10 +220,11 @@
         spacing = Math.min(spacing, Math.hypot(point.x - other.x, point.y - other.y));
       }
     }
-    const radius = spacing * 0.37;
+    const radius = spacing * (spiral ? 0.48 : 0.37);
+    const markerStroke = Math.min(1.5, radius * 0.35, (spacing - 2 * radius) * 0.8);
     const vertical = layout.settings.rotation === 90 || layout.settings.rotation === 270;
     const wiring = lineByLine ? routeLineByLineWiring(points, vertical, radius * 1.25) : points;
-    return { points, wiring, radius, loop };
+    return { points, wiring, radius, markerStroke, closed };
   }
 
   function drawStrip(
@@ -237,16 +246,17 @@
     ctx.clearRect(0, 0, width, height);
     if (!geometry?.points.length) return;
 
-    const { points, wiring, radius, loop } = geometry;
+    const { points, wiring, radius, markerStroke, closed } = geometry;
     ctx.beginPath();
     ctx.moveTo(wiring[0].x, wiring[0].y);
     for (let index = 1; index < wiring.length; index++) ctx.lineTo(wiring[index].x, wiring[index].y);
-    if (loop) ctx.closePath();
+    if (closed) ctx.closePath();
     ctx.lineWidth = Math.min(1.5, radius * 0.35);
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#536176';
     ctx.stroke();
 
+    ctx.lineWidth = markerStroke;
     for (const { id, x, y } of points) {
       const red = frame.charCodeAt(id * 3) || 0;
       const green = frame.charCodeAt(id * 3 + 1) || 0;
@@ -271,13 +281,15 @@
   <title>Virtual Device · Sparkly</title>
 </svelte:head>
 
+<svelte:window onclick={closeLayoutOnOutsideClick} />
+
 <main>
   <header>
     {#if error || modeError || layoutError || savingLayout}
       <span role="status">{error || modeError || layoutError || 'Saving layout…'}</span>
     {/if}
     {#if draft}
-      <details>
+      <details bind:this={layoutPanel}>
         <summary>Layout</summary>
         <fieldset aria-label="Layout settings" onchange={saveLayout}>
           <label>
@@ -295,6 +307,9 @@
               <option value="zig-zag">Zig-zag</option>
               <option value="line-by-line">Line by line</option>
               <option value="loop">Loop</option>
+              <option value="rectangle">Rectangle</option>
+              <option value="curved-spiral">Curved spiral</option>
+              <option value="right-angle-spiral">90° spiral</option>
             </select>
           </label>
           <label>

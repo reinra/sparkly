@@ -470,7 +470,7 @@ export const VirtualDeviceLayoutSettingsSchema = z
     /** Width-to-height ratio before rotation. */
     aspect_ratio: z.enum(['16:9', '1:1', '4:3', '2:1']),
     /** Wiring path key. */
-    mode: z.enum(['zig-zag', 'line-by-line', 'loop']),
+    mode: z.enum(['zig-zag', 'line-by-line', 'loop', 'rectangle', 'curved-spiral', 'right-angle-spiral']),
     /** Clockwise quarter turns in degrees, applied before flipping. */
     rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
     /** Mirror horizontally in the rotated layout. */
