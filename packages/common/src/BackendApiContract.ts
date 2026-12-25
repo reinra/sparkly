@@ -465,6 +465,13 @@ const GetLedMappingResponseSchema = z.object({
   ),
 });
 
+export const VIRTUAL_DEVICE_LED_COUNT = { min: 20, max: 1000, default: 150 } as const;
+export const VirtualDeviceLedCountSchema = z
+  .number()
+  .int()
+  .min(VIRTUAL_DEVICE_LED_COUNT.min)
+  .max(VIRTUAL_DEVICE_LED_COUNT.max);
+
 export const VirtualDeviceLayoutSettingsSchema = z
   .object({
     /** Width-to-height ratio before rotation. */
@@ -834,7 +841,7 @@ export const backendApiContract = c.router({
   tryVirtualDevice: {
     method: 'POST',
     path: '/api/device/virtual',
-    body: z.object({}).strict(),
+    body: z.object({ led_count: VirtualDeviceLedCountSchema.optional() }).strict(),
     responses: {
       200: AddDeviceResponseSchema,
       500: ErrorResponseSchema,

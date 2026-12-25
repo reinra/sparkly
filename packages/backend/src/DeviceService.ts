@@ -34,6 +34,7 @@ import {
   completeMovieTask,
   failMovieTask,
   isMovieTaskActive,
+  clearMovieTask,
   type MovieTaskProgress,
 } from './MovieTaskTracker';
 import fs from 'fs';
@@ -710,7 +711,9 @@ export class DeviceService {
   removeDevice(deviceId: string): { success: true } | { success: false; error: string } {
     try {
       removeDevice(deviceId);
+      clearMovieTask(deviceId);
       this.taskExecutor.abortTask(deviceId);
+      if (deviceId === VIRTUAL_DEVICE_ID) this.localMovieExecutor.abortTask(deviceId);
       this.stopAutoRotate(deviceId);
 
       markDirty();
@@ -751,10 +754,15 @@ export class DeviceService {
     return { devices: found };
   }
 
-  tryVirtualDevice(): { success: true; deviceId: string; deviceName: string } {
+  async tryVirtualDevice(
+    ledCount?: number
+  ): Promise<{ success: true; deviceId: string; deviceName: string } | { success: false; error: string }> {
     const alreadyAdded = Boolean(devices[VIRTUAL_DEVICE_ID]);
-    const device = addVirtualDevice();
+    const device = addVirtualDevice(ledCount);
     if (!alreadyAdded) this.initAutoRotateForDevice(device);
+    if (ledCount !== undefined && (await device.getLedCount()) !== ledCount) {
+      return { success: false, error: 'Remove the current virtual device before choosing a different LED count.' };
+    }
     return { success: true, deviceId: device.id, deviceName: device.alias };
   }
 

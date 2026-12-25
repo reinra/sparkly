@@ -4,7 +4,7 @@ import { VIRTUAL_DEVICE_NAME, VirtualDeviceDriver } from './deviceClient/Virtual
 import { logger, logError } from './logger';
 import { DeviceHelper, ConnectionStatus } from './DeviceHelper';
 import { discoverDevicesOnNetwork } from './deviceClient/Discovery';
-import type { DiscoveredDevice, VirtualDeviceLayoutSettings } from '@sparkly/common';
+import { VIRTUAL_DEVICE_LED_COUNT, type DiscoveredDevice, type VirtualDeviceLayoutSettings } from '@sparkly/common';
 
 const config = loadConfig();
 
@@ -18,22 +18,25 @@ export const devices: Record<string, DeviceHelper> = Object.fromEntries(
 
 export const VIRTUAL_DEVICE_ID = 'virtual-strip';
 
-function registerVirtualDevice(settings: VirtualDeviceLayoutSettings | undefined): DeviceHelper {
-  const driver = new VirtualDeviceDriver(undefined, settings);
+function createVirtualDevice(ledCount: number, settings: VirtualDeviceLayoutSettings | undefined): DeviceHelper {
+  const driver = new VirtualDeviceDriver(ledCount, settings);
   const device = new DeviceHelper(VIRTUAL_DEVICE_ID, driver, VIRTUAL_DEVICE_NAME);
   device.connectionStatus = ConnectionStatus.ONLINE;
-  devices[device.id] = device;
   return device;
 }
 
-if (config.virtual_device) registerVirtualDevice(config.virtual_device_layout);
+if (config.virtual_device) {
+  devices[VIRTUAL_DEVICE_ID] = createVirtualDevice(config.virtual_device_led_count, config.virtual_device_layout);
+}
 
-export function addVirtualDevice(): DeviceHelper {
+export function addVirtualDevice(ledCount: number = VIRTUAL_DEVICE_LED_COUNT.default): DeviceHelper {
   const existing = devices[VIRTUAL_DEVICE_ID];
   if (existing) return existing;
   const { virtual_device_layout } = loadConfig();
-  setVirtualDeviceInConfig(true);
-  return registerVirtualDevice(virtual_device_layout);
+  const device = createVirtualDevice(ledCount, virtual_device_layout);
+  setVirtualDeviceInConfig(ledCount);
+  devices[device.id] = device;
+  return device;
 }
 
 const RECONNECT_INTERVAL_MS = 30_000; // 30 seconds between reconnect attempts
@@ -192,7 +195,7 @@ export function removeDevice(deviceId: string): void {
   }
 
   const ip = device.driver.getIp();
-  if (ip === undefined) setVirtualDeviceInConfig(false);
+  if (ip === undefined) setVirtualDeviceInConfig(null);
   delete devices[deviceId];
   device.dispose();
   if (ip === undefined) return;

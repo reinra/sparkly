@@ -1,4 +1,4 @@
-import type { VirtualDeviceLayout, VirtualDeviceLayoutSettings } from '@sparkly/common';
+import { VIRTUAL_DEVICE_LED_COUNT, type VirtualDeviceLayout, type VirtualDeviceLayoutSettings } from '@sparkly/common';
 import { LedType } from '../color/Color8bit';
 import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import type { DeviceModeType } from './ApiClient';
@@ -10,13 +10,10 @@ export const VIRTUAL_DEVICE_NAME = 'Virtual RGB Strip';
 
 const PROFILE = {
   device_name: VIRTUAL_DEVICE_NAME,
-  number_of_led: 150,
   frame_rate: 30,
   led_profile: LedType.RGB,
 };
 
-const FRAME_BYTES = PROFILE.number_of_led * 3;
-const DARK_FRAME = Buffer.alloc(FRAME_BYTES).toString('base64');
 const LIVE_MODES = ['off', 'rt'] as const;
 const MOVIE_MODES = [...LIVE_MODES, 'movie'] as const;
 
@@ -30,12 +27,17 @@ export class VirtualDeviceDriver implements DeviceDriver {
   private movie: VirtualMoviePlayback | null = null;
   private layout: VirtualDeviceLayout;
   private revision = 0;
+  private readonly frameBytes: number;
+  private readonly darkFrame: string;
 
   constructor(
-    private readonly now = () => performance.now(),
-    settings: VirtualDeviceLayoutSettings = DEFAULT_VIRTUAL_DEVICE_LAYOUT
+    private readonly ledCount: number = VIRTUAL_DEVICE_LED_COUNT.default,
+    settings: VirtualDeviceLayoutSettings = DEFAULT_VIRTUAL_DEVICE_LAYOUT,
+    private readonly now = () => performance.now()
   ) {
-    this.layout = createVirtualDeviceLayout(PROFILE.number_of_led, settings);
+    this.frameBytes = ledCount * 3;
+    this.darkFrame = Buffer.alloc(this.frameBytes).toString('base64');
+    this.layout = createVirtualDeviceLayout(ledCount, settings);
   }
 
   get layoutRevision(): number {
@@ -50,7 +52,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
     settings: VirtualDeviceLayoutSettings,
     persist: (settings: VirtualDeviceLayoutSettings) => void
   ): VirtualDeviceLayout {
-    const layout = createVirtualDeviceLayout(PROFILE.number_of_led, settings);
+    const layout = createVirtualDeviceLayout(this.ledCount, settings);
     persist(layout.settings);
     this.layout = layout;
     this.revision++;
@@ -66,7 +68,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   async gestalt() {
-    return PROFILE;
+    return { ...PROFILE, number_of_led: this.ledCount };
   }
 
   async getSummary(): ReturnType<DeviceDriver['getSummary']> {
@@ -80,7 +82,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   async getLedConfig() {
-    return { strings: [{ length: PROFILE.number_of_led }] };
+    return { strings: [{ length: this.ledCount }] };
   }
 
   async setMode(mode: DeviceModeType): Promise<void> {
@@ -93,7 +95,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   loadMovie(request: MovieInstallRequest): void {
-    if (request.movie.format.led_count !== PROFILE.number_of_led) {
+    if (request.movie.format.led_count !== this.ledCount) {
       throw new Error('Invalid movie for the virtual RGB strip');
     }
     this.movie = new VirtualMoviePlayback(request, this.now);
@@ -113,15 +115,15 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   async sendLedValues(values: number[]): Promise<void> {
-    if (values.length !== FRAME_BYTES) {
-      throw new Error(`Expected ${FRAME_BYTES} RGB bytes, received ${values.length}`);
+    if (values.length !== this.frameBytes) {
+      throw new Error(`Expected ${this.frameBytes} RGB bytes, received ${values.length}`);
     }
     if (this.mode === 'rt') this.rtFrame = Buffer.from(values);
   }
 
   getOutputBuffer(): string {
     const frame = this.mode === 'movie' ? this.movie?.getFrame() : this.rtFrame;
-    if (!frame) return DARK_FRAME;
+    if (!frame) return this.darkFrame;
     if (this.brightness === 100 && this.saturation === 100) return frame.toString('base64');
 
     const bytes = Buffer.from(frame);

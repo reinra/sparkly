@@ -4,7 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { VirtualDeviceLayoutSettingsSchema, type VirtualDeviceLayoutSettings } from '@sparkly/common';
+import {
+  VIRTUAL_DEVICE_LED_COUNT,
+  VirtualDeviceLedCountSchema,
+  VirtualDeviceLayoutSettingsSchema,
+  type VirtualDeviceLayoutSettings,
+} from '@sparkly/common';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -23,6 +28,7 @@ const ConfigSchema = z.object({
     )
     .default([]),
   virtual_device: z.boolean().default(false),
+  virtual_device_led_count: VirtualDeviceLedCountSchema.default(VIRTUAL_DEVICE_LED_COUNT.default),
   virtual_device_layout: VirtualDeviceLayoutSettingsSchema.optional(),
 });
 
@@ -46,24 +52,30 @@ export function loadConfig(): Config {
   return ConfigSchema.parse(parsedToml);
 }
 
-export function setVirtualDeviceInConfig(enabled: boolean): void {
+export function setVirtualDeviceInConfig(ledCount: number | null): void {
   const configPath = getConfigPath();
   const parsed = existsSync(configPath) ? parseToml(readFileSync(configPath, 'utf-8')) : {};
-  if (enabled) {
+  if (ledCount !== null) {
     parsed.virtual_device = true;
+    parsed.virtual_device_led_count = ledCount;
   } else {
     delete parsed.virtual_device;
+    delete parsed.virtual_device_led_count;
   }
-  writeFileSync(configPath, stringifyToml(parsed), 'utf-8');
+  writeConfigAtomically(configPath, stringifyToml(parsed));
 }
 
 export function saveVirtualDeviceLayout(settings: VirtualDeviceLayoutSettings): void {
   const configPath = getConfigPath();
   const parsed = existsSync(configPath) ? parseToml(readFileSync(configPath, 'utf-8')) : {};
   parsed.virtual_device_layout = settings;
+  writeConfigAtomically(configPath, stringifyToml(parsed));
+}
+
+function writeConfigAtomically(configPath: string, contents: string): void {
   const tempPath = `${configPath}.${randomUUID()}.tmp`;
   try {
-    writeFileSync(tempPath, stringifyToml(parsed), 'utf-8');
+    writeFileSync(tempPath, contents, 'utf-8');
     renameSync(tempPath, configPath);
   } catch (error) {
     try {

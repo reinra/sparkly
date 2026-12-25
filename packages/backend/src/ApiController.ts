@@ -128,8 +128,8 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json(result);
   },
 
-  tryVirtualDevice: (_req, res) => {
-    res.json(deviceService.tryVirtualDevice());
+  tryVirtualDevice: async (req, res) => {
+    res.json(await deviceService.tryVirtualDevice(req.body.led_count));
   },
 
   removeDevice: (req, res) => {

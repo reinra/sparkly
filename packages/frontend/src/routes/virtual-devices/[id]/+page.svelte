@@ -10,6 +10,7 @@
   let canvas = $state<HTMLCanvasElement>();
   let layoutPanel = $state<HTMLDetailsElement>();
   let frame = $state('');
+  let outputLedCount = $state(0);
   let mode = $state('');
   let nextMode = $state('');
   let error = $state('');
@@ -29,12 +30,15 @@
 
   $effect(() => {
     const deviceId = page.params.id!;
-    const request = new AbortController();
-    layoutRequest = request;
+    const ledCount = outputLedCount;
     layout = undefined;
     draft = undefined;
     layoutError = '';
     savingLayout = false;
+    if (!ledCount) return;
+
+    const request = new AbortController();
+    layoutRequest = request;
     let timer: ReturnType<typeof setTimeout>;
 
     async function loadLayout() {
@@ -44,13 +48,12 @@
           fetchOptions: { signal: request.signal },
         });
         if (request.signal.aborted) return;
-        if (result.status === 200) {
+        if (result.status === 200 && result.body.coordinates.length === ledCount) {
           layout = result.body;
           draft = { ...result.body.settings };
           layoutError = '';
           return;
         }
-        if (result.status === 404) return;
       } catch {
         if (request.signal.aborted) return;
       }
@@ -61,6 +64,7 @@
     void loadLayout();
     return () => {
       request.abort();
+      layoutRequest = undefined;
       clearTimeout(timer);
     };
   });
@@ -72,6 +76,7 @@
     mode = '';
     nextMode = '';
     frame = '';
+    outputLedCount = 0;
     error = '';
     modeError = '';
 
@@ -88,8 +93,15 @@
           mode = result.body.mode;
           nextMode = result.body.next_mode;
           frame = atob(result.body.base64_encoded);
+          outputLedCount = frame.length / 3;
           error = '';
         } else {
+          if (result.status === 404) {
+            frame = '';
+            outputLedCount = 0;
+            mode = '';
+            nextMode = '';
+          }
           error = result.status === 404 ? 'Virtual device unavailable.' : 'Waiting for virtual device…';
         }
       } catch {
@@ -207,24 +219,47 @@
     const lineByLine = mode === 'line-by-line';
     // Leave room for perimeter markers and for wiring around the ends of rows.
     const scale = rightAngleSpiral ? 0.88 : spiral ? 0.92 : closed ? 0.94 : lineByLine ? 0.97 : 1;
+    const centerX = width / 2;
+    const centerY = height / 2;
     const points = layout.coordinates.map(({ id, x, y }) => ({
       id,
-      x: width / 2 + (x - 0.5) * fitWidth * scale,
-      y: height / 2 + (0.5 - y) * fitHeight * scale,
+      x: centerX + (x - 0.5) * fitWidth * scale,
+      y: centerY + (0.5 - y) * fitHeight * scale,
     }));
 
-    let spacing = Math.min(fitWidth, fitHeight);
+    let squaredSpacing = Math.min(fitWidth, fitHeight) ** 2;
+    let extentX = 0;
+    let extentY = 0;
     for (const [index, point] of points.entries()) {
+      extentX = Math.max(extentX, Math.abs(point.x - centerX));
+      extentY = Math.max(extentY, Math.abs(point.y - centerY));
       for (let otherIndex = index + 1; otherIndex < points.length; otherIndex++) {
         const other = points[otherIndex];
-        spacing = Math.min(spacing, Math.hypot(point.x - other.x, point.y - other.y));
+        squaredSpacing = Math.min(squaredSpacing, (point.x - other.x) ** 2 + (point.y - other.y) ** 2);
       }
     }
+    const spacing = Math.sqrt(squaredSpacing);
     const radius = spacing * (spiral ? 0.48 : 0.37);
-    const markerStroke = Math.min(1.5, radius * 0.35, (spacing - 2 * radius) * 0.8);
+    const wireStroke = Math.min(1.5, radius * 0.35);
+    const markerStroke = Math.min(wireStroke, (spacing - 2 * radius) * 0.8);
+    // At low LED counts, markers and row returns may extend beyond the initial fit.
+    const margin = lineByLine ? radius * 1.25 + wireStroke / 2 : radius + markerStroke / 2;
+    const fit = Math.min(1, centerX / (extentX + margin), centerY / (extentY + margin));
+    const fittedPoints =
+      fit === 1
+        ? points
+        : points.map(({ id, x, y }) => ({ id, x: centerX + (x - centerX) * fit, y: centerY + (y - centerY) * fit }));
+    const fittedRadius = radius * fit;
     const vertical = layout.settings.rotation === 90 || layout.settings.rotation === 270;
-    const wiring = lineByLine ? routeLineByLineWiring(points, vertical, radius * 1.25) : points;
-    return { points, wiring, radius, markerStroke, closed };
+    const wiring = lineByLine ? routeLineByLineWiring(fittedPoints, vertical, fittedRadius * 1.25) : fittedPoints;
+    return {
+      points: fittedPoints,
+      wiring,
+      radius: fittedRadius,
+      wireStroke: wireStroke * fit,
+      markerStroke: markerStroke * fit,
+      closed,
+    };
   }
 
   function drawStrip(
@@ -246,12 +281,12 @@
     ctx.clearRect(0, 0, width, height);
     if (!geometry?.points.length) return;
 
-    const { points, wiring, radius, markerStroke, closed } = geometry;
+    const { points, wiring, radius, wireStroke, markerStroke, closed } = geometry;
     ctx.beginPath();
     ctx.moveTo(wiring[0].x, wiring[0].y);
     for (let index = 1; index < wiring.length; index++) ctx.lineTo(wiring[index].x, wiring[index].y);
     if (closed) ctx.closePath();
-    ctx.lineWidth = Math.min(1.5, radius * 0.35);
+    ctx.lineWidth = wireStroke;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#536176';
     ctx.stroke();
@@ -292,6 +327,7 @@
       <details bind:this={layoutPanel}>
         <summary>Layout</summary>
         <fieldset aria-label="Layout settings" onchange={saveLayout}>
+          <span>{outputLedCount} LEDs</span>
           <label>
             Aspect ratio
             <select bind:value={draft.aspect_ratio}>

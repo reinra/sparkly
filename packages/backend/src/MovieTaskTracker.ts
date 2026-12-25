@@ -55,6 +55,10 @@ export function getMovieTaskProgress(deviceId: string): MovieTaskProgress | null
   return movieTasks.get(deviceId) ?? null;
 }
 
+export function clearMovieTask(deviceId: string): void {
+  movieTasks.delete(deviceId);
+}
+
 export function updateMovieTask(task: MovieTaskProgress, update: Partial<MovieTaskProgress>): boolean {
   if (movieTasks.get(task.deviceId) !== task || !isMovieTaskActive(task.deviceId)) return false;
   Object.assign(task, update);

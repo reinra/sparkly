@@ -1,33 +1,44 @@
 <script lang="ts">
   import DeviceCard from '../../components/DeviceCard.svelte';
   import AddDeviceDialog from '../../components/AddDeviceDialog.svelte';
+  import RemoveDeviceDialog from '../../components/RemoveDeviceDialog.svelte';
+  import { VIRTUAL_DEVICE_LED_COUNT } from '@sparkly/common';
   import { deviceStore } from '../../stores/DeviceStore.svelte';
   import { backendClient } from '../../FrontendApiClient';
   import { goto } from '$app/navigation';
 
   let showAddDialog = $state(false);
-  let openingVirtualDevice = $state(false);
+  const LED_COUNT_PRESETS = [60, 100, VIRTUAL_DEVICE_LED_COUNT.default, 250, 400, 500, 600, 750];
+  let showRemoveVirtualDialog = $state(false);
+  let creatingVirtualDevice = $state(false);
   let virtualDeviceError = $state('');
+  let selectedCount = $state<number | 'custom'>(VIRTUAL_DEVICE_LED_COUNT.default);
+  let customCount = $state<number>();
+  let virtualDevice = $derived(deviceStore.devices.find((device) => device.capabilities.virtualOutput));
 
-  async function tryVirtualDevice() {
-    openingVirtualDevice = true;
+  async function createVirtualDevice(event: SubmitEvent) {
+    event.preventDefault();
+    const ledCount = selectedCount === 'custom' ? customCount : selectedCount;
+    if (creatingVirtualDevice || ledCount === undefined) return;
+    creatingVirtualDevice = true;
     virtualDeviceError = '';
     try {
-      const result = await backendClient.tryVirtualDevice({ body: {} });
+      const result = await backendClient.tryVirtualDevice({ body: { led_count: ledCount } });
       if (result.status === 200) {
         if (result.body.success) {
           await deviceStore.fetchDevice(result.body.deviceId);
           await goto(`/devices/${result.body.deviceId}`);
         } else {
           virtualDeviceError = result.body.error;
+          await deviceStore.fetchAllDevices();
         }
       } else {
-        virtualDeviceError = 'Could not open the virtual device.';
+        virtualDeviceError = 'Could not create the virtual device.';
       }
     } catch {
-      virtualDeviceError = 'Could not open the virtual device.';
+      virtualDeviceError = 'Could not create the virtual device.';
     } finally {
-      openingVirtualDevice = false;
+      creatingVirtualDevice = false;
     }
   }
 
@@ -43,6 +54,15 @@
     if (added) {
       deviceStore.fetchAllDevices();
     }
+  }
+
+  async function handleRemoveVirtualDialogClose(removed: boolean) {
+    showRemoveVirtualDialog = false;
+    if (!removed) return;
+    virtualDeviceError = '';
+    selectedCount = VIRTUAL_DEVICE_LED_COUNT.default;
+    customCount = undefined;
+    await deviceStore.fetchAllDevices();
   }
 </script>
 
@@ -63,10 +83,40 @@
     <p class="no-devices">No devices configured</p>
   {/if}
 
+  {#if virtualDevice}
+    <button class="remove-virtual-button" onclick={() => (showRemoveVirtualDialog = true)}>Remove virtual device</button
+    >
+  {:else if deviceStore.initialLoadDone && !deviceStore.error}
+    <form class="virtual-device-form" onsubmit={createVirtualDevice}>
+      <label>
+        Virtual device LEDs
+        <select bind:value={selectedCount} disabled={creatingVirtualDevice}>
+          {#each LED_COUNT_PRESETS as count (count)}
+            <option value={count}>{count}</option>
+          {/each}
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      {#if selectedCount === 'custom'}
+        <label>
+          Custom LED count
+          <input
+            type="number"
+            min={VIRTUAL_DEVICE_LED_COUNT.min}
+            max={VIRTUAL_DEVICE_LED_COUNT.max}
+            step="1"
+            required
+            bind:value={customCount}
+            disabled={creatingVirtualDevice}
+          />
+        </label>
+      {/if}
+      <button type="submit" disabled={creatingVirtualDevice}>
+        {creatingVirtualDevice ? 'Creating virtual device…' : 'Create virtual device'}
+      </button>
+    </form>
+  {/if}
   <div class="actions">
-    <button onclick={tryVirtualDevice} disabled={openingVirtualDevice}>
-      {openingVirtualDevice ? 'Opening virtual device…' : 'Try a virtual device'}
-    </button>
     <button onclick={() => deviceStore.fetchAllDevices()} disabled={deviceStore.loading}> Refresh Devices </button>
     <button class="add-button" onclick={() => (showAddDialog = true)}> + Add Device </button>
   </div>
@@ -77,6 +127,14 @@
 
 {#if showAddDialog}
   <AddDeviceDialog onclose={handleAddDialogClose} />
+{/if}
+
+{#if showRemoveVirtualDialog && virtualDevice}
+  <RemoveDeviceDialog
+    deviceId={virtualDevice.id}
+    deviceAlias={virtualDevice.alias}
+    onclose={handleRemoveVirtualDialogClose}
+  />
 {/if}
 
 <style>
@@ -101,6 +159,30 @@
     display: flex;
     gap: 1rem;
     flex-wrap: wrap;
+  }
+
+  .virtual-device-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .virtual-device-form label {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .virtual-device-form input,
+  .virtual-device-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.7rem;
+    padding: 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font: inherit;
   }
 
   button {
@@ -129,6 +211,15 @@
 
   .add-button:hover {
     background: var(--color-secondary-hover);
+  }
+
+  .remove-virtual-button {
+    margin-bottom: 1rem;
+    background: var(--color-danger);
+  }
+
+  .remove-virtual-button:hover:not(:disabled) {
+    background: var(--color-danger-dark);
   }
 
   .loading {
