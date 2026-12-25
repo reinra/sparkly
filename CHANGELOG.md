@@ -15,6 +15,7 @@ Grouped by week, labeled with the Monday date.
 - Dev mode waits for the backend before opening the browser and reloads shared API changes in both servers.
 - Device sliders show color gradients and reference ticks where applicable, with values you can type directly.
 - Try a virtual 150-LED RGB strip from Devices. Run 1D effects in the live browser preview, adjust settings, and switch between Real-time and Off without physical hardware.
+- The 2D Mapping preview now scales to fit within the preview panel while preserving its proportions.
 
 ## Week of 2026-03-09
 

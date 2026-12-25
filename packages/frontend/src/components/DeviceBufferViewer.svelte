@@ -444,7 +444,7 @@
           {:else if ledMapping.length === 0}
             <p>Failed to load LED mapping. Check console for errors.</p>
           {:else}
-            <canvas bind:this={canvas} width="600" height="600"></canvas>
+            <canvas bind:this={canvas} class="mapping-canvas" width="600" height="600"></canvas>
           {/if}
         </div>
       {/if}
@@ -577,6 +577,12 @@
   canvas {
     border: 1px solid var(--color-border);
     background-color: #000;
+  }
+
+  .mapping-canvas {
+    box-sizing: border-box;
+    max-width: 100%;
+    height: auto;
   }
 
   .phase-bar {
