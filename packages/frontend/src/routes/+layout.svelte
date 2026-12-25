@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { asset } from '$app/paths';
   import { page } from '$app/state';
   import { backendClient } from '../FrontendApiClient';
   import { deviceStore } from '../stores/DeviceStore.svelte';
@@ -38,7 +39,10 @@
       <div class="nav-container">
         <div class="brand-container">
           <h1 class="logo">
-            <a href="/devices">Sparkly <span class="app-description">LED controller for Twinkly devices</span></a>
+            <a href="/devices">
+              <img src={asset('/favicon.svg')} alt="" width="28" height="28" />
+              <span>Sparkly <span class="app-description">LED controller for Twinkly devices</span></span>
+            </a>
           </h1>
           {#if buildDate}
             <div class="build-date">Build: {buildDate}</div>
@@ -96,8 +100,15 @@
   }
 
   .logo a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     color: inherit;
     text-decoration: none;
+  }
+
+  .logo img {
+    flex-shrink: 0;
   }
 
   .app-description {
