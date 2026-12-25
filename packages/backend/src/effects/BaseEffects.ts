@@ -43,6 +43,7 @@ export abstract class BaseSameColorEffect<A extends AnimationMode>
   abstract readonly effectClassId: string;
   category?: EffectCategory;
   pointType: '1D' = '1D';
+  readonly isSpatiallyUniform = true;
   isStateful: boolean = false;
   parameters?: EffectParameterView;
   createLogic() {

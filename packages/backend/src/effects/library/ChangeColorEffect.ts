@@ -30,6 +30,7 @@ const EASING_PREFIX = 'easing.';
 export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'change_color';
+  readonly isSpatiallyUniform = true;
   readonly category = 'simple' as const;
   readonly palette = new PaletteParameters();
   readonly easing = new EasingParameters();

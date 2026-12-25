@@ -30,6 +30,7 @@ export class BlocksEffect implements EffectSequence<PixelPoint1D> {
   readonly effectClassId = 'blocks';
   readonly category = 'animated' as const;
   readonly pointType: '1D' = '1D';
+  readonly supportsPixelGrouping = false;
   readonly isStateful: boolean = true;
   readonly hasCycleReset = true;
   readonly effectId = 'blocks';
@@ -40,26 +41,26 @@ export class BlocksEffect implements EffectSequence<PixelPoint1D> {
   private readonly minBlockLength = this.customParams.register({
     id: 'min_block_length',
     name: 'Min block length',
-    description: 'Minimum number of LEDs in a block',
+    description: 'Minimum number of pixels in a block',
     type: ParameterType.RANGE,
     value: 2,
     min: 1,
     max: 50,
     step: 1,
-    unit: 'LEDs',
+    unit: 'pixels',
     presentation: { endpointIcons: 'block-length' },
   });
 
   private readonly maxBlockLength = this.customParams.register({
     id: 'max_block_length',
     name: 'Max block length',
-    description: 'Maximum number of LEDs in a block',
+    description: 'Maximum number of pixels in a block',
     type: ParameterType.RANGE,
     value: 10,
     min: 1,
     max: 50,
     step: 1,
-    unit: 'LEDs',
+    unit: 'pixels',
     presentation: { minimumParameterId: 'min_block_length', endpointIcons: 'block-length' },
   });
 

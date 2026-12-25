@@ -15,7 +15,6 @@ import {
   type AnyEffect,
   type EffectCategory,
 } from './effects/Effect';
-import { BaseSameColorEffect } from './effects/BaseEffects';
 import { BooleanEffectParameter, OptionEffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
 import { PixelLayout } from './render/PixelLayout';
 
@@ -187,12 +186,11 @@ export class EffectWrapper {
     public readonly canDelete: boolean = false
   ) {
     this.defaultName = name;
-    const sameColorEffect = effect instanceof BaseSameColorEffect;
     this.speed.hidden = effect.animationMode === AnimationMode.Static;
-    this.mappingMode.hidden = effect.pointType === '2D' || sameColorEffect;
-    this.rotation.hidden = effect.pointType !== '2D';
-    this.mirror.hidden = sameColorEffect;
-    this.ledsPerPixel.hidden = effect.pointType === '2D' || sameColorEffect;
+    this.mappingMode.hidden = effect.pointType === '2D' || effect.isSpatiallyUniform === true;
+    this.rotation.hidden = effect.pointType !== '2D' || effect.isSpatiallyUniform === true;
+    this.mirror.hidden = effect.isSpatiallyUniform === true;
+    this.ledsPerPixel.hidden = !this.supportsPixelGrouping;
     this.loopCycles.hidden = effect.animationMode !== AnimationMode.Loop;
   }
 
@@ -227,9 +225,15 @@ export class EffectWrapper {
     this.mappingModeChangeListeners.delete(listener);
   }
 
+  private get supportsPixelGrouping(): boolean {
+    return (
+      this.effect.pointType === '1D' && !this.effect.isSpatiallyUniform && this.effect.supportsPixelGrouping !== false
+    );
+  }
+
   public getPixelLayout(ledCount: number): PixelLayout {
     const value = this.ledsPerPixel.value;
-    const ledsPerPixel = this.ledsPerPixel.hidden || !Number.isFinite(value) ? 1 : Math.round(value);
+    const ledsPerPixel = this.supportsPixelGrouping && Number.isFinite(value) ? Math.round(value) : 1;
     return new PixelLayout(ledCount, ledsPerPixel);
   }
 

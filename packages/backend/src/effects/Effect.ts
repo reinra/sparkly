@@ -100,6 +100,10 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   readonly animationMode: A;
   // Runtime type identifier for the generic parameter
   readonly pointType: PixelPointType;
+  // Every pixel has the same color within each frame.
+  readonly isSpatiallyUniform?: boolean;
+  // Set to false when the effect should render at the device's full resolution.
+  readonly supportsPixelGrouping?: boolean;
   // If true, the effect maintains internal state across frames (and should also not be reused concurrently between devices)
   readonly isStateful: boolean;
 

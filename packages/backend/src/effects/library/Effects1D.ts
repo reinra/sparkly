@@ -329,6 +329,7 @@ export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, Pix
 export class TestAllLedsFlash implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'test_all_leds_flash';
+  readonly isSpatiallyUniform = true;
   readonly category = 'test' as const;
   pointType: '1D' = '1D';
   isStateful: boolean = true;
@@ -371,6 +372,7 @@ export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, Pi
 export class MeteorEffect implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'meteor';
+  readonly supportsPixelGrouping = false;
   readonly category = 'animated' as const;
   readonly customParams = new EffectParameterStorage();
   readonly fadeFactor = this.customParams.register({

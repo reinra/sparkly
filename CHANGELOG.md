@@ -16,6 +16,8 @@ Grouped by week, labeled with the Monday date.
 - Device sliders show color gradients and reference ticks where applicable, with values you can type directly.
 - Try a virtual 150-LED RGB strip from Devices. Run 1D effects in the live browser preview, adjust settings, and switch between Real-time and Off without physical hardware.
 - The 2D Mapping preview now scales to fit within the preview panel while preserving its proportions.
+- Fixed **LEDs per pixel** for 1D effects such as Stars, Random Dots, and Rain. Each group of LEDs now behaves as one pixel in live playback and recorded movies.
+- Hidden **LEDs per pixel** for Blocks, Meteor, and effects that show one color across the whole strip. Blocks still has its own minimum and maximum block lengths, now labeled in pixels.
 
 ## Week of 2026-03-09
 
