@@ -1,8 +1,8 @@
 import { type RgbFloat, BLACK, WHITE } from '../../color/ColorFloat';
-import { AnimationMode, type EffectSequence, LedPoint2D, EffectLogic, type EffectContextSequence } from '../Effect';
+import { AnimationMode, type EffectSequence, PixelPoint2D, EffectLogic, type EffectContextSequence } from '../Effect';
 import { createBlackBuffer } from '../util/ArrayUtils';
 
-export class GravityFountainEffect implements EffectSequence<LedPoint2D> {
+export class GravityFountainEffect implements EffectSequence<PixelPoint2D> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'gravity_fountain';
   readonly category = 'animated' as const;
@@ -10,13 +10,13 @@ export class GravityFountainEffect implements EffectSequence<LedPoint2D> {
   readonly isStateful: true = true;
   readonly effectId = 'gravity_fountain';
   readonly effectName = 'Gravity Fountain';
-  createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint2D> = () => new GravityFountainLogic();
+  createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint2D> = () => new GravityFountainLogic();
 }
-class GravityFountainLogic implements EffectLogic<AnimationMode.Sequence, LedPoint2D> {
+class GravityFountainLogic implements EffectLogic<AnimationMode.Sequence, PixelPoint2D> {
   private particles: { x: number; y: number; vy: number }[] = [];
   private lastTime = 0;
 
-  renderGlobal(ctx: EffectContextSequence, points: LedPoint2D[]): RgbFloat[] {
+  renderGlobal(ctx: EffectContextSequence, points: PixelPoint2D[]): RgbFloat[] {
     // Calculate delta time
     const dt = this.lastTime === 0 ? 16 : ctx.time_ms - this.lastTime;
     this.lastTime = ctx.time_ms;
@@ -51,10 +51,10 @@ class GravityFountainLogic implements EffectLogic<AnimationMode.Sequence, LedPoi
           const intensity = 1 - d / 0.05;
           const color = WHITE;
           // Blend with existing color
-          buffer[pt.id] = {
-            red: Math.min(1, buffer[pt.id].red + color.red * intensity),
-            green: Math.min(1, buffer[pt.id].green + color.green * intensity),
-            blue: Math.min(1, buffer[pt.id].blue + color.blue * intensity),
+          buffer[pt.index] = {
+            red: Math.min(1, buffer[pt.index].red + color.red * intensity),
+            green: Math.min(1, buffer[pt.index].green + color.green * intensity),
+            blue: Math.min(1, buffer[pt.index].blue + color.blue * intensity),
           };
         }
       }

@@ -13,7 +13,7 @@ import { NoiseGenerator } from './util/NoiseUtils';
 ### 2. Create a noise generator in your effect class
 
 ```typescript
-export class MyEffect implements Effect<LedPoint2D> {
+export class MyEffect implements Effect<PixelPoint2D> {
   private noise = new NoiseGenerator();
   // ... rest of your effect
 }
@@ -22,7 +22,7 @@ export class MyEffect implements Effect<LedPoint2D> {
 ### 3. Use noise in your render function
 
 ```typescript
-renderGlobal(ctx: EffectContext, points: LedPoint2D[]): RgbValue[] {
+renderGlobal(ctx: EffectContext, points: PixelPoint2D[]): RgbValue[] {
     const [nz, nw] = this.noise.getLoopCoordinates(ctx.phase);
 
     for (const pt of points) {

@@ -16,7 +16,7 @@ import {
   type EffectLoop,
   type EffectLogic,
   type EffectPreset,
-  type LedPoint1D,
+  type PixelPoint1D,
 } from '../Effect';
 import { PaletteParameters, PaletteType, MultipleMode } from '../util/Palette';
 import { type Hsl, hslColorValue, type OptionEffectParameter } from '../../ParameterTypes';
@@ -30,7 +30,7 @@ export enum WaveBlendMode {
   BlendColors = 'blend_colors',
 }
 
-export class WaveEffect implements EffectLoop<LedPoint1D> {
+export class WaveEffect implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'wave';
   readonly category = 'animated' as const;
@@ -161,10 +161,10 @@ export class WaveEffect implements EffectLoop<LedPoint1D> {
     return 5;
   }
 
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint1D> = () => new WaveEffectLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint1D> = () => new WaveEffectLogic(this);
 }
 
-class WaveEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
+class WaveEffectLogic implements EffectLogic<AnimationMode.Loop, PixelPoint1D> {
   /** Rolling buffer of colors, indexed by (waveInstanceId - baseWaveId) */
   private colorHistory: RgbFloat[] = [];
   /** The waveInstanceId corresponding to colorHistory[0] */
@@ -182,7 +182,7 @@ class WaveEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
     return this.colorHistory[index];
   }
 
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint1D[]): RgbFloat[] {
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint1D[]): RgbFloat[] {
     const n = this.config.numWaves.value;
     const blendColors = this.config.blendMode.value === WaveBlendMode.BlendColors;
     // In blend mode, use base easing (always 0→1) since direction wrapping doesn't make sense for lerp
@@ -222,11 +222,11 @@ class WaveEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
         // Lerp between current and next color using the eased phase
         const nextColor = this.colorHistory[waveInstanceId - this.baseWaveId + 1];
         const t = easingFn(localPhase);
-        result[point.id] = lerp(color, nextColor, t);
+        result[point.index] = lerp(color, nextColor, t);
       } else {
         // Easing shapes the brightness envelope of each wave (fade to black)
         const brightness = easingFn(localPhase);
-        result[point.id] = {
+        result[point.index] = {
           red: color.red * brightness,
           green: color.green * brightness,
           blue: color.blue * brightness,

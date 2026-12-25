@@ -199,7 +199,7 @@ These are combined with the effect's own parameters via `MultiParameterStorageVi
 
 Effects are the core creative unit — each one describes how LEDs should look at any given moment. The system separates **what** an effect looks like from **how** it's rendered and delivered to a device.
 
-Effects compute colors **directly for the actual LEDs** on the device. There is no virtual framebuffer or large image that gets sampled — each LED's position is passed to the effect, and the effect returns a color for it. This means effects naturally adapt to any LED count or layout without wasted computation.
+Effects render one color per virtual pixel. The render context exposes the virtual pixel count as `ctx.pixelCount`. With **LEDs per pixel**, consecutive physical LEDs share one virtual pixel, so the renderer sends the same color to every LED in that group.
 
 #### Key Concepts
 
@@ -227,15 +227,15 @@ Every effect declares one of three animation modes which determines what context
 
 Effects are generic over spatial input:
 
-- **1D** — each LED has `id` (hardware buffer index), `position` (sequential integer index along the strip), and `distance` (float 0.0–1.0, normalized position)
+- **1D** — each point has `index`, its slot in the returned frame, and `distance`, its normalized position from 0.0 to 1.0.
 
-- **2D** — each LED has `id`, `x`, and `y` coordinates (floats 0.0–1.0) from the device's 2D mapping. The mapping must be created first using the official [Twinkly app](https://apps.apple.com/us/app/twinkly/id1132187056) (via its mapping scan feature) — the coordinates are persisted on the device itself, and Sparkly reads them from there
+- **2D** — each point has `index` and normalized `x` and `y` coordinates from the device's 2D mapping. Create the mapping using the official Twinkly app. Sparkly reads the saved coordinates from the device. [Twinkly app](https://apps.apple.com/us/app/twinkly/id1132187056)
 
 1D effects can run on 2D-mapped devices via the wrapper's mapping mode (sequence, horizontal, vertical).
 
 **1D addressing styles:** A 1D effect can work in two ways depending on what spatial property it uses:
 
-- **Discrete (per-LED)** — use `point.id` or `point.position` to treat each LED as an individual pixel. `position` accounts for the "LEDs per pixel" grouping (multiple consecutive hardware LEDs share the same position). Good for dot-based effects like random dots or stars.
+- **Discrete** — use `point.index` to address virtual pixels by integer index, for example in random dots or stars.
 
 - **Continuous (normalized distance)** — use `point.distance` (0.0–1.0) to treat the strip as a smooth space. Better for gradients, waves, and sweeps where the result should scale naturally across any LED count.
 
@@ -279,7 +279,7 @@ These are combined with the effect's own parameters via `MultiParameterStorageVi
 2. For a simple per-pixel effect, extend `PerPixelEffect`:
 
    ```typescript
-   export class MyEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1D> implements EffectLoop<LedPoint1D> {
+   export class MyEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> implements EffectLoop<PixelPoint1D> {
      animationMode = AnimationMode.Loop;
      effectClassId = 'my-effect';
      pointType = '1D' as const;
@@ -289,9 +289,9 @@ These are combined with the effect's own parameters via `MultiParameterStorageVi
 
      getLoopDurationSeconds = () => 2;
 
-     renderPixel(ctx: EffectContextLoop, point: LedPoint1D): RgbFloat {
-       const brightness = (Math.sin(point.position * Math.PI * 2 + ctx.phase * Math.PI * 2) + 1) / 2;
-       return { r: brightness, g: 0, b: brightness };
+     renderPixel(ctx: EffectContextLoop, point: PixelPoint1D): RgbFloat {
+       const brightness = (Math.sin(point.index * Math.PI + ctx.phase * Math.PI * 2) + 1) / 2;
+       return { red: brightness, green: 0, blue: brightness };
      }
    }
    ```

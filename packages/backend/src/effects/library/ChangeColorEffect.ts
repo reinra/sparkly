@@ -13,7 +13,7 @@ import {
   type EffectLoop,
   type EffectLogic,
   type EffectPreset,
-  type LedPoint1D,
+  type PixelPoint1D,
 } from '../Effect';
 import { BaseSameColorEffectLogic } from '../BaseEffects';
 import { PaletteParameters, PaletteType, MultipleMode, RainbowMode } from '../util/Palette';
@@ -27,7 +27,7 @@ const DARK_RED_HSL: Hsl = { hue: 0, saturation: 1, lightness: 0.25 };
 const PALETTE_PREFIX = 'palette.';
 const EASING_PREFIX = 'easing.';
 
-export class ChangeColorEffect implements EffectLoop<LedPoint1D> {
+export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'change_color';
   readonly category = 'simple' as const;
@@ -143,7 +143,7 @@ export class ChangeColorEffect implements EffectLoop<LedPoint1D> {
     return 2;
   }
 
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint1D> = () => new ChangeColorEffectLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint1D> = () => new ChangeColorEffectLogic(this);
 }
 
 class ChangeColorEffectLogic extends BaseSameColorEffectLogic<AnimationMode.Loop> {

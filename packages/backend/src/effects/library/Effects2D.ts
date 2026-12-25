@@ -3,13 +3,19 @@ import { ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, type RgbFloat, lerp, blend } from '../../color/ColorFloat';
 import { hslToRgbFloat, multiplyIntensity } from '../../color/Hsl';
 import { EffectParameterStorage } from '../../EffectParameters';
-import { LedPoint2D, type EffectContextLoop, type EffectContextSequence, EffectLogic, AnimationMode } from '../Effect';
+import {
+  PixelPoint2D,
+  type EffectContextLoop,
+  type EffectContextSequence,
+  EffectLogic,
+  AnimationMode,
+} from '../Effect';
 import { PerPixelEffect, type StatelessEffect } from '../BaseEffects';
 import { createBlackBuffer } from '../util/ArrayUtils';
 import { NoiseGenerator } from '../util/NoiseUtils';
 import { createPaletteSection } from '../util/Palette';
 
-export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, LedPoint2D> {
+export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, PixelPoint2D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rainbow_gradient_2d';
   readonly category = 'animated' as const;
@@ -19,14 +25,14 @@ export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, 
   getLoopDurationSeconds(ledCount: number): number {
     return 10;
   }
-  renderPixel(ctx: EffectContextLoop, point: LedPoint2D): RgbFloat {
+  renderPixel(ctx: EffectContextLoop, point: PixelPoint2D): RgbFloat {
     // We use the normalized 'distance' for a smooth gradient
     const hue = (ctx.phase + point.x) % 1.0;
     return hslToRgbFloat({ hue, saturation: point.y, lightness: 0.5 });
   }
 }
 
-export class PulseScanner implements StatelessEffect<AnimationMode.Loop, LedPoint2D> {
+export class PulseScanner implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'pulse_scanner';
   readonly category = 'animated' as const;
@@ -47,8 +53,8 @@ export class PulseScanner implements StatelessEffect<AnimationMode.Loop, LedPoin
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint2D> = () => this;
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint2D[]): RgbFloat[] {
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint2D> = () => this;
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint2D[]): RgbFloat[] {
     const centerX = 0.5,
       centerY = 0.5;
     const maxRadius = 0.7; // Reach the corners
@@ -67,13 +73,13 @@ export class PulseScanner implements StatelessEffect<AnimationMode.Loop, LedPoin
       // Fade out as the ring gets larger
       const alpha = intensity * (1.0 - ctx.phase);
 
-      buffer[pt.id] = hslToRgbFloat(multiplyIntensity(this.color.color.asHsl(), alpha));
+      buffer[pt.index] = hslToRgbFloat(multiplyIntensity(this.color.color.asHsl(), alpha));
     }
     return buffer;
   }
 }
 
-export class Slime implements StatelessEffect<AnimationMode.Loop, LedPoint2D> {
+export class Slime implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'slime';
   readonly category = 'animated' as const;
@@ -98,8 +104,8 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, LedPoint2D> {
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint2D> = () => this;
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint2D[]): RgbFloat[] {
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint2D> = () => this;
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint2D[]): RgbFloat[] {
     // Get seamless loop coordinates
     const [nz, nw] = this.noise.getLoopCoordinates(ctx.phase);
 
@@ -110,13 +116,13 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, LedPoint2D> {
 
       // Use noise to pick a Hue with hue shift
       const hue = (this.noise.normalize(noiseVal) + this.hueShift.value) % 1.0;
-      buffer[pt.id] = hslToRgbFloat({ hue, saturation: 0.8, lightness: 0.5 });
+      buffer[pt.index] = hslToRgbFloat({ hue, saturation: 0.8, lightness: 0.5 });
     }
     return buffer;
   }
 }
 
-export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, LedPoint2D> {
+export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, PixelPoint2D> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'clouds';
   readonly category = 'animated' as const;
@@ -136,8 +142,8 @@ export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, Led
   readonly isStateful: false = false;
   private noise = new NoiseGenerator();
 
-  createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint2D> = () => this;
-  renderGlobal(ctx: EffectContextSequence, points: LedPoint2D[]): RgbFloat[] {
+  createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint2D> = () => this;
+  renderGlobal(ctx: EffectContextSequence, points: PixelPoint2D[]): RgbFloat[] {
     const buffer = createBlackBuffer(points.length);
 
     for (const pt of points) {
@@ -147,13 +153,13 @@ export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, Led
       // Use noise for brightness (clouds are white/blue)
       const brightness = this.noise.map(noiseVal, 0.2, 1.0);
 
-      buffer[pt.id] = hslToRgbFloat(multiplyIntensity(this.color.color.asHsl(), brightness));
+      buffer[pt.index] = hslToRgbFloat(multiplyIntensity(this.color.color.asHsl(), brightness));
     }
     return buffer;
   }
 }
 
-export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, LedPoint2D> {
+export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'plasma';
   readonly category = 'animated' as const;
@@ -177,8 +183,8 @@ export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, LedPoin
   getLoopDurationSeconds(ledCount: number): number {
     return 8;
   }
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint2D> = () => this;
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint2D[]): RgbFloat[] {
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint2D> = () => this;
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint2D[]): RgbFloat[] {
     const buffer = createBlackBuffer(points.length);
     const [nz, nw] = this.noise.getLoopCoordinates(ctx.phase);
 
@@ -193,7 +199,7 @@ export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, LedPoin
 
       // Map to rainbow colors with hue shift
       const hue = (this.noise.normalize(combined) + this.hueShift.value) % 1.0;
-      buffer[pt.id] = hslToRgbFloat({ hue, saturation: 1.0, lightness: 0.5 });
+      buffer[pt.index] = hslToRgbFloat({ hue, saturation: 1.0, lightness: 0.5 });
     }
     return buffer;
   }

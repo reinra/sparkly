@@ -27,8 +27,8 @@ export type EffectContextGeneric<T extends AnimationMode> = T extends AnimationM
 
 export interface EffectContextBase {
   // 1. CHANGING LESS
-  // Integer, total number of LEDs in the buffer
-  readonly total_leds: number;
+  // Integer, total number of virtual pixels in the effect buffer
+  readonly pixelCount: number;
   // LedType of the LED buffer
   readonly led_type: LedType;
 }
@@ -55,32 +55,30 @@ export interface EffectContextSequence extends EffectContextBase {
   readonly delta_time_ms: number;
 }
 
-export interface LedPoint1D {
-  // Integer, index in the hardware buffer
-  readonly id: number;
-  // Integer, position along the 1D strip
-  readonly position: number;
+export interface PixelPoint1D {
+  // Integer, index in the virtual pixel buffer
+  readonly index: number;
   // Float, distance from the start of the strip normalized to [0.0, 1.0]
   readonly distance: number;
 }
 
-export interface LedPoint2D {
-  // Integer, index in the hardware buffer
-  readonly id: number;
+export interface PixelPoint2D {
+  // Integer, index in the virtual pixel buffer
+  readonly index: number;
   // Float, X coordinate of the LED normalized to [0.0, 1.0]
   readonly x: number;
   // Float, Y coordinate of the LED normalized to [0.0, 1.0]
   readonly y: number;
 }
 
-export type LedPoint = LedPoint1D | LedPoint2D;
+export type PixelPoint = PixelPoint1D | PixelPoint2D;
 
-export type LedPointType = '1D' | '2D';
+export type PixelPointType = '1D' | '2D';
 
-export type EffectUnion<P extends LedPoint> = EffectStatic<P> | EffectLoop<P> | EffectSequence<P>;
+export type EffectUnion<P extends PixelPoint> = EffectStatic<P> | EffectLoop<P> | EffectSequence<P>;
 
 /** Any effect regardless of animation mode or point type. */
-export type AnyEffect = Effect<AnimationMode, LedPoint>;
+export type AnyEffect = Effect<AnimationMode, PixelPoint>;
 
 /** Effect category for grouping in the UI. */
 export type EffectCategory = 'animated' | 'simple' | 'static' | 'test';
@@ -98,10 +96,10 @@ export const EFFECT_CATEGORIES: readonly EffectCategoryInfo[] = Object.freeze([
   { key: 'test', label: 'Test' },
 ]);
 
-export interface Effect<A extends AnimationMode, P extends LedPoint> {
+export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   readonly animationMode: A;
   // Runtime type identifier for the generic parameter
-  readonly pointType: LedPointType;
+  readonly pointType: PixelPointType;
   // If true, the effect maintains internal state across frames (and should also not be reused concurrently between devices)
   readonly isStateful: boolean;
 
@@ -127,32 +125,32 @@ export interface Effect<A extends AnimationMode, P extends LedPoint> {
   createLogic: () => EffectLogic<A, P>;
 }
 
-export interface EffectStatic<P extends LedPoint> extends Effect<AnimationMode.Static, P> {
+export interface EffectStatic<P extends PixelPoint> extends Effect<AnimationMode.Static, P> {
   readonly animationMode: AnimationMode.Static;
 }
 
-export interface EffectLoop<P extends LedPoint> extends Effect<AnimationMode.Loop, P> {
+export interface EffectLoop<P extends PixelPoint> extends Effect<AnimationMode.Loop, P> {
   readonly animationMode: AnimationMode.Loop;
-  getLoopDurationSeconds(ledCount: number): number;
+  getLoopDurationSeconds(pixelCount: number): number;
 }
 
-export interface EffectSequence<P extends LedPoint> extends Effect<AnimationMode.Sequence, P> {
+export interface EffectSequence<P extends PixelPoint> extends Effect<AnimationMode.Sequence, P> {
   readonly animationMode: AnimationMode.Sequence;
   /** True if the effect naturally resets/cycles at non-deterministic intervals (e.g. flash-and-clear). */
   readonly hasCycleReset?: boolean;
 }
 
-export interface EffectLogic<A extends AnimationMode, P extends LedPoint> {
-  // Renders the full LED buffer for the current effect state
+export interface EffectLogic<A extends AnimationMode, P extends PixelPoint> {
+  // Renders the full virtual pixel buffer for the current effect state
   renderGlobal(ctx: EffectContextGeneric<A>, points: P[]): RgbFloat[];
   /** Set to true by the logic when a full cycle has just completed (e.g. flash finished, state reset). */
   cycleJustCompleted?: boolean;
 }
 
-export function is1DEffect<A extends AnimationMode>(effect: Effect<A, LedPoint>): effect is Effect<A, LedPoint1D> {
+export function is1DEffect<A extends AnimationMode>(effect: Effect<A, PixelPoint>): effect is Effect<A, PixelPoint1D> {
   return effect.pointType === '1D';
 }
-export function is2DEffect<A extends AnimationMode>(effect: Effect<A, LedPoint>): effect is Effect<A, LedPoint2D> {
+export function is2DEffect<A extends AnimationMode>(effect: Effect<A, PixelPoint>): effect is Effect<A, PixelPoint2D> {
   return effect.pointType === '2D';
 }
 

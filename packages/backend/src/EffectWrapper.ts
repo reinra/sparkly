@@ -10,13 +10,14 @@ import {
 import {
   AnimationMode,
   EffectPreset,
-  LedPoint1D,
-  LedPoint2D,
+  PixelPoint1D,
+  PixelPoint2D,
   type AnyEffect,
   type EffectCategory,
 } from './effects/Effect';
 import { BaseSameColorEffect } from './effects/BaseEffects';
 import { BooleanEffectParameter, OptionEffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
+import { PixelLayout } from './render/PixelLayout';
 
 export const enum MappingMode {
   UseXAsPosition = 'UseXAsPosition',
@@ -123,7 +124,7 @@ export class EffectWrapper {
     {
       id: 'ledsPerPixel',
       name: 'LEDs per pixel',
-      description: 'Number of consecutive LEDs that share the same position (same color)',
+      description: 'Number of consecutive LEDs that share one virtual pixel and its color',
       type: ParameterType.RANGE,
       value: 1,
       min: 1,
@@ -226,26 +227,24 @@ export class EffectWrapper {
     this.mappingModeChangeListeners.delete(listener);
   }
 
-  public async computePoints1D(count: number, getPoints2D?: () => Promise<LedPoint2D[]>): Promise<LedPoint1D[]> {
-    const mode = this.mappingMode.value as MappingMode;
-    if (!getPoints2D || mode === MappingMode.UseDistanceAsPosition) {
-      return EffectWrapper.getSimplePoints1D(count, this.ledsPerPixel.value);
-    }
-    const points = await getPoints2D();
-    const lpp = this.ledsPerPixel.value;
-    return points.map((point) => ({
-      id: point.id,
-      position: Math.floor(point.id / lpp),
-      distance: getDistance(mode, point, count),
-    }));
+  public getPixelLayout(ledCount: number): PixelLayout {
+    const value = this.ledsPerPixel.value;
+    const ledsPerPixel = this.ledsPerPixel.hidden || !Number.isFinite(value) ? 1 : Math.round(value);
+    return new PixelLayout(ledCount, ledsPerPixel);
   }
 
-  private static getSimplePoints1D(count: number, ledsPerPixel: number): LedPoint1D[] {
-    const points: LedPoint1D[] = [];
-    for (let i = 0; i < count; i++) {
-      points.push({ id: i, position: Math.floor(i / ledsPerPixel), distance: i / count });
-    }
-    return points;
+  public async computePoints1D(
+    layout: PixelLayout,
+    getPoints2D?: () => Promise<PixelPoint2D[]>
+  ): Promise<PixelPoint1D[]> {
+    const mode = this.mappingMode.value as MappingMode;
+    const points2D = mode === MappingMode.UseDistanceAsPosition ? undefined : await getPoints2D?.();
+    return Array.from({ length: layout.pixelCount }, (_, index) => {
+      // Sample projected coordinates at the first physical LED in each group.
+      const point = points2D?.[index * layout.ledsPerPixel];
+      const coordinate = mode === MappingMode.UseXAsPosition ? point?.x : point?.y;
+      return { index, distance: coordinate ?? index / layout.pixelCount };
+    });
   }
 
   public getEffectParameters(): EffectParameterView {
@@ -306,16 +305,16 @@ export class EffectWrapper {
   /**
    * Rotate 2D points around the center (0.5, 0.5) of the normalized coordinate space.
    */
-  public static rotatePoints2D(points: LedPoint2D[], rotation: Rotation): LedPoint2D[] {
+  public static rotatePoints2D(points: PixelPoint2D[], rotation: Rotation): PixelPoint2D[] {
     if (rotation === Rotation.Deg0) return points;
     return points.map((p) => {
       switch (rotation) {
         case Rotation.Deg90:
-          return { id: p.id, x: 1 - p.y, y: p.x };
+          return { index: p.index, x: 1 - p.y, y: p.x };
         case Rotation.Deg180:
-          return { id: p.id, x: 1 - p.x, y: 1 - p.y };
+          return { index: p.index, x: 1 - p.x, y: 1 - p.y };
         case Rotation.Deg270:
-          return { id: p.id, x: p.y, y: 1 - p.x };
+          return { index: p.index, x: p.y, y: 1 - p.x };
         default:
           return p;
       }
@@ -335,18 +334,6 @@ export class EffectWrapper {
     }
     return cloned;
   }
-}
-
-function getDistance(mode: MappingMode, point: LedPoint2D, count: number): number {
-  switch (mode) {
-    case MappingMode.UseXAsPosition:
-      return point.x;
-    case MappingMode.UseYAsPosition:
-      return point.y;
-    case MappingMode.UseDistanceAsPosition:
-      return point.id / count;
-  }
-  throw new Error('Unreachable');
 }
 
 export function createPresetFactoryForSingleParameter(

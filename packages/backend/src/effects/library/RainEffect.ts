@@ -5,14 +5,14 @@ import { ParameterType, hslColorValue } from '../../ParameterTypes';
 import {
   AnimationMode,
   type EffectSequence,
-  type LedPoint1D,
+  type PixelPoint1D,
   EffectLogic,
   type EffectContextSequence,
 } from '../Effect';
 import { createBlackBuffer } from '../util/ArrayUtils';
 import { createPaletteSection } from '../util/Palette';
 
-abstract class BaseRainEffect implements EffectSequence<LedPoint1D> {
+abstract class BaseRainEffect implements EffectSequence<PixelPoint1D> {
   readonly animationMode = AnimationMode.Sequence;
   abstract readonly effectClassId: string;
   readonly category = 'animated' as const;
@@ -30,7 +30,7 @@ abstract class BaseRainEffect implements EffectSequence<LedPoint1D> {
     unit: '%',
     presentation: { endpointIcons: 'raindrop-chance' },
   });
-  createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint1D> = () => new RainEffectLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint1D> = () => new RainEffectLogic(this);
   abstract nextColor(): RgbFloat;
 }
 
@@ -65,17 +65,17 @@ interface Particle {
   velocity: number;
   color: RgbFloat;
 }
-class RainEffectLogic implements EffectLogic<AnimationMode.Sequence, LedPoint1D> {
+class RainEffectLogic implements EffectLogic<AnimationMode.Sequence, PixelPoint1D> {
   private particles: Particle[] = [];
   constructor(private readonly config: BaseRainEffect) {}
-  renderGlobal(ctx: EffectContextSequence, points: LedPoint1D[]): RgbFloat[] {
+  renderGlobal(ctx: EffectContextSequence, points: PixelPoint1D[]): RgbFloat[] {
     // 1. Move existing particles based on velocity and time passed
     this.particles.forEach((p) => {
       p.position += (p.velocity * ctx.delta_time_ms) / 1000;
     });
 
     // 2. Remove off-screen particles
-    this.particles = this.particles.filter((p) => p.position < ctx.total_leds);
+    this.particles = this.particles.filter((p) => p.position < ctx.pixelCount);
 
     // 3. Add new particles "randomly" using a Seeded PRNG
     if (Math.random() < this.config.probability.value / 100) {

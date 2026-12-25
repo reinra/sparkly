@@ -11,7 +11,7 @@ import {
   AnimationMode,
   type EffectStatic,
   type EffectContextStatic,
-  type LedPoint1D,
+  type PixelPoint1D,
   type EffectLogic,
 } from '../Effect';
 import { createBlackBuffer, createShuffledIndices } from '../util/ArrayUtils';
@@ -24,7 +24,7 @@ const PALETTE_PREFIX = 'palette.';
  * Static random dots — generates a single frame with randomly placed colored dots.
  * Coverage controls what percentage of LEDs are lit.
  */
-export class RandomDotsStaticEffect implements EffectStatic<LedPoint1D> {
+export class RandomDotsStaticEffect implements EffectStatic<PixelPoint1D> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'random_dots_static';
   readonly category = 'animated' as const;
@@ -76,12 +76,12 @@ export class RandomDotsStaticEffect implements EffectStatic<LedPoint1D> {
     };
   }
 
-  createLogic(): EffectLogic<AnimationMode.Static, LedPoint1D> {
+  createLogic(): EffectLogic<AnimationMode.Static, PixelPoint1D> {
     let cachedBuffer: RgbFloat[] | null = null;
     let cachedTotal: number = 0;
 
     return {
-      renderGlobal: (_ctx: EffectContextStatic, points: LedPoint1D[]): RgbFloat[] => {
+      renderGlobal: (_ctx: EffectContextStatic, points: PixelPoint1D[]): RgbFloat[] => {
         const total = points.length;
 
         if (cachedBuffer && cachedTotal === total && !this.dirty) {

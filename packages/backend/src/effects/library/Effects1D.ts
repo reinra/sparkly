@@ -25,9 +25,9 @@ import {
   type EffectContextLoop,
   type EffectContextSequence,
   type EffectLoop,
-  type LedPoint1D,
+  type PixelPoint1D,
   EffectLogic,
-  LedPointType,
+  PixelPointType,
   EffectPreset,
 } from '../Effect';
 import { BaseSameColorEffect, PerPixelEffect, type StatelessEffect } from '../BaseEffects';
@@ -67,11 +67,11 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
   }
 }
 
-export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.Static, LedPoint1D> {
+export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_alternating_color';
   readonly category = 'static' as const;
-  pointType: LedPointType = '1D';
+  pointType: PixelPointType = '1D';
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
     id: 'colors',
@@ -99,14 +99,14 @@ export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.S
       factory('alternate_wb', 'Alternate WB', [hslColorValue(WHITE_HSL_COLOR), hslColorValue(BLACK_HSL_COLOR)]),
     ];
   }
-  renderPixel(ctx: EffectContextStatic, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextStatic, point: PixelPoint1D): RgbFloat {
     const colors = this.colors.colors;
-    const index = point.position % colors.length;
+    const index = point.index % colors.length;
     return colors[index].asRgb();
   }
 }
 
-export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Static, LedPoint1D> {
+export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_color_gradient';
   readonly category = 'static' as const;
@@ -157,7 +157,7 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
       ]),
     ];
   }
-  renderPixel(ctx: EffectContextStatic, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextStatic, point: PixelPoint1D): RgbFloat {
     // Map point.distance (0.0 to 1.0) to the color gradient
     const colors = this.colors.colors;
     const scaledPos = point.distance * (colors.length - 1);
@@ -168,7 +168,7 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
   }
 }
 
-export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMode.Static, LedPoint1D> {
+export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_custom_color_gradient';
   readonly category = 'static' as const;
@@ -192,13 +192,13 @@ export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMod
   });
   readonly parameterLayout = [createPaletteSection(this.color1.id, this.color2.id)];
 
-  renderPixel(ctx: EffectContextStatic, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextStatic, point: PixelPoint1D): RgbFloat {
     // Map point.distance (0.0 to 1.0) to the color gradient
     return lerp(this.color1.color.asRgb(), this.color2.color.asRgb(), point.distance);
   }
 }
 
-export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1D> {
+export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rotating_color_gradient';
   readonly category = 'simple' as const;
@@ -237,7 +237,7 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
   getLoopDurationSeconds(ledCount: number): number {
     return 5; // Rotating effect has a loop duration
   }
-  renderPixel(ctx: EffectContextLoop, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextLoop, point: PixelPoint1D): RgbFloat {
     // Map point.distance (0.0 to 1.0) to the color gradient
     const colors = this.colors.colors;
     const scaledPos = ((point.distance + ctx.phase) % 1.0) * (colors.length - 1);
@@ -248,7 +248,7 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
   }
 }
 
-export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1D> {
+export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'alternating_color_fading';
   readonly category = 'animated' as const;
@@ -287,10 +287,10 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
   getLoopDurationSeconds(ledCount: number): number {
     return 10;
   }
-  renderPixel(ctx: EffectContextLoop, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextLoop, point: PixelPoint1D): RgbFloat {
     const colors = this.colors.colors;
     const totalColors = colors.length;
-    const index = point.position % totalColors;
+    const index = point.index % totalColors;
     // Divide phase into N segments, one per color — only the active color's LEDs light up
     const activeIndex = Math.floor(ctx.phase * totalColors);
     const bgColor = this.colorBg.color;
@@ -304,7 +304,7 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
 }
 
 // Also called "Marquee" if it runs a bit faster
-export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, LedPoint1D> {
+export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'test_per_led';
   readonly category = 'test' as const;
@@ -316,8 +316,8 @@ export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, Led
   getLoopDurationSeconds(ledCount: number): number {
     return ledCount / 2;
   }
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint1D> = () => this;
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint1D[]): RgbFloat[] {
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint1D> = () => this;
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint1D[]): RgbFloat[] {
     const result = createBlackBuffer(points.length);
     const index = Math.floor(ctx.phase * points.length);
     result[index] = WHITE;
@@ -326,7 +326,7 @@ export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, Led
 }
 
 // Also called "Marquee" if it runs a bit faster
-export class TestAllLedsFlash implements EffectLoop<LedPoint1D> {
+export class TestAllLedsFlash implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'test_all_leds_flash';
   readonly category = 'test' as const;
@@ -338,20 +338,20 @@ export class TestAllLedsFlash implements EffectLoop<LedPoint1D> {
   getLoopDurationSeconds(ledCount: number): number {
     return 1;
   }
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint1D> = () => new TestAllLedsFlashLogic();
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint1D> = () => new TestAllLedsFlashLogic();
 }
 
-class TestAllLedsFlashLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
+class TestAllLedsFlashLogic implements EffectLogic<AnimationMode.Loop, PixelPoint1D> {
   private isOn: boolean = true;
 
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint1D[]): RgbFloat[] {
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint1D[]): RgbFloat[] {
     const color = this.isOn ? WHITE : BLACK;
     this.isOn = !this.isOn;
     return new Array(points.length).fill(color);
   }
 }
 
-export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1D> {
+export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rainbow_gradient';
   readonly category = 'simple' as const;
@@ -361,14 +361,14 @@ export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, Le
   getLoopDurationSeconds(ledCount: number): number {
     return 10;
   }
-  renderPixel(ctx: EffectContextLoop, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextLoop, point: PixelPoint1D): RgbFloat {
     // We use the normalized 'distance' for a smooth gradient
     const hue = (ctx.phase + point.distance) % 1.0;
     return hslToRgbFloat({ hue, saturation: 1, lightness: 0.5 });
   }
 }
 
-export class MeteorEffect implements EffectLoop<LedPoint1D> {
+export class MeteorEffect implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'meteor';
   readonly category = 'animated' as const;
@@ -401,10 +401,10 @@ export class MeteorEffect implements EffectLoop<LedPoint1D> {
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint1D> = () => new MeteorEffectLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint1D> = () => new MeteorEffectLogic(this);
 }
 
-class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
+class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, PixelPoint1D> {
   private lastBuffer: RgbFloat[] | null = null;
   private previousPhase: number = -1;
   private previousHeadIndex: number = -1;
@@ -414,9 +414,9 @@ class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
     this.currentColor = config.palette.palette.nextColor().asRgb();
   }
 
-  renderGlobal(ctx: EffectContextLoop, points: LedPoint1D[]): RgbFloat[] {
-    if (this.lastBuffer === null || this.lastBuffer.length !== ctx.total_leds) {
-      this.lastBuffer = createBlackBuffer(ctx.total_leds);
+  renderGlobal(ctx: EffectContextLoop, points: PixelPoint1D[]): RgbFloat[] {
+    if (this.lastBuffer === null || this.lastBuffer.length !== ctx.pixelCount) {
+      this.lastBuffer = createBlackBuffer(ctx.pixelCount);
       this.previousPhase = ctx.phase;
       this.previousHeadIndex = -1;
     }
@@ -431,7 +431,7 @@ class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
     }
 
     // 2. Draw the "Head" of the meteor, filling gaps if running fast
-    const headIndex = Math.floor(ctx.phase * ctx.total_leds);
+    const headIndex = Math.floor(ctx.phase * ctx.pixelCount);
     const color = this.currentColor;
 
     // Fill all LEDs from previous position to current position to avoid gaps
@@ -456,7 +456,7 @@ class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
   }
 }
 
-export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, LedPoint1D> {
+export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelPoint1D> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'twinkle';
   readonly category = 'animated' as const;
@@ -484,7 +484,7 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, LedPoi
   });
   readonly parameterLayout = [{ parameter: this.probability.id }, createPaletteSection(this.color.id)];
 
-  renderPixel(ctx: EffectContextSequence, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextSequence, point: PixelPoint1D): RgbFloat {
     if (Math.random() < this.probability.value / 100) {
       return this.color.color.asRgb();
     }
@@ -492,7 +492,7 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, LedPoi
   }
 }
 
-export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1D> {
+export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'ping_pong';
   readonly category = 'animated' as const;
@@ -519,7 +519,7 @@ export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
-  renderPixel(ctx: EffectContextLoop, point: LedPoint1D): RgbFloat {
+  renderPixel(ctx: EffectContextLoop, point: PixelPoint1D): RgbFloat {
     // Convert 0...1 phase into 0...1...0 bounce
     const bounce = 1.0 - Math.abs(ctx.phase * 2 - 1);
 

@@ -11,7 +11,7 @@ import {
   AnimationMode,
   type EffectSequence,
   type EffectContextSequence,
-  type LedPoint1D,
+  type PixelPoint1D,
   type EffectLogic,
 } from '../Effect';
 import { FullEasingParameters } from '../util/EasingMode';
@@ -26,7 +26,7 @@ const EASING_PREFIX = 'easing.';
  * Stars effect — random LEDs light up like stars, each with a random duration
  * and color from the palette. Stars fade in and out using the configured easing.
  */
-export class StarsEffect implements EffectSequence<LedPoint1D> {
+export class StarsEffect implements EffectSequence<PixelPoint1D> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'stars';
   readonly category = 'animated' as const;
@@ -109,7 +109,7 @@ export class StarsEffect implements EffectSequence<LedPoint1D> {
     return min + Math.random() * (max - min);
   }
 
-  createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint1D> = () => new StarsLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint1D> = () => new StarsLogic(this);
 }
 
 interface Star {
@@ -120,7 +120,7 @@ interface Star {
   age: number;
 }
 
-class StarsLogic implements EffectLogic<AnimationMode.Sequence, LedPoint1D> {
+class StarsLogic implements EffectLogic<AnimationMode.Sequence, PixelPoint1D> {
   private stars: Star[] = [];
   private initialized = false;
   private lastLedCount = 0;
@@ -151,8 +151,8 @@ class StarsLogic implements EffectLogic<AnimationMode.Sequence, LedPoint1D> {
     this.lastLedCount = total;
   }
 
-  renderGlobal(ctx: EffectContextSequence, _points: LedPoint1D[]): RgbFloat[] {
-    const total = ctx.total_leds;
+  renderGlobal(ctx: EffectContextSequence, _points: PixelPoint1D[]): RgbFloat[] {
+    const total = ctx.pixelCount;
 
     if (!this.initialized || this.lastLedCount !== total) {
       this.initialize(total);

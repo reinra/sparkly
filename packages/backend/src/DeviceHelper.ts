@@ -24,7 +24,7 @@ import {
   RgbFloat,
 } from './color/ColorFloat';
 import { Rgb24 } from './color/Color8bit';
-import { type AnyEffect, LedPoint1D, LedPoint2D } from './effects/Effect';
+import { type AnyEffect, PixelPoint1D, PixelPoint2D } from './effects/Effect';
 import {
   IdentityLedMapper,
   LedMapper,
@@ -35,6 +35,7 @@ import {
 import { DeviceModeSchema, EnabledDisabledSchema } from './deviceClient/ApiContract';
 import { EffectWrapper } from './EffectWrapper';
 import type { FrameBuffer } from './render/FrameOutputStream';
+import type { PixelLayout } from './render/PixelLayout';
 import { logError } from './logger';
 
 export interface LedMapping {
@@ -69,14 +70,15 @@ export enum ConnectionStatus {
 export class DeviceHelper {
   public readonly buffer: FrameBuffer = { base64_encoded: null, phase: null };
 
-  private ledMappingCache: { revision: number | undefined; mapping: LedMapping } | null = null;
+  private points2DCache: { revision: number | undefined; points: PixelPoint2D[] } | null = null;
   private gestaltCache: Awaited<ReturnType<DeviceDriver['gestalt']>> | null = null;
   private summaryCache: Awaited<ReturnType<DeviceDriver['getSummary']>> | null = null;
   private deviceParams = new EffectParameterStorage();
   private deviceConnected = false;
   private currentEffect: EffectWrapper | null = null;
   public playbackPaused = false;
-  private points1DCache: { revision: number | undefined; points: Promise<LedPoint1D[]> } | null = null;
+  private points1DCache: { revision: number | undefined; layout: PixelLayout; points: Promise<PixelPoint1D[]> } | null =
+    null;
   private firstStringMapper?: LedMapper | null;
   private currentMode: DeviceModeType = DeviceModeSchema.Values.off;
   private modeLifetime = new AbortController();
@@ -606,11 +608,10 @@ export class DeviceHelper {
     return gestalt.device_name || 'Unknown Device';
   }
 
-  public async getPoints(wrapper: EffectWrapper): Promise<LedPoint1D[] | LedPoint2D[]> {
-    const ledCount = await this.getLedCount();
+  public async getPoints(wrapper: EffectWrapper, layout: PixelLayout): Promise<PixelPoint1D[] | PixelPoint2D[]> {
     const effect = wrapper.effect;
     if (effect.pointType === '1D') {
-      return this.getPoints1D(ledCount, wrapper);
+      return this.getPoints1D(layout, wrapper);
     }
     if (effect.pointType === '2D') {
       return this.getPoints2D();
@@ -618,16 +619,23 @@ export class DeviceHelper {
     throw new Error(`Unsupported effect point type: ${effect.pointType}`);
   }
 
-  private async getPoints1D(count: number, wrapper: EffectWrapper): Promise<LedPoint1D[]> {
+  private async getPoints1D(layout: PixelLayout, wrapper: EffectWrapper): Promise<PixelPoint1D[]> {
     const isCurrentEffect = wrapper === this.currentEffect;
     const revision = this.driver.layoutRevision;
-    if (isCurrentEffect && this.points1DCache && this.points1DCache.revision === revision) {
-      return this.points1DCache.points;
+    const cached = this.points1DCache;
+    if (
+      isCurrentEffect &&
+      cached &&
+      cached.revision === revision &&
+      cached.layout.ledCount === layout.ledCount &&
+      cached.layout.ledsPerPixel === layout.ledsPerPixel
+    ) {
+      return cached.points;
     }
-    const points = wrapper.computePoints1D(count, this.driver.getLayout ? () => this.getPoints2D() : undefined);
+    const points = wrapper.computePoints1D(layout, this.driver.getLayout ? () => this.getPoints2D() : undefined);
     if (!isCurrentEffect) return points;
 
-    const cache = { revision, points };
+    const cache = { revision, layout, points };
     this.points1DCache = cache;
     try {
       return await points;
@@ -641,14 +649,15 @@ export class DeviceHelper {
     this.points1DCache = null;
   }
 
-  private async getPoints2D(): Promise<LedPoint2D[]> {
-    return (await this.getLedMapping()).coordinates;
+  public async getLedMapping(): Promise<LedMapping> {
+    const points = await this.getPoints2D();
+    return { coordinates: points.map(({ index, x, y }) => ({ id: index, x, y })) };
   }
 
-  public async getLedMapping(): Promise<LedMapping> {
+  private async getPoints2D(): Promise<PixelPoint2D[]> {
     const revision = this.driver.layoutRevision;
-    if (this.ledMappingCache && this.ledMappingCache.revision === revision) {
-      return this.ledMappingCache.mapping;
+    if (this.points2DCache && this.points2DCache.revision === revision) {
+      return this.points2DCache.points;
     }
     if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
     const layout = await this.driver.getLayout();
@@ -670,17 +679,13 @@ export class DeviceHelper {
     const rangeY = maxY - minY;
 
     // Normalize coordinates to 0...1
-    const points: LedCoordinates[] = [];
-    let i = 0;
-    for (const led of layout.coordinates) {
+    const points = layout.coordinates.map((led, index) => {
       const normalizedX = rangeX > 0 ? (led.x - minX) / rangeX : 0;
       const normalizedY = rangeY > 0 ? (led.y - minY) / rangeY : 0;
-      points.push({ id: i, x: normalizedX, y: normalizedY });
-      i++;
-    }
-    const mapping = { coordinates: points };
-    if (this.driver.layoutRevision === revision) this.ledMappingCache = { revision, mapping };
-    return mapping;
+      return { index, x: normalizedX, y: normalizedY };
+    });
+    if (this.driver.layoutRevision === revision) this.points2DCache = { revision, points };
+    return points;
   }
 
   public floatTo8bitColor(colors: RgbFloat[], effectGamma: number = 1.0, invertColors: boolean = false): Rgb24[] {

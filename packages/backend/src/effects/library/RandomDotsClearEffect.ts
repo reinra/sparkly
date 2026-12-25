@@ -11,7 +11,7 @@ import {
   AnimationMode,
   type EffectSequence,
   type EffectContextSequence,
-  type LedPoint1D,
+  type PixelPoint1D,
   type EffectLogic,
 } from '../Effect';
 import { EasingParameters } from '../util/EasingMode';
@@ -32,7 +32,7 @@ const EASING_PREFIX = 'easing.';
  * Dots are spawned at random positions on the fly (no pre-shuffled index list).
  * Once coverage is reached the buffer flashes and restarts.
  */
-export class RandomDotsClearEffect implements EffectSequence<LedPoint1D> {
+export class RandomDotsClearEffect implements EffectSequence<PixelPoint1D> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'random_dots_clear';
   readonly category = 'animated' as const;
@@ -83,7 +83,7 @@ export class RandomDotsClearEffect implements EffectSequence<LedPoint1D> {
     return (durationSeconds * 1000) / maxLit;
   }
 
-  createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint1D> = () => new RandomDotsClearLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint1D> = () => new RandomDotsClearLogic(this);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +119,7 @@ function renderDotsToBuffer(
 // Logic (standalone, no base class)
 // ---------------------------------------------------------------------------
 
-class RandomDotsClearLogic implements EffectLogic<AnimationMode.Sequence, LedPoint1D> {
+class RandomDotsClearLogic implements EffectLogic<AnimationMode.Sequence, PixelPoint1D> {
   cycleJustCompleted = false;
   private dots = new Map<number, DotInfo>();
   private totalTimeMs = 0;
@@ -139,8 +139,8 @@ class RandomDotsClearLogic implements EffectLogic<AnimationMode.Sequence, LedPoi
     this.flash = null;
   }
 
-  renderGlobal(ctx: EffectContextSequence, _points: LedPoint1D[]): RgbFloat[] {
-    const total = ctx.total_leds;
+  renderGlobal(ctx: EffectContextSequence, _points: PixelPoint1D[]): RgbFloat[] {
+    const total = ctx.pixelCount;
 
     if (!this.initialized || this.lastLedCount !== total) {
       this.reset(total);

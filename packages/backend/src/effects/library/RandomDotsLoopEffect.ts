@@ -7,7 +7,7 @@ import {
   prefixParameterLayout,
 } from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
-import { AnimationMode, type EffectLoop, type EffectContextLoop, type LedPoint1D, type EffectLogic } from '../Effect';
+import { AnimationMode, type EffectLoop, type EffectContextLoop, type PixelPoint1D, type EffectLogic } from '../Effect';
 import { createBlackBuffer, createShuffledIndices, shuffleParallel } from '../util/ArrayUtils';
 import { EasingParameters } from '../util/EasingMode';
 import { PaletteParameters } from '../util/Palette';
@@ -24,7 +24,7 @@ const SEGMENT_COUNT = 2;
  * Pre-generates SEGMENT_COUNT random snapshots and crossfades between them.
  * The last segment transitions back to the first snapshot, ensuring a seamless loop.
  */
-export class RandomDotsLoopEffect implements EffectLoop<LedPoint1D> {
+export class RandomDotsLoopEffect implements EffectLoop<PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'random_dots_loop';
   readonly category = 'animated' as const;
@@ -71,7 +71,7 @@ export class RandomDotsLoopEffect implements EffectLoop<LedPoint1D> {
     return Math.max(1, Math.round(ledCount * (this.coverage.value / 100)));
   }
 
-  createLogic: () => EffectLogic<AnimationMode.Loop, LedPoint1D> = () => new RandomDotsLoopLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Loop, PixelPoint1D> = () => new RandomDotsLoopLogic(this);
 }
 
 /** Pre-computed transition info for one segment. */
@@ -84,7 +84,7 @@ interface SegmentTransition {
   readonly toColors: RgbFloat[];
 }
 
-class RandomDotsLoopLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D> {
+class RandomDotsLoopLogic implements EffectLogic<AnimationMode.Loop, PixelPoint1D> {
   private snapshots: RgbFloat[][] = [];
   private transitions: SegmentTransition[] = [];
   private initialized = false;
@@ -140,8 +140,8 @@ class RandomDotsLoopLogic implements EffectLogic<AnimationMode.Loop, LedPoint1D>
     this.lastLedCount = total;
   }
 
-  renderGlobal(ctx: EffectContextLoop, _points: LedPoint1D[]): RgbFloat[] {
-    const total = ctx.total_leds;
+  renderGlobal(ctx: EffectContextLoop, _points: PixelPoint1D[]): RgbFloat[] {
+    const total = ctx.pixelCount;
     if (!this.initialized || this.lastLedCount !== total) {
       this.initialize(total);
     }

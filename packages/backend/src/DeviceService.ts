@@ -24,7 +24,7 @@ import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
 import { getEffectGroup, type DeviceHelper, type LedMapping } from './DeviceHelper';
-import { AnimationMode, type EffectLoop, type EffectSequence, type LedPoint } from './effects/Effect';
+import { AnimationMode, type EffectLoop, type EffectSequence, type PixelPoint } from './effects/Effect';
 import type { FrameBuffer } from './render/FrameOutputStream';
 import type { ParameterValue } from './EffectParameters';
 import {
@@ -275,7 +275,8 @@ export class DeviceService {
       // Compute loop duration for loop effects when LED count is known
       let loopDurationSeconds: number | undefined;
       if (currentEffect && ledCount && currentEffect.effect.animationMode === AnimationMode.Loop) {
-        loopDurationSeconds = (currentEffect.effect as EffectLoop<LedPoint>).getLoopDurationSeconds(ledCount);
+        const { pixelCount } = currentEffect.getPixelLayout(ledCount);
+        loopDurationSeconds = (currentEffect.effect as EffectLoop<PixelPoint>).getLoopDurationSeconds(pixelCount);
       }
 
       deviceList.push({
@@ -332,7 +333,7 @@ export class DeviceService {
         const effect = wrapper.effect;
         let duration: number | null = null;
         if (effect.animationMode === AnimationMode.Loop) {
-          duration = (effect as EffectLoop<LedPoint>).getLoopDurationSeconds(100);
+          duration = (effect as EffectLoop<PixelPoint>).getLoopDurationSeconds(100);
         }
         const hasCycleReset =
           effect.animationMode === AnimationMode.Sequence && (effect as EffectSequence<any>).hasCycleReset === true;

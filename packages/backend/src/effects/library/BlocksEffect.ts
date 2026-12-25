@@ -9,7 +9,7 @@ import { ParameterType } from '../../ParameterTypes';
 import {
   AnimationMode,
   type EffectSequence,
-  type LedPoint1D,
+  type PixelPoint1D,
   type EffectLogic,
   type EffectContextSequence,
 } from '../Effect';
@@ -25,7 +25,7 @@ const PALETTE_PREFIX = 'palette.';
 // ---------------------------------------------------------------------------
 
 /** 1D Tetris — blocks drop through empty space and stack, flash-and-clear when full. */
-export class BlocksEffect implements EffectSequence<LedPoint1D> {
+export class BlocksEffect implements EffectSequence<PixelPoint1D> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'blocks';
   readonly category = 'animated' as const;
@@ -93,7 +93,7 @@ export class BlocksEffect implements EffectSequence<LedPoint1D> {
     return Math.max(this.getMinBlockLength(), Math.round(this.maxBlockLength.value));
   }
 
-  createLogic: () => EffectLogic<AnimationMode.Sequence, LedPoint1D> = () => new BlocksLogic(this);
+  createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint1D> = () => new BlocksLogic(this);
 }
 
 // ---------------------------------------------------------------------------
@@ -120,7 +120,7 @@ interface Block {
 /** Speed: one LED position per step, in milliseconds. */
 const BASE_MS_PER_STEP = 30;
 
-class BlocksLogic implements EffectLogic<AnimationMode.Sequence, LedPoint1D> {
+class BlocksLogic implements EffectLogic<AnimationMode.Sequence, PixelPoint1D> {
   cycleJustCompleted = false;
   private total: number = 0;
   private initialized: boolean = false;
@@ -145,8 +145,8 @@ class BlocksLogic implements EffectLogic<AnimationMode.Sequence, LedPoint1D> {
   // Public API
   // -----------------------------------------------------------------------
 
-  renderGlobal(ctx: EffectContextSequence, _points: LedPoint1D[]): RgbFloat[] {
-    const total = ctx.total_leds;
+  renderGlobal(ctx: EffectContextSequence, _points: PixelPoint1D[]): RgbFloat[] {
+    const total = ctx.pixelCount;
 
     if (!this.initialized || this.total !== total) {
       this.reset(total);
