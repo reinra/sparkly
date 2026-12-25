@@ -1,4 +1,9 @@
-import { type EffectParameterView, type ParameterValue, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  type EffectParameterView,
+  type ParameterValue,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import { hslToRgbFloat } from '../../color/Hsl';
 import { lerp, type RgbFloat } from '../../color/ColorFloat';
 import { BLUE_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR, YELLOW_HSL_COLOR } from '../../color/Hsl';
@@ -19,6 +24,8 @@ const ORANGE_HSL: Hsl = { hue: 30 / 360, saturation: 1, lightness: 0.5 };
 const CYAN_HSL: Hsl = { hue: 180 / 360, saturation: 1, lightness: 0.5 };
 const PURPLE_HSL: Hsl = { hue: 270 / 360, saturation: 1, lightness: 0.5 };
 const DARK_RED_HSL: Hsl = { hue: 0, saturation: 1, lightness: 0.25 };
+const PALETTE_PREFIX = 'palette.';
+const EASING_PREFIX = 'easing.';
 
 export class ChangeColorEffect implements EffectLoop<LedPoint1D> {
   readonly animationMode = AnimationMode.Loop;
@@ -28,10 +35,14 @@ export class ChangeColorEffect implements EffectLoop<LedPoint1D> {
   readonly easing = new EasingParameters();
   public readonly parameters: EffectParameterView = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['palette.', this.palette.parameters],
-      ['easing.', this.easing.parameters],
+      [PALETTE_PREFIX, this.palette.parameters],
+      [EASING_PREFIX, this.easing.parameters],
     ])
   );
+  readonly parameterLayout = [
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+    ...prefixParameterLayout(EASING_PREFIX, this.easing.parameterLayout),
+  ];
   pointType: '1D' = '1D';
   isStateful: boolean = true;
 

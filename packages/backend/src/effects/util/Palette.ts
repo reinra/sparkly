@@ -1,4 +1,4 @@
-import { Hsl } from '@sparkly/common';
+import type { Hsl, ParameterSection } from '@sparkly/common';
 import { Color, HslColor, RgbColor } from '../../color/Color';
 import { EffectParameterStorage } from '../../EffectParameters';
 import {
@@ -12,6 +12,17 @@ import { BLUE_HSL_COLOR, DEFAULT_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR } fro
 
 export interface Palette {
   nextColor(): Color;
+}
+
+/** Build a Palette section from local parameter IDs in display order. */
+export function createPaletteSection(...parameterIds: string[]): ParameterSection {
+  return {
+    id: 'palette',
+    label: 'Palette',
+    icon: 'palette',
+    defaultExpanded: true,
+    parameters: parameterIds,
+  };
 }
 
 export enum PaletteType {
@@ -225,6 +236,15 @@ export class PaletteParameters {
     },
     () => this.onUpdate()
   );
+  public readonly parameterSection = createPaletteSection(
+    this.type.id,
+    this.rainbowMode.id,
+    this.colorRateOfChange.id,
+    this.multipleOrder.id,
+    this.color.id,
+    this.colors.id
+  );
+
   public palette: Palette = this.newPalette();
   onUpdate(): void {
     this.color.hidden = this.shouldHideColorParameter();

@@ -1,3 +1,4 @@
+import type { ParameterLayoutEntry } from '@sparkly/common';
 import type {
   EffectParameter,
   RangeEffectParameter,
@@ -14,6 +15,15 @@ import type {
 import { ParameterType, ColorMode } from './ParameterTypes';
 import type { RgbFloat } from './color/ColorFloat';
 import { HslColor, RgbColor } from './color/Color';
+
+/** Qualify layout IDs with the namespace used by the parameter storage. */
+export function prefixParameterLayout(prefix: string, layout: readonly ParameterLayoutEntry[]): ParameterLayoutEntry[] {
+  return layout.map((entry) =>
+    'parameter' in entry
+      ? { parameter: prefix + entry.parameter }
+      : { ...entry, id: prefix + entry.id, parameters: entry.parameters.map((id) => prefix + id) }
+  );
+}
 
 type ParameterValueType<T extends EffectParameter> = T extends RangeEffectParameter
   ? number

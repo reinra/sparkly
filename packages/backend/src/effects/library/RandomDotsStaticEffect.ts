@@ -1,6 +1,11 @@
 import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK } from '../../color/ColorFloat';
-import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  EffectParameterView,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
 import {
   AnimationMode,
@@ -11,6 +16,9 @@ import {
 } from '../Effect';
 import { createBlackBuffer, createShuffledIndices } from '../util/ArrayUtils';
 import { PaletteParameters } from '../util/Palette';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
 
 /**
  * Static random dots — generates a single frame with randomly placed colored dots.
@@ -50,10 +58,15 @@ export class RandomDotsStaticEffect implements EffectStatic<LedPoint1D> {
 
   public readonly parameters = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
     ])
   );
+
+  readonly parameterLayout = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [{ parameter: this.coverage.id }]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+  ];
 
   constructor() {
     const origOnUpdate = this.palette.onUpdate.bind(this.palette);

@@ -1,3 +1,4 @@
+import type { ParameterLayoutEntry } from '@sparkly/common';
 import type { LedType } from '../color/Color8bit';
 import { RgbFloat } from '../color/ColorFloat';
 import { EffectParameterView, ParameterValue } from '../EffectParameters';
@@ -112,6 +113,7 @@ export interface Effect<A extends AnimationMode, P extends LedPoint> {
 
   // Allow to change certain parameters of the effect at runtime (e.g. colors, etc.)
   readonly parameters?: EffectParameterView;
+  readonly parameterLayout?: readonly ParameterLayoutEntry[];
 
   // Self-identification: either effectId+effectName or getPresets() must be provided at registration time.
   readonly effectId?: string;

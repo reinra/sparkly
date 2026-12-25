@@ -1,11 +1,20 @@
 import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
-import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  EffectParameterView,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
 import { AnimationMode, type EffectLoop, type EffectContextLoop, type LedPoint1D, type EffectLogic } from '../Effect';
 import { createBlackBuffer, createShuffledIndices, shuffleParallel } from '../util/ArrayUtils';
 import { EasingParameters } from '../util/EasingMode';
 import { PaletteParameters } from '../util/Palette';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
+const EASING_PREFIX = 'easing.';
 
 /** Number of snapshots (and transition segments) per loop. */
 const SEGMENT_COUNT = 2;
@@ -42,11 +51,17 @@ export class RandomDotsLoopEffect implements EffectLoop<LedPoint1D> {
 
   public readonly parameters = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
-      ['easing.', this.easing.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
+      [EASING_PREFIX, this.easing.parameters],
     ])
   );
+
+  readonly parameterLayout = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [{ parameter: this.coverage.id }]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+    ...prefixParameterLayout(EASING_PREFIX, this.easing.parameterLayout),
+  ];
 
   getLoopDurationSeconds(ledCount: number): number {
     return ledCount / 2;

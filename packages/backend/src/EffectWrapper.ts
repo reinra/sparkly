@@ -1,10 +1,11 @@
-import { RangeTrack } from '@sparkly/common';
+import { RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
 import {
   EffectParameterStorage,
   EffectParameterView,
   emptyParameterStorageView,
   MultiParameterStorageView,
   ParameterValue,
+  prefixParameterLayout,
 } from './EffectParameters';
 import {
   AnimationMode,
@@ -258,6 +259,31 @@ export class EffectWrapper {
     }
     return this.parameters;
   }
+
+  public getParameterLayout(): ParameterLayoutEntry[] {
+    const wrapperLayout: ParameterLayoutEntry[] = [
+      { parameter: this.speed.id },
+      { parameter: this.mappingMode.id },
+      { parameter: this.rotation.id },
+      { parameter: this.mirror.id },
+      { parameter: this.ledsPerPixel.id },
+      {
+        id: 'color-correction',
+        label: 'Color correction',
+        icon: 'sliders',
+        defaultExpanded: false,
+        parameters: [this.gamma.id, this.invertColors.id],
+      },
+      { parameter: this.loopCycles.id },
+    ];
+    if (!this.effect.parameters) return wrapperLayout;
+
+    return [
+      ...prefixParameterLayout(WRAPPER_PREFIX, wrapperLayout),
+      ...prefixParameterLayout(CUSTOM_PREFIX, this.effect.parameterLayout ?? []),
+    ];
+  }
+
   public getCurrentSpeedMultiplier(): number {
     return this.speed.value;
   }

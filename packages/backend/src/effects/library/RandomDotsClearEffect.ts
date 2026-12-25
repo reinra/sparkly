@@ -1,6 +1,11 @@
 import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
-import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  EffectParameterView,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
 import {
   AnimationMode,
@@ -13,6 +18,10 @@ import { EasingParameters } from '../util/EasingMode';
 import { FlashAnimation } from '../util/FlashAnimation';
 import { PaletteParameters } from '../util/Palette';
 import { createBlackBuffer, pickRandomFreeIndex } from '../util/ArrayUtils';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
+const EASING_PREFIX = 'easing.';
 
 // ---------------------------------------------------------------------------
 // Effect definition
@@ -51,11 +60,17 @@ export class RandomDotsClearEffect implements EffectSequence<LedPoint1D> {
 
   public readonly parameters = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
-      ['easing.', this.easing.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
+      [EASING_PREFIX, this.easing.parameters],
     ])
   );
+
+  readonly parameterLayout = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [{ parameter: this.coverage.id }]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+    ...prefixParameterLayout(EASING_PREFIX, this.easing.parameterLayout),
+  ];
 
   getMaxLitCount(ledCount: number): number {
     return Math.max(1, Math.round(ledCount * (this.coverage.value / 100)));

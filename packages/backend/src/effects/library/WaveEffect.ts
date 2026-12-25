@@ -1,4 +1,4 @@
-import { RangeTrack } from '@sparkly/common';
+import { RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
 import { ParameterType } from '../../ParameterTypes';
 import { type RgbFloat, lerp } from '../../color/ColorFloat';
 import { BLUE_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR } from '../../color/Hsl';
@@ -7,6 +7,7 @@ import {
   type EffectParameterView,
   type ParameterValue,
   MultiParameterStorageView,
+  prefixParameterLayout,
 } from '../../EffectParameters';
 import { FullEasingParameters, EasingMode } from '../util/EasingMode';
 import {
@@ -19,6 +20,10 @@ import {
 } from '../Effect';
 import { PaletteParameters, PaletteType, MultipleMode } from '../util/Palette';
 import { type Hsl, hslColorValue, type OptionEffectParameter } from '../../ParameterTypes';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
+const EASING_PREFIX = 'easing.';
 
 export enum WaveBlendMode {
   FadeToBlack = 'fade_to_black',
@@ -70,11 +75,16 @@ export class WaveEffect implements EffectLoop<LedPoint1D> {
   readonly easing = new FullEasingParameters();
   public readonly parameters: EffectParameterView = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
-      ['easing.', this.easing.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
+      [EASING_PREFIX, this.easing.parameters],
     ])
   );
+  readonly parameterLayout: readonly ParameterLayoutEntry[] = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [{ parameter: this.numWaves.id }, { parameter: this.blendMode.id }]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+    ...prefixParameterLayout(EASING_PREFIX, [this.easing.parameterSection]),
+  ];
   pointType: '1D' = '1D';
   isStateful: boolean = true;
 

@@ -1,5 +1,10 @@
 import { type RgbFloat, BLACK } from '../../color/ColorFloat';
-import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  EffectParameterView,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
 import {
   AnimationMode,
@@ -11,6 +16,9 @@ import {
 import { createBlackBuffer } from '../util/ArrayUtils';
 import { FlashAnimation } from '../util/FlashAnimation';
 import { PaletteParameters } from '../util/Palette';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
 
 // ---------------------------------------------------------------------------
 // Effect definition
@@ -59,10 +67,23 @@ export class BlocksEffect implements EffectSequence<LedPoint1D> {
 
   public readonly parameters = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
     ])
   );
+
+  readonly parameterLayout = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [
+      {
+        id: 'block-length',
+        label: 'Block length',
+        icon: 'sliders',
+        defaultExpanded: true,
+        parameters: [this.minBlockLength.id, this.maxBlockLength.id],
+      },
+    ]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+  ];
 
   getMinBlockLength(): number {
     return Math.max(1, Math.round(this.minBlockLength.value));

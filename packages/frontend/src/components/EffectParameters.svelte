@@ -2,8 +2,11 @@
   import { backendClient } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
   import { deviceStore } from '../stores/DeviceStore.svelte';
+  import { resolveParameterLayout } from '../utils/ParameterLayout';
   import {
     ParameterType,
+    type ParameterGroup,
+    type ParameterLayoutEntry,
     ColorMode,
     type EffectParameter,
     type Hsl,
@@ -24,19 +27,25 @@
   import RgbParameter from './params/RgbParameter.svelte';
   import ColorParameter from './params/ColorParameter.svelte';
   import MultiColorParameter from './params/MultiColorParameter.svelte';
+  import ParameterSection from './params/ParameterSection.svelte';
 
   interface Props {
     deviceId: string;
+    panel: ParameterGroup;
+    /** Stable effect class ID used to share section preferences across presets. */
+    effectType?: string;
+    layout?: readonly ParameterLayoutEntry[];
     parameters: EffectParameter[];
     updating?: boolean;
     onsaved?: (deviceId: string) => void;
   }
 
-  let { deviceId, parameters, updating = $bindable(false), onsaved }: Props = $props();
+  let { deviceId, panel, effectType, layout = [], parameters, updating = $bindable(false), onsaved }: Props = $props();
+  const layoutItems = $derived(resolveParameterLayout(parameters, layout));
 
   type ParameterValue = number | boolean | Hsl | string | Hsl[] | RgbFloat | ColorValue | ColorValue[];
 
-  let parameterElements: (HTMLElement | null)[] = [];
+  const parameterElements = new Map<string, HTMLElement>();
   const optimisticValues = new Map<string, ParameterValue>();
   let optimisticVersion = $state(0);
   let saveFailed = $state(false);
@@ -253,6 +262,15 @@
     scheduleBackendUpdate(param.id, nextValue);
   }
 
+  function registerParameter(id: string, element: HTMLElement | null) {
+    if (element) parameterElements.set(id, element);
+    else parameterElements.delete(id);
+  }
+
+  function sectionPreferenceKey(sectionId: string) {
+    return 'sparkly.parameter-section:' + JSON.stringify([deviceId, panel, effectType ?? null, sectionId]);
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
@@ -260,19 +278,21 @@
     if (target instanceof HTMLInputElement && (target.type === 'number' || target.type === 'range')) return;
     if (!sectionEl?.contains(target)) return;
 
-    const paramContainer = target.closest('[data-param-index]') as HTMLElement | null;
+    const paramContainer = target.closest<HTMLElement>('[data-param-id]');
     if (!paramContainer) return;
 
-    const currentIndex = Number(paramContainer.dataset.paramIndex);
-    if (isNaN(currentIndex)) return;
+    const visibleRows = Array.from(sectionEl.querySelectorAll<HTMLElement>('[data-param-id]')).filter(
+      (row) => !row.closest('[hidden]')
+    );
+    const currentIndex = visibleRows.indexOf(paramContainer);
+    if (currentIndex < 0) return;
 
     event.preventDefault();
 
     const nextIndex =
-      event.key === 'ArrowDown'
-        ? Math.min(currentIndex + 1, parameterElements.length - 1)
-        : Math.max(currentIndex - 1, 0);
-    parameterElements[nextIndex]?.focus();
+      event.key === 'ArrowDown' ? Math.min(currentIndex + 1, visibleRows.length - 1) : Math.max(currentIndex - 1, 0);
+    const nextId = visibleRows[nextIndex].dataset.paramId;
+    if (nextId) parameterElements.get(nextId)?.focus();
   }
 
   let sectionEl: HTMLElement | null = $state(null);
@@ -285,69 +305,84 @@
   });
 </script>
 
-{#if parameters && parameters.length > 0}
+{#snippet parameterRow(param: EffectParameter)}
+  <div data-param-id={param.id}>
+    {#if param.type === ParameterType.RANGE}
+      {@const typedParam = param as RangeEffectParameter}
+      <RangeParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as number}
+        warning={getRangeWarning(typedParam)}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {:else if param.type === ParameterType.BOOLEAN}
+      {@const typedParam = param as BooleanEffectParameter}
+      <BooleanParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as boolean}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {:else if param.type === ParameterType.HSL}
+      {@const typedParam = param as HslEffectParameter}
+      <HslParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as Hsl}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {:else if param.type === ParameterType.OPTION}
+      {@const typedParam = param as OptionEffectParameter}
+      <OptionParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as string}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {:else if param.type === ParameterType.RGB}
+      {@const typedParam = param as RgbEffectParameter}
+      <RgbParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as RgbFloat}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {:else if param.type === ParameterType.COLOR}
+      {@const typedParam = param as ColorEffectParameter}
+      <ColorParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as ColorValue}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {:else if param.type === ParameterType.MULTI_COLOR}
+      {@const typedParam = param as MultiColorEffectParameter}
+      <MultiColorParameter
+        param={typedParam}
+        value={getEffectiveValue(param) as ColorValue[]}
+        onchange={(v) => updateParameter(param, v)}
+        onregister={(el) => registerParameter(param.id, el)}
+      />
+    {/if}
+  </div>
+{/snippet}
+
+{#if layoutItems.length > 0}
   <div class="parameters-section" bind:this={sectionEl}>
-    {#each parameters as param, index}
-      <div data-param-index={index}>
-        {#if param.type === ParameterType.RANGE}
-          {@const typedParam = param as RangeEffectParameter}
-          <RangeParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as number}
-            warning={getRangeWarning(typedParam)}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {:else if param.type === ParameterType.BOOLEAN}
-          {@const typedParam = param as BooleanEffectParameter}
-          <BooleanParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as boolean}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {:else if param.type === ParameterType.HSL}
-          {@const typedParam = param as HslEffectParameter}
-          <HslParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as Hsl}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {:else if param.type === ParameterType.OPTION}
-          {@const typedParam = param as OptionEffectParameter}
-          <OptionParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as string}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {:else if param.type === ParameterType.RGB}
-          {@const typedParam = param as RgbEffectParameter}
-          <RgbParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as RgbFloat}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {:else if param.type === ParameterType.COLOR}
-          {@const typedParam = param as ColorEffectParameter}
-          <ColorParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as ColorValue}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {:else if param.type === ParameterType.MULTI_COLOR}
-          {@const typedParam = param as MultiColorEffectParameter}
-          <MultiColorParameter
-            param={typedParam}
-            value={getEffectiveValue(param) as ColorValue[]}
-            onchange={(v) => updateParameter(param, v)}
-            onregister={(el) => (parameterElements[index] = el)}
-          />
-        {/if}
-      </div>
+    {#each layoutItems as item (item.key)}
+      {#if 'param' in item}
+        {@render parameterRow(item.param)}
+      {:else}
+        {@const preferenceKey = sectionPreferenceKey(item.section.id)}
+        {#key preferenceKey}
+          <ParameterSection section={item.section} {preferenceKey}>
+            {#each item.parameters as param (param.id)}
+              {@render parameterRow(param)}
+            {/each}
+          </ParameterSection>
+        {/key}
+      {/if}
     {/each}
     {#if saveFailed}
       <p role="status">Could not save the setting.</p>

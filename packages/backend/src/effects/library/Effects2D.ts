@@ -7,6 +7,7 @@ import { LedPoint2D, type EffectContextLoop, type EffectContextSequence, EffectL
 import { PerPixelEffect, type StatelessEffect } from '../BaseEffects';
 import { createBlackBuffer } from '../util/ArrayUtils';
 import { NoiseGenerator } from '../util/NoiseUtils';
+import { createPaletteSection } from '../util/Palette';
 
 export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, LedPoint2D> {
   readonly animationMode = AnimationMode.Loop;
@@ -41,6 +42,8 @@ export class PulseScanner implements StatelessEffect<AnimationMode.Loop, LedPoin
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.6, saturation: 1.0, lightness: 0.5 }),
   });
+  readonly parameterLayout = [createPaletteSection(this.color.id)];
+
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
@@ -128,6 +131,8 @@ export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, Led
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.55, saturation: 0.3, lightness: 0.8 }),
   });
+  readonly parameterLayout = [createPaletteSection(this.color.id)];
+
   readonly isStateful: false = false;
   private noise = new NoiseGenerator();
 

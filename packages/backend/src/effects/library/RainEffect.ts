@@ -10,6 +10,7 @@ import {
   type EffectContextSequence,
 } from '../Effect';
 import { createBlackBuffer } from '../util/ArrayUtils';
+import { createPaletteSection } from '../util/Palette';
 
 abstract class BaseRainEffect implements EffectSequence<LedPoint1D> {
   readonly animationMode = AnimationMode.Sequence;
@@ -44,6 +45,8 @@ export class SingleColorRainEffect extends BaseRainEffect {
     type: ParameterType.COLOR,
     value: hslColorValue(BLUE_HSL_COLOR),
   });
+  readonly parameterLayout = [{ parameter: this.probability.id }, createPaletteSection(this.color.id)];
+
   nextColor(): RgbFloat {
     return this.color.color.asRgb();
   }

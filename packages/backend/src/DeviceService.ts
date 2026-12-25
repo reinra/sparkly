@@ -295,6 +295,7 @@ export class DeviceService {
             ...p,
             group: getEffectGroup(p),
           })),
+        parameterLayouts: device.getParameterLayouts(),
       });
     }
 

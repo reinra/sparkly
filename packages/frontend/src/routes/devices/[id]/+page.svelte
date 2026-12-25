@@ -40,7 +40,6 @@
 
   let deviceParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.DEVICE));
   let effectParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.EFFECT));
-  let movieParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.MOVIE));
 
   // Filtered effects preserving original indices for selection/operations
   let filteredEffects = $derived(
@@ -472,17 +471,17 @@
         {/if}
 
         {#if deviceParams.length}
-          <EffectParameters deviceId={device.id} parameters={deviceParams} bind:updating />
+          <EffectParameters
+            deviceId={device.id}
+            panel={ParameterGroup.DEVICE}
+            layout={device.parameterLayouts?.[ParameterGroup.DEVICE]}
+            parameters={deviceParams}
+            bind:updating
+          />
         {/if}
 
         {#if device.capabilities.movie}
-          <section aria-label="Movie">
-            {#if movieParams.length}
-              <h4>Movie settings</h4>
-              <EffectParameters deviceId={device.id} parameters={movieParams} />
-            {/if}
-            <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
-          </section>
+          <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
         {/if}
       </div>
 
@@ -549,7 +548,14 @@
         </div>
 
         {#if effectParams.length}
-          <EffectParameters deviceId={device.id} parameters={effectParams} bind:updating />
+          <EffectParameters
+            deviceId={device.id}
+            panel={ParameterGroup.EFFECT}
+            effectType={device.effect?.type}
+            layout={device.parameterLayouts?.[ParameterGroup.EFFECT]}
+            parameters={effectParams}
+            bind:updating
+          />
         {/if}
       </div>
 

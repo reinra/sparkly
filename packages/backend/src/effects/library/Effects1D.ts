@@ -13,7 +13,12 @@ import {
   WHITE_HSL_COLOR,
   YELLOW_HSL_COLOR,
 } from '../../color/Hsl';
-import { EffectParameterStorage, type EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  type EffectParameterView,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import {
   AnimationMode,
   type EffectContextStatic,
@@ -28,7 +33,10 @@ import {
 import { BaseSameColorEffect, PerPixelEffect, type StatelessEffect } from '../BaseEffects';
 import { createBlackBuffer } from '../util/ArrayUtils';
 import { backAndForthPhaseWithPause } from '../util/PhaseUtis';
-import { PaletteParameters } from '../util/Palette';
+import { createPaletteSection, PaletteParameters } from '../util/Palette';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
 
 export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.Static> {
   readonly animationMode = AnimationMode.Static;
@@ -42,6 +50,8 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
     type: ParameterType.COLOR,
     value: hslColorValue(DEFAULT_HSL_COLOR),
   });
+  readonly parameterLayout = [createPaletteSection(this.color.id)];
+
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.color.id);
     return [
@@ -70,6 +80,8 @@ export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.S
     type: ParameterType.MULTI_COLOR,
     value: [hslColorValue(RED_HSL_COLOR), hslColorValue(GREEN_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)],
   });
+  readonly parameterLayout = [createPaletteSection(this.colors.id)];
+
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
@@ -107,6 +119,8 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
     type: ParameterType.MULTI_COLOR,
     value: [hslColorValue(RED_HSL_COLOR), hslColorValue(GREEN_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)],
   });
+  readonly parameterLayout = [createPaletteSection(this.colors.id)];
+
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
@@ -176,6 +190,8 @@ export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMod
     type: ParameterType.COLOR,
     value: hslColorValue(BLUE_HSL_COLOR),
   });
+  readonly parameterLayout = [createPaletteSection(this.color1.id, this.color2.id)];
+
   renderPixel(ctx: EffectContextStatic, point: LedPoint1D): RgbFloat {
     // Map point.distance (0.0 to 1.0) to the color gradient
     return lerp(this.color1.color.asRgb(), this.color2.color.asRgb(), point.distance);
@@ -200,6 +216,8 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
       hslColorValue(RED_HSL_COLOR),
     ],
   });
+  readonly parameterLayout = [createPaletteSection(this.colors.id)];
+
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
@@ -250,6 +268,8 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
     type: ParameterType.COLOR,
     value: hslColorValue(BLACK_HSL_COLOR),
   });
+  readonly parameterLayout = [createPaletteSection(this.colors.id, this.colorBg.id)];
+
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
@@ -366,10 +386,14 @@ export class MeteorEffect implements EffectLoop<LedPoint1D> {
   readonly palette = new PaletteParameters();
   public readonly parameters: EffectParameterView = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
     ])
   );
+  readonly parameterLayout = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [{ parameter: this.fadeFactor.id }]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+  ];
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'meteor';
@@ -458,6 +482,8 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, LedPoi
     type: ParameterType.COLOR,
     value: hslColorValue(WHITE_HSL_COLOR),
   });
+  readonly parameterLayout = [{ parameter: this.probability.id }, createPaletteSection(this.color.id)];
+
   renderPixel(ctx: EffectContextSequence, point: LedPoint1D): RgbFloat {
     if (Math.random() < this.probability.value / 100) {
       return this.color.color.asRgb();
@@ -488,6 +514,8 @@ export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, LedPoint1
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.0, saturation: 1.0, lightness: 0.5 }),
   });
+  readonly parameterLayout = [createPaletteSection(this.color1.id, this.color2.id)];
+
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
@@ -525,6 +553,8 @@ export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Stati
     type: ParameterType.RGB,
     value: RED,
   });
+  readonly parameterLayout = [createPaletteSection(this.color.id)];
+
   renderColor(ctx: EffectContextStatic): RgbFloat {
     return this.color.color.asRgb();
   }
@@ -545,6 +575,8 @@ export class TestColorPickerEffect extends BaseSameColorEffect<AnimationMode.Sta
     type: ParameterType.COLOR,
     value: { mode: ColorMode.HSL, hsl: DEFAULT_HSL_COLOR },
   });
+  readonly parameterLayout = [createPaletteSection(this.color.id)];
+
   renderColor(ctx: EffectContextStatic): RgbFloat {
     return this.color.color.asRgb();
   }

@@ -1,3 +1,4 @@
+import type { ParameterLayoutEntry, ParameterSection } from '@sparkly/common';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { type Option, OptionEffectParameter, ParameterType } from '../../ParameterTypes';
 import {
@@ -97,6 +98,8 @@ export class EasingParameters {
     options: easingOptions,
   });
 
+  public readonly parameterLayout: readonly ParameterLayoutEntry[] = [{ parameter: this.type.id }];
+
   public getInEasingFunction(): EasingFunction {
     return wrapWithDirection(getBaseEasingFunction(this.type.value as EasingMode), Direction.In);
   }
@@ -129,6 +132,14 @@ export class FullEasingParameters {
     value: EasingMode.Linear,
     options: easingOptions,
   });
+
+  public readonly parameterSection: ParameterSection = {
+    id: 'fade-behavior',
+    label: 'Fade behavior',
+    icon: 'curve',
+    defaultExpanded: true,
+    parameters: [this.direction.id, this.type.id],
+  };
 
   public getEasingFunction(): EasingFunction {
     const baseFn = getBaseEasingFunction(this.type.value as EasingMode);

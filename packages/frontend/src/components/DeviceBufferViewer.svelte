@@ -18,6 +18,9 @@
   type DisplayMode = 'sequence' | '2d-mapping';
 
   let displayMode = $state<DisplayMode>('sequence');
+  const sequencePreviewLayout = $derived(
+    deviceStore.getDevice(deviceId)?.parameterLayouts?.[ParameterGroup.SEQUENCE_PREVIEW]
+  );
   let sequencePreviewParameters = $derived(
     deviceStore.getDevice(deviceId)?.parameters.filter((param) => param.group === ParameterGroup.SEQUENCE_PREVIEW) ?? []
   );
@@ -404,7 +407,13 @@
 
   <div hidden={displayMode !== 'sequence'}>
     {#key deviceId}
-      <EffectParameters {deviceId} parameters={sequencePreviewParameters} onsaved={onSequencePreviewParametersSaved} />
+      <EffectParameters
+        {deviceId}
+        panel={ParameterGroup.SEQUENCE_PREVIEW}
+        layout={sequencePreviewLayout}
+        parameters={sequencePreviewParameters}
+        onsaved={onSequencePreviewParametersSaved}
+      />
     {/key}
   </div>
 

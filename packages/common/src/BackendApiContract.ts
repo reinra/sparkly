@@ -16,10 +16,34 @@ export const ParameterType = {
 export const ParameterGroup = {
   DEVICE: 'device',
   EFFECT: 'effect',
-  MOVIE: 'movie',
   SEQUENCE_PREVIEW: 'sequence-preview',
 } as const;
 export type ParameterGroup = (typeof ParameterGroup)[keyof typeof ParameterGroup];
+
+const ParameterSectionIconSchema = z.enum(['palette', 'sliders', 'repeat', 'clock', 'film', 'curve']);
+export type ParameterSectionIcon = z.infer<typeof ParameterSectionIconSchema>;
+
+const ParameterSectionSchema = z.object({
+  // Stable section key within a panel, used for browser preferences.
+  id: z.string().min(1),
+  label: z.string().min(1),
+  // Key for the frontend section glyph.
+  icon: ParameterSectionIconSchema.optional(),
+  defaultExpanded: z.boolean(),
+  // Ordered parameter IDs, qualified in the same namespace as the parameter values.
+  parameters: z.array(z.string().min(1)),
+});
+
+// One position in a panel's display order holds either a standalone parameter or a labeled section with ordered members.
+const ParameterLayoutEntrySchema = z.union([
+  // A standalone parameter ID in the same namespace as the parameter values.
+  z.object({ parameter: z.string().min(1) }),
+  ParameterSectionSchema,
+]);
+
+export type ParameterSection = z.infer<typeof ParameterSectionSchema>;
+export type ParameterLayoutEntry = z.infer<typeof ParameterLayoutEntrySchema>;
+export type ParameterLayouts = Partial<Record<ParameterGroup, ParameterLayoutEntry[]>>;
 
 export const RangeTrack = {
   BRIGHTNESS: 'brightness',
@@ -279,6 +303,7 @@ const DeviceInfoResponseSchema = z.object({
   mode: z.string().optional(),
   effect: EffectInfoSchema.nullable(),
   parameters: z.array(EffectParameterSchema),
+  parameterLayouts: z.record(z.nativeEnum(ParameterGroup), z.array(ParameterLayoutEntrySchema)).optional(),
 });
 
 const GetInfoResponseSchema = z.object({

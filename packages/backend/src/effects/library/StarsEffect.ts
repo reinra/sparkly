@@ -1,6 +1,11 @@
-import { RangeTrack } from '@sparkly/common';
+import { RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
-import { EffectParameterStorage, EffectParameterView, MultiParameterStorageView } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  EffectParameterView,
+  MultiParameterStorageView,
+  prefixParameterLayout,
+} from '../../EffectParameters';
 import { ParameterType } from '../../ParameterTypes';
 import {
   AnimationMode,
@@ -12,6 +17,10 @@ import {
 import { FullEasingParameters } from '../util/EasingMode';
 import { PaletteParameters } from '../util/Palette';
 import { createBlackBuffer } from '../util/ArrayUtils';
+
+const CUSTOM_PREFIX = 'custom.';
+const PALETTE_PREFIX = 'palette.';
+const EASING_PREFIX = 'easing.';
 
 /**
  * Stars effect — random LEDs light up like stars, each with a random duration
@@ -68,11 +77,26 @@ export class StarsEffect implements EffectSequence<LedPoint1D> {
 
   public readonly parameters = new MultiParameterStorageView(
     new Map<string, EffectParameterView>([
-      ['custom.', this.customParams],
-      ['palette.', this.palette.parameters],
-      ['easing.', this.easing.parameters],
+      [CUSTOM_PREFIX, this.customParams],
+      [PALETTE_PREFIX, this.palette.parameters],
+      [EASING_PREFIX, this.easing.parameters],
     ])
   );
+
+  readonly parameterLayout: readonly ParameterLayoutEntry[] = [
+    ...prefixParameterLayout(CUSTOM_PREFIX, [
+      { parameter: this.coverage.id },
+      {
+        id: 'star-lifetime',
+        label: 'Star lifetime',
+        icon: 'clock',
+        defaultExpanded: true,
+        parameters: [this.minDuration.id, this.maxDuration.id],
+      },
+    ]),
+    ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
+    ...prefixParameterLayout(EASING_PREFIX, [this.easing.parameterSection]),
+  ];
 
   getStarCount(ledCount: number): number {
     return Math.max(1, Math.round(ledCount * (this.coverage.value / 100)));

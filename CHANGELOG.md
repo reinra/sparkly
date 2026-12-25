@@ -5,6 +5,8 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-21
 
+- Device and effect controls now use collapsible sections for related settings, including Palette, Color correction, and Fade behavior. Sparkly remembers which sections you open or close in your browser.
+- Movie settings are now a section under Device. Send Movie stays visible on supported devices, and Sequence length appears under Auto-rotate effects while movie-length rotation is active.
 - Fixed drag-to-reorder for HSL and RGB colors in effect settings.
 - Color temperature adjustments keep black pixels off and preserve smooth fades to black.
 - Launching Sparkly again closes the previous instance and saves pending settings.

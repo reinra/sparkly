@@ -1,4 +1,4 @@
-import { ParameterGroup, RangeTrack } from '@sparkly/common';
+import { ParameterGroup, RangeTrack, type ParameterLayouts } from '@sparkly/common';
 import {
   BooleanEffectParameter,
   EffectParameter,
@@ -14,6 +14,7 @@ import {
   EffectParameterView,
   emptyParameterStorageView,
   MultiParameterStorageView,
+  prefixParameterLayout,
 } from './EffectParameters';
 import {
   adjustColorTemperatureNormalized,
@@ -349,12 +350,11 @@ export class DeviceHelper {
 
   private updateAutoRotatePresentation(): void {
     const enabled = this.autoRotate.value;
-    const movieRotation = enabled && this.autoRotateMode.value === 'movie-length';
+    const movieRotation = this.isMovieLengthRotationEnabled();
     this.autoRotateMode.hidden = !enabled;
     this.autoRotateInterval.hidden = !enabled || movieRotation;
     this.autoRotateStaticHold.hidden = !movieRotation;
     this.autoRotateSequenceLength.hidden = !movieRotation && !this.capabilities.movie;
-    this.autoRotateSequenceLength.group = movieRotation ? ParameterGroup.DEVICE : ParameterGroup.MOVIE;
   }
 
   public isOnline(): boolean {
@@ -373,8 +373,12 @@ export class DeviceHelper {
     return this.autoRotateInterval.value;
   }
 
+  private isMovieLengthRotationEnabled(): boolean {
+    return this.autoRotate.value && this.autoRotateMode.value === 'movie-length';
+  }
+
   public getMovieLengthRotation() {
-    if (!this.autoRotate.value || this.autoRotateMode.value !== 'movie-length') return undefined;
+    if (!this.isMovieLengthRotationEnabled()) return undefined;
     return {
       staticHoldMs: this.autoRotateStaticHold.value * 1000,
       sequenceDurationMs: this.getSequenceDurationMs(),
@@ -515,6 +519,51 @@ export class DeviceHelper {
   public async getParameters(): Promise<EffectParameterView> {
     await this.ensureConnected();
     return this.allParams;
+  }
+
+  public getParameterLayouts(): ParameterLayouts {
+    const movieRotation = this.isMovieLengthRotationEnabled();
+    const sequenceLength = this.autoRotateSequenceLength.id;
+    return {
+      [ParameterGroup.DEVICE]: prefixParameterLayout(DEVICE_PREFIX, [
+        { parameter: this.brightness.id },
+        { parameter: this.saturation.id },
+        { parameter: this.maxFps.id },
+        {
+          id: 'color-calibration',
+          label: 'Color calibration',
+          icon: 'sliders',
+          defaultExpanded: false,
+          parameters: [this.gamma.id, this.temperature.id, this.gainRed.id, this.gainGreen.id, this.gainBlue.id],
+        },
+        { parameter: this.mirror.id },
+        { parameter: this.reverseFirstLedString.id },
+        {
+          id: 'auto-rotate',
+          label: 'Auto-rotate effects',
+          icon: 'repeat',
+          defaultExpanded: true,
+          parameters: [
+            this.autoRotate.id,
+            this.autoRotateMode.id,
+            this.autoRotateInterval.id,
+            this.autoRotateStaticHold.id,
+            ...(movieRotation ? [sequenceLength] : []),
+          ],
+        },
+        {
+          id: 'movie-settings',
+          label: 'Movie settings',
+          icon: 'film',
+          defaultExpanded: true,
+          parameters: movieRotation ? [] : [sequenceLength],
+        },
+      ]),
+      [ParameterGroup.SEQUENCE_PREVIEW]: prefixParameterLayout(DEVICE_PREFIX, [
+        { parameter: this.reverseSequencePreview.id },
+      ]),
+      [ParameterGroup.EFFECT]: prefixParameterLayout(EFFECT_PREFIX, this.currentEffect?.getParameterLayout() ?? []),
+    };
   }
 
   public async getFilterValue(name: string): Promise<number | undefined> {
