@@ -75,10 +75,12 @@ export class DeviceHelper {
   private deviceParams = new EffectParameterStorage();
   private deviceConnected = false;
   private currentEffect: EffectWrapper | null = null;
+  public playbackPaused = false;
   private points1DCache: LedPoint1D[] | null = null;
   private firstStringMapper?: LedMapper | null;
   private currentMode: DeviceModeType = DeviceModeSchema.Values.off;
   private modeLifetime = new AbortController();
+  private modeCommand = Promise.resolve();
   private lastDeviceRefreshTime = 0;
   private static readonly DEVICE_REFRESH_INTERVAL_MS = 60_000; // 1 minute
   public connectionStatus = ConnectionStatus.CONNECTING;
@@ -476,12 +478,22 @@ export class DeviceHelper {
     return this.modeLifetime.signal;
   }
 
-  public async setMode(mode: DeviceModeType): Promise<void> {
+  public setMode(mode: DeviceModeType, signal?: AbortSignal): Promise<void> {
     const previousModeLifetime = this.modeLifetime;
     this.modeLifetime = new AbortController();
     previousModeLifetime.abort();
-    await this.driver.setMode(mode);
-    this.currentMode = mode;
+    return this.setOutputMode(mode, signal);
+  }
+
+  /** Changes the device output without interrupting Sparkly tasks. */
+  public setOutputMode(mode: DeviceModeType, signal?: AbortSignal): Promise<void> {
+    const command = this.modeCommand.then(async () => {
+      signal?.throwIfAborted();
+      await this.driver.setMode(mode);
+      this.currentMode = mode;
+    });
+    this.modeCommand = command.catch(() => {});
+    return command;
   }
 
   public dispose(): void {

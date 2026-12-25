@@ -301,6 +301,8 @@ const DeviceInfoResponseSchema = z.object({
   led_count: z.number().optional(),
   brightness: z.number().min(0).max(100).optional(),
   mode: z.string().optional(),
+  /** Local output state for this Sparkly instance. */
+  playback: z.enum(['idle', 'streaming', 'paused', 'movie']),
   effect: EffectInfoSchema.nullable(),
   parameters: z.array(EffectParameterSchema),
   parameterLayouts: z.record(z.nativeEnum(ParameterGroup), z.array(ParameterLayoutEntrySchema)).optional(),
@@ -630,6 +632,15 @@ export const backendApiContract = c.router({
     method: 'POST',
     path: '/api/brightness',
     body: SetBrightnessRequestSchema,
+    responses: {
+      200: GenericSuccessResponseSchema,
+      500: ErrorResponseSchema,
+    },
+  },
+  setPlayback: {
+    method: 'POST',
+    path: '/api/playback',
+    body: DeviceRequestBaseSchema.extend({ enabled: z.boolean() }),
     responses: {
       200: GenericSuccessResponseSchema,
       500: ErrorResponseSchema,

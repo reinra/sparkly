@@ -26,7 +26,7 @@ export interface LiveEffectTarget {
 
 export interface MovieTarget {
   /** Prepares the target if recording requires a mode change. */
-  prepare?(): Promise<void>;
+  prepare?(signal: AbortSignal): Promise<void>;
   /** Delivers the recording and selects Movie mode with the initial playback delay. */
   install(request: MovieInstallRequest, signal: AbortSignal): Promise<void>;
 }
@@ -92,7 +92,7 @@ export async function launchEffectAsMovie(
   progress?: MovieRenderProgress
 ) {
   signal.throwIfAborted();
-  await target.prepare?.();
+  await target.prepare?.(signal);
   signal.throwIfAborted();
   const initialFrameDelayMs = renderCtx.getMinFrameTimeMs();
   const movie = await renderEffectMovie(renderCtx, sequenceDurationMs, signal, progress);

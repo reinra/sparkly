@@ -103,7 +103,8 @@ Devices are remembered between sessions automatically.
 
 Each device card on the Devices page lets you:
 
-- **Set mode** — Switch between off, color, effect, and other device modes
+- **Device mode** — Switch the physical lights between off, color, real-time, and other modes
+- **Sparkly playback** — Pause this instance's live output to one device or resume the selected effect. The pause survives restarts and effect changes.
 - **Adjust brightness** — Slide to set brightness (0–100%)
 - **Choose an effect** — Pick from the built-in effect library
 - **Tune parameters** — Customize effect colors, speed, and other settings
@@ -420,6 +421,7 @@ The backend REST API runs on port 3001.
 **Device Management:**
 
 - `GET /api/info` — Devices and effects list
+- `POST /api/playback` — Enable or pause Sparkly output for a device
 - `GET /api/system-info` — Build date, version, device modes
 - `GET /api/device/discover` — Discover Twinkly devices on the network
 - `POST /api/device/add` — Add a device by IP

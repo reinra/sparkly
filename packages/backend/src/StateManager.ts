@@ -24,7 +24,9 @@ interface PersistedEffect {
 interface PersistedDevice {
   parameters: Record<string, unknown>;
   activeEffectId: string | null;
-  mode?: string;
+  playbackPaused?: boolean;
+  livePlayback?: boolean;
+  mode?: string; // Saved virtual output mode key.
 }
 
 interface PersistedState {
@@ -129,7 +131,11 @@ function buildState(): PersistedState {
     persistedDevices[device.persistenceKey] = {
       parameters: snapshotParams(device.getDeviceParams()),
       activeEffectId: device.getCurrentEffect()?.id ?? null,
-      ...(device.driver.appManagesPlayback && { mode: device.getMode() }),
+      ...(device.playbackPaused && { playbackPaused: true }),
+      ...(device.driver.appManagesPlayback && {
+        mode: device.getMode(),
+        livePlayback: deviceService.getPlayback(device) === 'streaming',
+      }),
     };
   }
 
@@ -307,14 +313,18 @@ function restoreDevices(state: PersistedState): void {
     if (saved.parameters) {
       restoreParams(device.getDeviceParams(), saved.parameters);
     }
+    device.playbackPaused = saved.playbackPaused === true;
     const effect = saved.activeEffectId ? effects[saved.activeEffectId] : undefined;
     if (effect && device.supportsEffect(effect.effect)) {
       device.setCurrentEffect(effect);
     }
-    if (device.driver.appManagesPlayback && saved.mode === 'rt') {
-      deviceService.setMode(device.id, 'rt').catch((error: unknown) => {
-        logger.withError(error as Error).error(`Failed to resume playback for ${device.id}`);
-      });
+    if (device.driver.appManagesPlayback) {
+      if (saved.mode === 'rt') {
+        device.setOutputMode('rt').catch((error: unknown) => {
+          logger.withError(error as Error).error(`Failed to restore output mode for ${device.id}`);
+        });
+      }
+      if (saved.livePlayback ?? saved.mode === 'rt') deviceService.restoreLivePlayback(device);
     }
   }
 

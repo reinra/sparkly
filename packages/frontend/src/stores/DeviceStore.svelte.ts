@@ -42,7 +42,7 @@ async function pollDevices(): Promise<void> {
 
 function updatePolling(): void {
   const needsFastPoll = hasAutoRotateActive();
-  const needsStatusPoll = hasOfflineDevices();
+  const needsStatusPoll = hasOfflineDevices() || devices.some((device) => device.playback === 'streaming');
 
   if (needsFastPoll) {
     startPolling(FAST_POLL_INTERVAL_MS);

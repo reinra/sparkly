@@ -6,7 +6,7 @@ import type { DeviceDriver } from './DeviceDriver';
 
 const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
 
-export function createLiveEffectTarget(device: DeviceHelper): LiveEffectTarget | undefined {
+export function createLiveEffectTarget(device: DeviceHelper, switchToRealtime: boolean): LiveEffectTarget | undefined {
   const sendLedValues = device.driver.sendLedValues?.bind(device.driver);
   if (!sendLedValues) return;
   return {
@@ -14,15 +14,23 @@ export function createLiveEffectTarget(device: DeviceHelper): LiveEffectTarget |
       logger.withMetadata({ device: device.driver.getIp() }).trace('Sending LED values');
       return sendLedValues(values);
     },
-    open: device.driver.appManagesPlayback ? undefined : (signal) => openHardwarePlayback(device, signal),
+    async open(signal) {
+      if (device.driver.appManagesPlayback) {
+        if (switchToRealtime && device.getMode() !== 'rt') await device.setMode('rt', signal);
+        return;
+      }
+      return openHardwarePlayback(device, signal);
+    },
   };
 }
 
 async function openHardwarePlayback(device: DeviceHelper, signal: AbortSignal) {
-  await device.setMode('rt');
+  await device.setMode('rt', signal);
   if (signal.aborted) return;
   const keepAlive = setInterval(() => {
-    device.setMode('rt').catch((err) => logger.error('Keep-alive call failed:', err));
+    device.setMode('rt', signal).catch((err) => {
+      if (!signal.aborted) logger.error('Keep-alive call failed:', err);
+    });
   }, KEEP_ALIVE_INTERVAL_MS);
   const stopKeepAlive = () => clearInterval(keepAlive);
   signal.addEventListener('abort', stopKeepAlive, { once: true });
@@ -60,22 +68,22 @@ export function createMovieTarget(
     return {
       cancellationSignal: recording.signal,
       dispose,
-      async install(request) {
+      async install(request, signal) {
         localInstall.beforeLoad();
         loadMovie(request);
         dispose();
         localInstall.afterLoad();
-        await device.setMode('movie');
+        await device.setMode('movie', signal);
       },
     };
   }
 
   return {
-    prepare: () => device.setMode('rt'),
+    prepare: (signal) => device.setMode('rt', signal),
     async install(request, signal) {
       await uploadMovie(device.driver, request, signal, progress);
       signal.throwIfAborted();
-      await device.setMode('movie');
+      await device.setMode('movie', signal);
     },
   };
 }

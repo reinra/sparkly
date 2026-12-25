@@ -2,6 +2,7 @@
   import { backendClient } from '../../../FrontendApiClient';
   import { handleApiUpdate } from '../../../utils/ApiHelper';
   import DeviceBufferViewer from '../../../components/DeviceBufferViewer.svelte';
+  import DevicePlaybackControl from '../../../components/DevicePlaybackControl.svelte';
   import EffectParameters from '../../../components/EffectParameters.svelte';
   import SendMovieDialog from '../../../components/SendMovieDialog.svelte';
   import OpenVirtualDeviceLink from '../../../components/OpenVirtualDeviceLink.svelte';
@@ -415,6 +416,7 @@
           </button>
         {/if}
       </div>
+      <DevicePlaybackControl {device} bind:updating />
     {/if}
     <div class="device-content" class:content-offline={!isOnline}>
       <div class="device-info-section">
@@ -454,15 +456,24 @@
               <span>{device.led_count}</span>
             </div>
           {/if}
-          {#if device.mode}
+          {#if device.mode && !device.capabilities.virtualOutput}
             <div class="info-item">
-              <strong>Mode:</strong>
-              <select id="mode" value={device.mode} onchange={updateMode} disabled={updating || !isOnline}>
+              <strong>Device mode:</strong>
+              <select
+                aria-label="Device mode"
+                title="Changes the physical device mode"
+                value={device.mode}
+                onchange={updateMode}
+                disabled={updating || !isOnline}
+              >
                 {#each deviceModes as dm}
                   <option value={dm.key}>{dm.title}</option>
                 {/each}
               </select>
             </div>
+          {/if}
+          {#if isOnline}
+            <DevicePlaybackControl {device} bind:updating />
           {/if}
         </div>
 
@@ -481,7 +492,15 @@
         {/if}
 
         {#if device.capabilities.movie}
-          <button onclick={sendMovie} disabled={updating || !device.effect || !isOnline}> Send Movie </button>
+          <button
+            onclick={sendMovie}
+            disabled={updating ||
+              !device.effect ||
+              !isOnline ||
+              (device.playback === 'paused' && !device.capabilities.virtualOutput)}
+          >
+            Send Movie
+          </button>
         {/if}
       </div>
 

@@ -45,6 +45,11 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json({ success: true });
   },
 
+  setPlayback: async (req, res) => {
+    await deviceService.setPlayback(req.body.device_id, req.body.enabled);
+    res.json({ success: true });
+  },
+
   chooseEffect: async (req, res) => {
     await deviceService.chooseEffect(req.body.device_id, req.body.effect_id);
     res.json({ success: true });
@@ -114,8 +119,8 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json(result);
   },
 
-  tryVirtualDevice: async (_req, res) => {
-    res.json(await deviceService.tryVirtualDevice());
+  tryVirtualDevice: (_req, res) => {
+    res.json(deviceService.tryVirtualDevice());
   },
 
   removeDevice: (req, res) => {

@@ -2,6 +2,7 @@
   import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
   import DeviceBufferViewer from './DeviceBufferViewer.svelte';
+  import DevicePlaybackControl from './DevicePlaybackControl.svelte';
   import OpenVirtualDeviceLink from './OpenVirtualDeviceLink.svelte';
   import SendMovieDialog from './SendMovieDialog.svelte';
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
@@ -173,6 +174,7 @@
         </button>
       {/if}
     </div>
+    <DevicePlaybackControl {device} bind:updating />
   {:else}
     <div class="device-info">
       {#if device.ip}
@@ -183,34 +185,40 @@
       {/if}
       <p><strong>Brightness:</strong> {brightness}%</p>
       <input type="range" min="0" max="100" value={brightness} onchange={updateBrightness} disabled={updating} />
-      {#if device.mode}
+      {#if device.mode && !device.capabilities.virtualOutput}
         <p>
-          <strong>Mode:</strong>
-          <select value={mode} onchange={updateMode} disabled={updating}>
+          <strong>Device mode:</strong>
+          <select
+            aria-label="Device mode"
+            title="Changes the physical device mode"
+            value={mode}
+            onchange={updateMode}
+            disabled={updating}
+          >
             {#each deviceModes as dm}
               <option value={dm.key}>{dm.title}</option>
             {/each}
           </select>
         </p>
       {/if}
-      <p>
-        <strong>Effect:</strong>
-        <select value={effect?.id} onchange={updateEffect} disabled={updating}>
-          <option value={null}>(None)</option>
-          {#each groupEffectsByCategory(availableEffects, deviceStore.effectCategories) as group}
-            <optgroup label={group.label}>
-              {#each group.effects as eff}
-                <option value={eff.id}>{eff.name}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
-      </p>
+      <DevicePlaybackControl {device} bind:updating>
+        {#snippet effectPicker()}
+          <select aria-label="Sparkly effect" value={effect?.id ?? ''} onchange={updateEffect} disabled={updating}>
+            <option value="">(None)</option>
+            {#each groupEffectsByCategory(availableEffects, deviceStore.effectCategories) as group}
+              <optgroup label={group.label}>
+                {#each group.effects as eff}
+                  <option value={eff.id}>{eff.name}</option>
+                {/each}
+              </optgroup>
+            {/each}
+          </select>
+        {/snippet}
+      </DevicePlaybackControl>
       {#if effect}
         <div class="effect-info">
           <h4>Effect Info</h4>
           <p><strong>ID:</strong> {effect.id}</p>
-          <p><strong>Name:</strong> {effect.name}</p>
           <p><strong>Type:</strong> {effect.type}</p>
           <p><strong>Point Type:</strong> {effect.pointType}</p>
           {#if effect.loop_duration_seconds != null}
@@ -219,7 +227,12 @@
         </div>
       {/if}
       {#if device.capabilities.movie}
-        <button onclick={sendMovie} disabled={updating || !effect}>Send movie</button>
+        <button
+          onclick={sendMovie}
+          disabled={updating || !effect || (device.playback === 'paused' && !device.capabilities.virtualOutput)}
+        >
+          Send movie
+        </button>
       {/if}
       <DeviceBufferViewer
         deviceId={device.id}

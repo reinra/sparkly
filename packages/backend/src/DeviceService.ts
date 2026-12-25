@@ -140,6 +140,7 @@ export class EffectNotFoundError extends Error {
 export class DeviceService {
   private taskExecutor = new TaskExecutor();
   private localMovieExecutor = new TaskExecutor();
+  private liveTasks = new Map<DeviceHelper, AbortSignal>();
   private autoRotateTimers = new Map<string, ReturnType<typeof setInterval>>();
 
   /**
@@ -162,10 +163,9 @@ export class DeviceService {
     if (device.isAutoRotateEnabled() && !device.getMovieLengthRotation()) {
       this.startAutoRotate(device, device.getAutoRotateIntervalSeconds());
     }
-    if (!restartLive || !device.isOnline() || device.getMode() !== 'rt' || isMovieTaskActive(device.id)) return;
+    if (!restartLive || !this.liveTasks.has(device) || isMovieTaskActive(device.id)) return;
     const effect = device.getCurrentEffect();
     if (effect) this.startLiveEffect(device, effect);
-    else if (device.getMovieLengthRotation()) this.requestAutoRotateAdvance(device);
   }
 
   private startAutoRotate(device: DeviceHelper, intervalSeconds: number): void {
@@ -188,8 +188,7 @@ export class DeviceService {
 
   private requestAutoRotateAdvance(device: DeviceHelper): void {
     const deviceId = device.id;
-    if (!device.isAutoRotateEnabled() || !device.isOnline()) return;
-    if (device.driver.appManagesPlayback && (device.getMode() !== 'rt' || isMovieTaskActive(deviceId))) return;
+    if (!device.isAutoRotateEnabled() || !this.liveTasks.has(device) || isMovieTaskActive(deviceId)) return;
     try {
       const effect = selectNextAutoRotateEffect(device.getCurrentEffect(), (candidate) =>
         device.supportsEffect(candidate)
@@ -221,6 +220,14 @@ export class DeviceService {
     return device;
   }
 
+  getPlayback(device: DeviceHelper): DeviceInfo['playback'] {
+    if (device.playbackPaused) return 'paused';
+    if (!device.isOnline()) return 'idle';
+    if (this.liveTasks.has(device)) return 'streaming';
+    if (device.driver.appManagesPlayback && device.getMode() === 'movie') return 'movie';
+    return 'idle';
+  }
+
   getSystemInfo(): SystemInfo {
     return {
       // @ts-ignore – Injected by Bun at build time
@@ -246,6 +253,7 @@ export class DeviceService {
           ip: device.driver.getIp(),
           capabilities: device.capabilities,
           connectionStatus: device.connectionStatus,
+          playback: this.getPlayback(device),
           effect: null,
           parameters: [],
         });
@@ -278,6 +286,7 @@ export class DeviceService {
         led_count: ledCount,
         brightness: device.getBrightness(),
         mode: device.getMode(),
+        playback: this.getPlayback(device),
         effect: currentEffect
           ? {
               id: currentEffect.id,
@@ -360,8 +369,9 @@ export class DeviceService {
       throw new Error(`Mode ${validMode} is unavailable for this device`);
     }
 
-    if (validMode === 'rt' && device.driver.appManagesPlayback) {
-      await this.chooseEffect(deviceId, device.getCurrentEffect()?.id ?? 'wave_rainbow');
+    if (device.driver.appManagesPlayback) {
+      await device.setOutputMode(validMode);
+      markDirty();
       return;
     }
 
@@ -370,7 +380,31 @@ export class DeviceService {
     }
 
     await device.setMode(validMode);
-    if (device.driver.appManagesPlayback) markDirty();
+  }
+
+  async setPlayback(deviceId: string, enabled: boolean): Promise<void> {
+    const device = enabled ? this.getOnlineDevice(deviceId) : this.getDevice(deviceId);
+    const paused = !enabled;
+    if (device.playbackPaused !== paused) {
+      device.playbackPaused = paused;
+      markDirty();
+    }
+
+    if (!enabled) {
+      this.taskExecutor.abortTask(deviceId);
+      return;
+    }
+
+    const effect = device.getCurrentEffect();
+    if (effect && !this.liveTasks.has(device)) {
+      this.startLiveEffect(device, effect, { switchToRealtime: true });
+      markDirty();
+    }
+  }
+
+  restoreLivePlayback(device: DeviceHelper): void {
+    const effect = device.getCurrentEffect();
+    if (effect) this.startLiveEffect(device, effect);
   }
 
   async setBrightness(deviceId: string, brightness: number): Promise<void> {
@@ -393,32 +427,45 @@ export class DeviceService {
         throw new Error('This effect requires a device with 2D mapping');
       }
 
-      this.taskExecutor.abortTask(deviceId);
       device.setCurrentEffect(effect);
-      if (device.driver.appManagesPlayback) {
-        const modeChange = device.setMode('rt');
-        const modeSignal = device.getModeChangeSignal();
-        await modeChange;
-        if (modeSignal.aborted) return;
+      if (!device.playbackPaused) {
+        if (device.driver.appManagesPlayback) this.localMovieExecutor.abortTask(deviceId);
+        this.startLiveEffect(device, effect, { switchToRealtime: true });
       }
-      this.startLiveEffect(device, effect);
     } else {
       device.setCurrentEffect(null);
       this.taskExecutor.abortTask(deviceId);
-      if (device.driver.appManagesPlayback) await device.setMode('off');
+      if (device.driver.appManagesPlayback && !device.playbackPaused) await device.setMode('off');
     }
     markDirty();
   }
 
-  private startLiveEffect(device: DeviceHelper, effect: EffectWrapper): void {
+  private startLiveEffect(device: DeviceHelper, effect: EffectWrapper, { switchToRealtime = false } = {}): void {
+    if (device.playbackPaused || !device.isOnline()) return;
+
     const renderCtx = new DeviceRenderContext(device, effect);
     const rotationTiming = device.getMovieLengthRotation();
-    this.taskExecutor.startAndAbortPreviousTask(device.id, {
+    const clearLiveTask = (signal: AbortSignal) => {
+      if (this.liveTasks.get(device) === signal) this.liveTasks.delete(device);
+    };
+    const taskSignal = this.taskExecutor.startAndAbortPreviousTask(device.id, {
       run: async (signal) => {
-        await launchLiveEffect(renderCtx, device.buffer, signal, createLiveEffectTarget(device), rotationTiming);
-        if (rotationTiming) await this.finishMovieLengthRun(device, effect, signal);
+        try {
+          await launchLiveEffect(
+            renderCtx,
+            device.buffer,
+            signal,
+            createLiveEffectTarget(device, switchToRealtime),
+            rotationTiming
+          );
+          if (rotationTiming) await this.finishMovieLengthRun(device, effect, signal);
+        } finally {
+          clearLiveTask(signal);
+        }
       },
     });
+    this.liveTasks.set(device, taskSignal);
+    taskSignal.addEventListener('abort', () => clearLiveTask(taskSignal), { once: true });
   }
 
   private async finishMovieLengthRun(device: DeviceHelper, effect: EffectWrapper, signal: AbortSignal): Promise<void> {
@@ -426,8 +473,8 @@ export class DeviceService {
     while (!signal.aborted && isMovieTaskActive(device.id)) {
       await wait(250, undefined, { signal });
     }
-    if (signal.aborted || !device.isOnline() || device.getMode() !== 'rt' || device.getCurrentEffect() !== effect)
-      return;
+    if (signal.aborted || !device.isOnline() || device.getCurrentEffect() !== effect) return;
+    if (!device.driver.appManagesPlayback && device.getMode() !== 'rt') return;
     if (device.getMovieLengthRotation()) this.requestAutoRotateAdvance(device);
     else this.startLiveEffect(device, effect);
   }
@@ -454,7 +501,11 @@ export class DeviceService {
     const mode = device.getMode();
     const modes = device.driver.supportedModes;
     const nextMode = modes[(modes.indexOf(mode) + 1) % modes.length];
-    return { mode, next_mode: nextMode, base64_encoded: device.driver.getOutputBuffer() };
+    return {
+      mode,
+      next_mode: nextMode,
+      base64_encoded: device.driver.getOutputBuffer(),
+    };
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {
@@ -469,6 +520,7 @@ export class DeviceService {
    */
   async sendMovie(deviceId: string, effectId: string): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
+    if (device.playbackPaused && !device.driver.loadMovie) throw new Error('Resume Sparkly playback first');
     if (!device.capabilities.movie) throw new Error('This device does not support movies');
 
     const effect = effects[effectId];
@@ -605,7 +657,9 @@ export class DeviceService {
       if (currentEffect && currentEffect.id === effectId) {
         device.setCurrentEffect(null);
         this.taskExecutor.abortTask(device.id);
-        if (device.driver.appManagesPlayback && device.getMode() === 'rt') void device.setMode('off');
+        if (device.driver.appManagesPlayback && !device.playbackPaused && device.getMode() === 'rt') {
+          void device.setMode('off');
+        }
       }
     }
     deleteEffect(effectId);
@@ -627,7 +681,7 @@ export class DeviceService {
       const currentEffect = device.getCurrentEffect();
       if (currentEffect && currentEffect.id === effectId) {
         device.setCurrentEffect(newWrapper);
-        if (device.isOnline() && (!device.driver.appManagesPlayback || device.getMode() === 'rt')) {
+        if (this.liveTasks.has(device)) {
           this.startLiveEffect(device, newWrapper);
         }
       }
@@ -682,13 +736,10 @@ export class DeviceService {
     return { devices: found };
   }
 
-  async tryVirtualDevice(): Promise<{ success: true; deviceId: string; deviceName: string }> {
+  tryVirtualDevice(): { success: true; deviceId: string; deviceName: string } {
     const alreadyAdded = Boolean(devices[VIRTUAL_DEVICE_ID]);
     const device = addVirtualDevice();
-    if (!alreadyAdded) {
-      this.initAutoRotateForDevice(device);
-      await this.setMode(device.id, 'rt');
-    }
+    if (!alreadyAdded) this.initAutoRotateForDevice(device);
     return { success: true, deviceId: device.id, deviceName: device.alias };
   }
 

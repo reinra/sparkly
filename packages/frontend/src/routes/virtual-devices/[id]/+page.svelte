@@ -75,8 +75,8 @@
       if (page.params.id !== deviceId) return;
       if (result.status !== 200) throw new Error('Mode change failed');
       mode = target;
-      nextMode = '';
       if (target === 'off') frame = '\0'.repeat(frame.length);
+      nextMode = '';
     } catch {
       if (page.params.id === deviceId) modeError = 'Could not change mode.';
     } finally {
