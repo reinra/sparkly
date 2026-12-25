@@ -4,7 +4,7 @@ import { VIRTUAL_DEVICE_NAME, VirtualDeviceDriver } from './deviceClient/Virtual
 import { logger, logError } from './logger';
 import { DeviceHelper, ConnectionStatus } from './DeviceHelper';
 import { discoverDevicesOnNetwork } from './deviceClient/Discovery';
-import type { DiscoveredDevice } from '@sparkly/common';
+import type { DiscoveredDevice, VirtualDeviceLayoutSettings } from '@sparkly/common';
 
 const config = loadConfig();
 
@@ -18,20 +18,22 @@ export const devices: Record<string, DeviceHelper> = Object.fromEntries(
 
 export const VIRTUAL_DEVICE_ID = 'virtual-strip';
 
-function registerVirtualDevice(): DeviceHelper {
-  const device = new DeviceHelper(VIRTUAL_DEVICE_ID, new VirtualDeviceDriver(), VIRTUAL_DEVICE_NAME);
+function registerVirtualDevice(settings: VirtualDeviceLayoutSettings | undefined): DeviceHelper {
+  const driver = new VirtualDeviceDriver(undefined, settings);
+  const device = new DeviceHelper(VIRTUAL_DEVICE_ID, driver, VIRTUAL_DEVICE_NAME);
   device.connectionStatus = ConnectionStatus.ONLINE;
   devices[device.id] = device;
   return device;
 }
 
-if (config.virtual_device) registerVirtualDevice();
+if (config.virtual_device) registerVirtualDevice(config.virtual_device_layout);
 
 export function addVirtualDevice(): DeviceHelper {
   const existing = devices[VIRTUAL_DEVICE_ID];
   if (existing) return existing;
+  const { virtual_device_layout } = loadConfig();
   setVirtualDeviceInConfig(true);
-  return registerVirtualDevice();
+  return registerVirtualDevice(virtual_device_layout);
 }
 
 const RECONNECT_INTERVAL_MS = 30_000; // 30 seconds between reconnect attempts

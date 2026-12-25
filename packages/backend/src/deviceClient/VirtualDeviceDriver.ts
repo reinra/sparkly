@@ -1,7 +1,9 @@
+import type { VirtualDeviceLayout, VirtualDeviceLayoutSettings } from '@sparkly/common';
 import { LedType } from '../color/Color8bit';
 import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import type { DeviceModeType } from './ApiClient';
 import type { DeviceDriver } from './DeviceDriver';
+import { createVirtualDeviceLayout, DEFAULT_VIRTUAL_DEVICE_LAYOUT } from './VirtualDeviceLayout';
 import { validateMovieFrameDelay, VirtualMoviePlayback } from './VirtualMoviePlayback';
 
 export const VIRTUAL_DEVICE_NAME = 'Virtual RGB Strip';
@@ -26,8 +28,34 @@ export class VirtualDeviceDriver implements DeviceDriver {
   private saturation = 100;
   private rtFrame: Buffer | null = null;
   private movie: VirtualMoviePlayback | null = null;
+  private layout: VirtualDeviceLayout;
+  private revision = 0;
 
-  constructor(private readonly now = () => performance.now()) {}
+  constructor(
+    private readonly now = () => performance.now(),
+    settings: VirtualDeviceLayoutSettings = DEFAULT_VIRTUAL_DEVICE_LAYOUT
+  ) {
+    this.layout = createVirtualDeviceLayout(PROFILE.number_of_led, settings);
+  }
+
+  get layoutRevision(): number {
+    return this.revision;
+  }
+
+  async getLayout(): Promise<VirtualDeviceLayout> {
+    return this.layout;
+  }
+
+  setVirtualLayout(
+    settings: VirtualDeviceLayoutSettings,
+    persist: (settings: VirtualDeviceLayoutSettings) => void
+  ): VirtualDeviceLayout {
+    const layout = createVirtualDeviceLayout(PROFILE.number_of_led, settings);
+    persist(layout.settings);
+    this.layout = layout;
+    this.revision++;
+    return layout;
+  }
 
   get supportedModes(): readonly DeviceModeType[] {
     return this.movie ? MOVIE_MODES : LIVE_MODES;

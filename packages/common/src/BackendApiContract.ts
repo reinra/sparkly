@@ -465,6 +465,30 @@ const GetLedMappingResponseSchema = z.object({
   ),
 });
 
+export const VirtualDeviceLayoutSettingsSchema = z
+  .object({
+    /** Width-to-height ratio before rotation. */
+    aspect_ratio: z.enum(['16:9', '1:1', '4:3', '2:1']),
+    /** Wiring path key. */
+    mode: z.enum(['zig-zag', 'line-by-line', 'loop']),
+    /** Clockwise quarter turns in degrees, applied before flipping. */
+    rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+    /** Mirror horizontally in the rotated layout. */
+    flip: z.boolean(),
+  })
+  .strict();
+
+const VirtualDeviceLayoutSchema = z.object({
+  settings: VirtualDeviceLayoutSettingsSchema,
+  /** Width-to-height ratio after rotation. */
+  aspect_ratio: z.number().positive(),
+  /** LED coordinates in a unit rectangle, in RGB frame order, with Y increasing upward. */
+  coordinates: GetLedMappingResponseSchema.shape.coordinates,
+});
+
+export type VirtualDeviceLayoutSettings = z.infer<typeof VirtualDeviceLayoutSettingsSchema>;
+export type VirtualDeviceLayout = z.infer<typeof VirtualDeviceLayoutSchema>;
+
 const GenericSuccessResponseSchema = z.object({
   success: z.boolean(),
 });
@@ -715,6 +739,24 @@ export const backendApiContract = c.router({
         /** Current output for display as Base64-encoded RGB. Decodes to exactly 3 bytes per LED (R, G, B), with no separate white channel. */
         base64_encoded: z.string(),
       }),
+      500: ErrorResponseSchema,
+    },
+  },
+  getVirtualLayout: {
+    method: 'GET',
+    path: '/api/virtualLayout',
+    query: DeviceRequestBaseSchema,
+    responses: {
+      200: VirtualDeviceLayoutSchema,
+      500: ErrorResponseSchema,
+    },
+  },
+  setVirtualLayout: {
+    method: 'PUT',
+    path: '/api/virtualLayout',
+    body: DeviceRequestBaseSchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }).strict(),
+    responses: {
+      200: VirtualDeviceLayoutSchema,
       500: ErrorResponseSchema,
     },
   },

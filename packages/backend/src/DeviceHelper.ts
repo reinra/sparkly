@@ -69,14 +69,14 @@ export enum ConnectionStatus {
 export class DeviceHelper {
   public readonly buffer: FrameBuffer = { base64_encoded: null, phase: null };
 
-  private ledMappingCache: LedMapping | null = null;
+  private ledMappingCache: { revision: number | undefined; mapping: LedMapping } | null = null;
   private gestaltCache: Awaited<ReturnType<DeviceDriver['gestalt']>> | null = null;
   private summaryCache: Awaited<ReturnType<DeviceDriver['getSummary']>> | null = null;
   private deviceParams = new EffectParameterStorage();
   private deviceConnected = false;
   private currentEffect: EffectWrapper | null = null;
   public playbackPaused = false;
-  private points1DCache: LedPoint1D[] | null = null;
+  private points1DCache: { revision: number | undefined; points: Promise<LedPoint1D[]> } | null = null;
   private firstStringMapper?: LedMapper | null;
   private currentMode: DeviceModeType = DeviceModeSchema.Values.off;
   private modeLifetime = new AbortController();
@@ -613,35 +613,42 @@ export class DeviceHelper {
       return this.getPoints1D(ledCount, wrapper);
     }
     if (effect.pointType === '2D') {
-      return this.getPoints2D(ledCount);
+      return this.getPoints2D();
     }
     throw new Error(`Unsupported effect point type: ${effect.pointType}`);
   }
 
   private async getPoints1D(count: number, wrapper: EffectWrapper): Promise<LedPoint1D[]> {
     const isCurrentEffect = wrapper === this.currentEffect;
-    if (isCurrentEffect && this.points1DCache) {
-      return this.points1DCache;
+    const revision = this.driver.layoutRevision;
+    if (isCurrentEffect && this.points1DCache && this.points1DCache.revision === revision) {
+      return this.points1DCache.points;
     }
-    const points = await wrapper.computePoints1D(
-      count,
-      this.driver.getLayout ? () => this.getPoints2D(count) : undefined
-    );
-    if (isCurrentEffect && wrapper === this.currentEffect) this.points1DCache = points;
-    return points;
+    const points = wrapper.computePoints1D(count, this.driver.getLayout ? () => this.getPoints2D() : undefined);
+    if (!isCurrentEffect) return points;
+
+    const cache = { revision, points };
+    this.points1DCache = cache;
+    try {
+      return await points;
+    } catch (error) {
+      if (this.points1DCache === cache) this.invalidatePoints1DCache();
+      throw error;
+    }
   }
 
   private invalidatePoints1DCache() {
     this.points1DCache = null;
   }
 
-  private async getPoints2D(count: number): Promise<LedPoint2D[]> {
+  private async getPoints2D(): Promise<LedPoint2D[]> {
     return (await this.getLedMapping()).coordinates;
   }
 
   public async getLedMapping(): Promise<LedMapping> {
-    if (this.ledMappingCache) {
-      return this.ledMappingCache;
+    const revision = this.driver.layoutRevision;
+    if (this.ledMappingCache && this.ledMappingCache.revision === revision) {
+      return this.ledMappingCache.mapping;
     }
     if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
     const layout = await this.driver.getLayout();
@@ -671,8 +678,9 @@ export class DeviceHelper {
       points.push({ id: i, x: normalizedX, y: normalizedY });
       i++;
     }
-    this.ledMappingCache = { coordinates: points };
-    return this.ledMappingCache;
+    const mapping = { coordinates: points };
+    if (this.driver.layoutRevision === revision) this.ledMappingCache = { revision, mapping };
+    return mapping;
   }
 
   public floatTo8bitColor(colors: RgbFloat[], effectGamma: number = 1.0, invertColors: boolean = false): Rgb24[] {

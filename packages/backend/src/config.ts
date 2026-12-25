@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, renameSync, rmSync } from 'fs';
+import { randomUUID } from 'node:crypto';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { VirtualDeviceLayoutSettingsSchema, type VirtualDeviceLayoutSettings } from '@sparkly/common';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -21,6 +23,7 @@ const ConfigSchema = z.object({
     )
     .default([]),
   virtual_device: z.boolean().default(false),
+  virtual_device_layout: VirtualDeviceLayoutSettingsSchema.optional(),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
@@ -52,6 +55,24 @@ export function setVirtualDeviceInConfig(enabled: boolean): void {
     delete parsed.virtual_device;
   }
   writeFileSync(configPath, stringifyToml(parsed), 'utf-8');
+}
+
+export function saveVirtualDeviceLayout(settings: VirtualDeviceLayoutSettings): void {
+  const configPath = getConfigPath();
+  const parsed = existsSync(configPath) ? parseToml(readFileSync(configPath, 'utf-8')) : {};
+  parsed.virtual_device_layout = settings;
+  const tempPath = `${configPath}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(tempPath, stringifyToml(parsed), 'utf-8');
+    renameSync(tempPath, configPath);
+  } catch (error) {
+    try {
+      rmSync(tempPath, { force: true });
+    } catch {
+      // Preserve the original save error if the temporary file cannot be removed.
+    }
+    throw error;
+  }
 }
 
 /**

@@ -14,17 +14,18 @@ import {
   VIRTUAL_DEVICE_ID,
 } from './DeviceList';
 import type { EffectWrapper } from './EffectWrapper';
-import type { DiscoveredDevice } from '@sparkly/common';
+import type { DeviceInfo, DiscoveredDevice, VirtualDeviceLayoutSettings } from '@sparkly/common';
 import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
 import { logger, logError } from './logger';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
 import { createLiveEffectTarget, createMovieTarget, type MovieUploadProgress } from './deviceClient/DevicePlayback';
 import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
+import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
+import { saveVirtualDeviceLayout } from './config';
 import { getEffectGroup, type DeviceHelper, type LedMapping } from './DeviceHelper';
 import { AnimationMode, type EffectLoop, type EffectSequence, type LedPoint } from './effects/Effect';
 import type { FrameBuffer } from './render/FrameOutputStream';
-import type { DeviceInfo } from '@sparkly/common';
 import type { ParameterValue } from './EffectParameters';
 import {
   startMovieTask,
@@ -506,6 +507,20 @@ export class DeviceService {
       next_mode: nextMode,
       base64_encoded: device.driver.getOutputBuffer(),
     };
+  }
+
+  private getVirtualDriver(deviceId: string): VirtualDeviceDriver {
+    const { driver } = this.getOnlineDevice(deviceId);
+    if (!(driver instanceof VirtualDeviceDriver)) throw new DeviceNotFoundError(deviceId);
+    return driver;
+  }
+
+  getVirtualLayout(deviceId: string) {
+    return this.getVirtualDriver(deviceId).getLayout();
+  }
+
+  setVirtualLayout(deviceId: string, settings: VirtualDeviceLayoutSettings) {
+    return this.getVirtualDriver(deviceId).setVirtualLayout(settings, saveVirtualDeviceLayout);
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import type { VirtualDeviceLayout, VirtualDeviceLayoutSettings } from '@sparkly/common';
   import { backendClient } from '../../../FrontendApiClient';
 
   const FRAME_INTERVAL = 1000 / 30;
@@ -13,11 +14,55 @@
   let error = $state('');
   let modeError = $state('');
   let updating = $state(false);
+  let layout = $state.raw<VirtualDeviceLayout>();
+  let draft = $state<VirtualDeviceLayoutSettings>();
+  let layoutError = $state('');
+  let savingLayout = $state(false);
+  let layoutRequest: AbortController | undefined;
   let width = $state(0);
   let height = $state(0);
   let modeChange = 0;
   let modeLabel = $derived(MODE_LABELS[mode] ?? 'Connecting…');
   let modeAction = $derived(nextMode === 'off' ? 'Switch off' : `Switch to ${MODE_LABELS[nextMode] ?? 'next mode'}`);
+  let geometry = $derived(layout && width > 0 && height > 0 ? fitLayout(layout, width, height) : undefined);
+
+  $effect(() => {
+    const deviceId = page.params.id!;
+    const request = new AbortController();
+    layoutRequest = request;
+    layout = undefined;
+    draft = undefined;
+    layoutError = '';
+    savingLayout = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function loadLayout() {
+      try {
+        const result = await backendClient.getVirtualLayout({
+          query: { device_id: deviceId },
+          fetchOptions: { signal: request.signal },
+        });
+        if (request.signal.aborted) return;
+        if (result.status === 200) {
+          layout = result.body;
+          draft = { ...result.body.settings };
+          layoutError = '';
+          return;
+        }
+        if (result.status === 404) return;
+      } catch {
+        if (request.signal.aborted) return;
+      }
+      layoutError = 'Could not load the layout. Retrying…';
+      timer = setTimeout(loadLayout, RETRY_INTERVAL);
+    }
+
+    void loadLayout();
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+    };
+  });
 
   $effect(() => {
     const deviceId = page.params.id!;
@@ -85,7 +130,101 @@
     }
   }
 
-  function drawStrip(canvas: HTMLCanvasElement, width: number, height: number, frame: string) {
+  function sameLayoutSettings(first: VirtualDeviceLayoutSettings, second: VirtualDeviceLayoutSettings) {
+    return (
+      first.aspect_ratio === second.aspect_ratio &&
+      first.mode === second.mode &&
+      first.rotation === second.rotation &&
+      first.flip === second.flip
+    );
+  }
+
+  async function saveLayout() {
+    const request = layoutRequest;
+    if (!request || savingLayout) return;
+    const deviceId = page.params.id!;
+    savingLayout = true;
+    try {
+      // Serialize writes and pick up any selections made while a write was in flight.
+      while (!request.signal.aborted && layout && draft && !sameLayoutSettings(layout.settings, draft)) {
+        const settings = { ...draft };
+        layoutError = '';
+        try {
+          const result = await backendClient.setVirtualLayout({
+            body: { device_id: deviceId, settings },
+            fetchOptions: { signal: request.signal },
+          });
+          if (request.signal.aborted) return;
+          if (result.status !== 200) throw new Error('Layout save failed');
+          layout = result.body;
+        } catch {
+          if (request.signal.aborted) return;
+          layoutError = 'Could not save the layout.';
+          if (draft && sameLayoutSettings(draft, settings)) draft = { ...layout.settings };
+        }
+      }
+    } finally {
+      if (!request.signal.aborted) savingLayout = false;
+    }
+  }
+
+  function routeLineByLineWiring(points: readonly { x: number; y: number }[], vertical: boolean, clearance: number) {
+    const along = vertical ? 'y' : 'x';
+    const across = vertical ? 'x' : 'y';
+    const position = (u: number, v: number) => (vertical ? { x: v, y: u } : { x: u, y: v });
+
+    return points.flatMap((point, index) => {
+      const previous = points[index - 1];
+      if (!previous || previous[across] === point[across]) return [point];
+
+      // Take the return past both ends of the rows, across the gap between them.
+      const direction = Math.sign(previous[along] - point[along]);
+      const rowEnd = previous[along] + direction * clearance;
+      const rowStart = point[along] - direction * clearance;
+      const gap = (previous[across] + point[across]) / 2;
+      return [
+        position(rowEnd, previous[across]),
+        position(rowEnd, gap),
+        position(rowStart, gap),
+        position(rowStart, point[across]),
+        point,
+      ];
+    });
+  }
+
+  function fitLayout(layout: VirtualDeviceLayout, width: number, height: number) {
+    const fitWidth = Math.min(width, height * layout.aspect_ratio);
+    const fitHeight = fitWidth / layout.aspect_ratio;
+    const loop = layout.settings.mode === 'loop';
+    const lineByLine = layout.settings.mode === 'line-by-line';
+    // Leave room for loop markers and for wiring around the ends of rows.
+    const scale = loop ? 0.94 : lineByLine ? 0.97 : 1;
+    const points = layout.coordinates.map(({ id, x, y }) => ({
+      id,
+      x: width / 2 + (x - 0.5) * fitWidth * scale,
+      y: height / 2 + (0.5 - y) * fitHeight * scale,
+    }));
+
+    let spacing = Math.min(fitWidth, fitHeight);
+    for (const [index, point] of points.entries()) {
+      for (let otherIndex = index + 1; otherIndex < points.length; otherIndex++) {
+        const other = points[otherIndex];
+        spacing = Math.min(spacing, Math.hypot(point.x - other.x, point.y - other.y));
+      }
+    }
+    const radius = spacing * 0.37;
+    const vertical = layout.settings.rotation === 90 || layout.settings.rotation === 270;
+    const wiring = lineByLine ? routeLineByLineWiring(points, vertical, radius * 1.25) : points;
+    return { points, wiring, radius, loop };
+  }
+
+  function drawStrip(
+    canvas: HTMLCanvasElement,
+    width: number,
+    height: number,
+    frame: string,
+    geometry: ReturnType<typeof fitLayout> | undefined
+  ) {
     if (!width || !height) return;
     const ratio = window.devicePixelRatio || 1;
     const pixelWidth = Math.round(width * ratio);
@@ -93,47 +232,38 @@
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     const ctx = canvas.getContext('2d');
-    const count = Math.floor(frame.length / 3);
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    if (!count) return;
+    if (!geometry?.points.length) return;
 
-    let columns = 1;
-    let spacing = 0;
-    for (let candidate = 1; candidate <= count; candidate++) {
-      const rows = Math.ceil(count / candidate);
-      const candidateSpacing = Math.min(width / candidate, height / rows);
-      if (candidateSpacing > spacing) {
-        columns = candidate;
-        spacing = candidateSpacing;
-      }
-    }
+    const { points, wiring, radius, loop } = geometry;
+    ctx.beginPath();
+    ctx.moveTo(wiring[0].x, wiring[0].y);
+    for (let index = 1; index < wiring.length; index++) ctx.lineTo(wiring[index].x, wiring[index].y);
+    if (loop) ctx.closePath();
+    ctx.lineWidth = Math.min(1.5, radius * 0.35);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#536176';
+    ctx.stroke();
 
-    const cellWidth = width / columns;
-    const cellHeight = height / Math.ceil(count / columns);
-    const radius = spacing * 0.39;
-    for (let index = 0; index < count; index++) {
-      const row = Math.floor(index / columns);
-      const position = index % columns;
-      const column = row % 2 === 0 ? position : columns - 1 - position;
-      const red = frame.charCodeAt(index * 3);
-      const green = frame.charCodeAt(index * 3 + 1);
-      const blue = frame.charCodeAt(index * 3 + 2);
-
+    for (const { id, x, y } of points) {
+      const red = frame.charCodeAt(id * 3) || 0;
+      const green = frame.charCodeAt(id * 3 + 1) || 0;
+      const blue = frame.charCodeAt(id * 3 + 2) || 0;
       ctx.beginPath();
-      ctx.arc((column + 0.5) * cellWidth, (row + 0.5) * cellHeight, radius, 0, Math.PI * 2);
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
       ctx.fill();
-      if (!(red || green || blue)) {
-        ctx.strokeStyle = '#303847';
+      if (id === 0 || !(red || green || blue)) {
+        ctx.strokeStyle = id === 0 ? '#d5e7fb' : '#303847';
         ctx.stroke();
       }
     }
   }
 
   $effect(() => {
-    if (canvas) drawStrip(canvas, width, height, frame);
+    if (canvas) drawStrip(canvas, width, height, frame, geometry);
   });
 </script>
 
@@ -143,8 +273,45 @@
 
 <main>
   <header>
-    {#if error || modeError}
-      <span role="status">{error || modeError}</span>
+    {#if error || modeError || layoutError || savingLayout}
+      <span role="status">{error || modeError || layoutError || 'Saving layout…'}</span>
+    {/if}
+    {#if draft}
+      <details>
+        <summary>Layout</summary>
+        <fieldset aria-label="Layout settings" onchange={saveLayout}>
+          <label>
+            Aspect ratio
+            <select bind:value={draft.aspect_ratio}>
+              <option value="16:9">16:9</option>
+              <option value="1:1">Square (1:1)</option>
+              <option value="4:3">4:3</option>
+              <option value="2:1">2:1</option>
+            </select>
+          </label>
+          <label>
+            Wiring
+            <select bind:value={draft.mode}>
+              <option value="zig-zag">Zig-zag</option>
+              <option value="line-by-line">Line by line</option>
+              <option value="loop">Loop</option>
+            </select>
+          </label>
+          <label>
+            Rotation
+            <select bind:value={draft.rotation}>
+              <option value={0}>0°</option>
+              <option value={90}>90° clockwise</option>
+              <option value={180}>180°</option>
+              <option value={270}>270° clockwise</option>
+            </select>
+          </label>
+          <label class="flip">
+            <input type="checkbox" bind:checked={draft.flip} />
+            Flip horizontally
+          </label>
+        </fieldset>
+      </details>
     {/if}
     <button
       type="button"
@@ -156,7 +323,13 @@
       {modeLabel}
     </button>
   </header>
-  <div class="strip" bind:clientWidth={width} bind:clientHeight={height} role="img" aria-label="Virtual LED strip">
+  <div
+    class="strip"
+    bind:clientWidth={width}
+    bind:clientHeight={height}
+    role="img"
+    aria-label="Virtual LED layout. The outlined first LED marks the start of the wiring path."
+  >
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
   </div>
 </main>
@@ -174,13 +347,17 @@
   }
 
   header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 0.75rem;
   }
 
-  button {
+  button,
+  summary {
+    box-sizing: border-box;
     min-width: 7rem;
     min-height: 2.75rem;
     border: 1px solid #536176;
@@ -190,13 +367,56 @@
     font: inherit;
   }
 
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled),
+  summary:hover {
     background: #303e50;
   }
 
-  button:focus-visible {
+  button:focus-visible,
+  summary:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
     outline: 2px solid #a3d8ff;
     outline-offset: 2px;
+  }
+
+  summary {
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+    cursor: pointer;
+  }
+
+  fieldset {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    min-width: 12rem;
+    padding: 0.8rem;
+    border: 1px solid #536176;
+    border-radius: 0.45rem;
+    background: #232c38;
+    margin: 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  label {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  select {
+    color: inherit;
+    background: #101318;
+    border: 1px solid #536176;
+    border-radius: 0.3rem;
+    padding: 0.35rem;
+    font: inherit;
+  }
+
+  .flip {
+    display: flex;
+    align-items: center;
   }
 
   .strip {

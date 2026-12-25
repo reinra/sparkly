@@ -90,7 +90,7 @@ In 2020 I implemented an earlier proof-of-concept Twinkly LED controller in Java
 
 ### Adding Devices
 
-When you first open Sparkly, head to the **Devices** page. Choose **Try a virtual device** to open a 150-LED RGB strip with a live browser preview. You can explore 1D effects and switch between **Real-time** and **Off** without connecting any lights.
+When you first open Sparkly, head to the **Devices** page. Choose **Try a virtual device** to open a 150-LED RGB strip with a live browser preview. You can explore 1D and 2D effects without connecting any lights. Use **Layout** in the preview to save the aspect ratio, wiring path, rotation, and flip.
 
 You can add Twinkly devices in two ways:
 

@@ -18,6 +18,8 @@ export interface DeviceDriver {
   setMode(mode: DeviceModeType): Promise<unknown>;
   setBrightnessAbsolute(value: number): Promise<unknown>;
   setSaturationAbsolute(value: number): Promise<unknown>;
+  /** Changes when a mutable device layout is replaced. */
+  readonly layoutRevision?: number;
   getLayout?(): Promise<{ coordinates: { x: number; y: number }[] }>;
   sendLedValues?(values: number[]): Promise<unknown>;
   postMovieFull?(
