@@ -2,7 +2,7 @@
   import DeviceCard from '../../components/DeviceCard.svelte';
   import AddDeviceDialog from '../../components/AddDeviceDialog.svelte';
   import RemoveDeviceDialog from '../../components/RemoveDeviceDialog.svelte';
-  import { VIRTUAL_DEVICE_LED_COUNT } from '@sparkly/common';
+  import { CURTAIN_210, VIRTUAL_DEVICE_LED_COUNT, type VirtualDeviceKind } from '@sparkly/common';
   import { deviceStore } from '../../stores/DeviceStore.svelte';
   import { backendClient } from '../../FrontendApiClient';
   import { goto } from '$app/navigation';
@@ -12,6 +12,7 @@
   let showRemoveVirtualDialog = $state(false);
   let creatingVirtualDevice = $state(false);
   let virtualDeviceError = $state('');
+  let virtualDeviceKind = $state<VirtualDeviceKind>('string');
   let selectedCount = $state<number | 'custom'>(VIRTUAL_DEVICE_LED_COUNT.default);
   let customCount = $state<number>();
   let virtualDevice = $derived(deviceStore.devices.find((device) => device.capabilities.virtualOutput));
@@ -19,11 +20,15 @@
   async function createVirtualDevice(event: SubmitEvent) {
     event.preventDefault();
     const ledCount = selectedCount === 'custom' ? customCount : selectedCount;
-    if (creatingVirtualDevice || ledCount === undefined) return;
+    if (creatingVirtualDevice || (virtualDeviceKind === 'string' && ledCount === undefined)) return;
     creatingVirtualDevice = true;
     virtualDeviceError = '';
     try {
-      const result = await backendClient.tryVirtualDevice({ body: { led_count: ledCount } });
+      const body =
+        virtualDeviceKind === 'curtain'
+          ? { kind: 'curtain' as const }
+          : { kind: 'string' as const, led_count: ledCount };
+      const result = await backendClient.tryVirtualDevice({ body });
       if (result.status === 200) {
         if (result.body.success) {
           await deviceStore.fetchDevice(result.body.deviceId);
@@ -60,6 +65,7 @@
     showRemoveVirtualDialog = false;
     if (!removed) return;
     virtualDeviceError = '';
+    virtualDeviceKind = 'string';
     selectedCount = VIRTUAL_DEVICE_LED_COUNT.default;
     customCount = undefined;
     await deviceStore.fetchAllDevices();
@@ -89,15 +95,26 @@
   {:else if deviceStore.initialLoadDone && !deviceStore.error}
     <form class="virtual-device-form" onsubmit={createVirtualDevice}>
       <label>
-        Virtual device LEDs
-        <select bind:value={selectedCount} disabled={creatingVirtualDevice}>
-          {#each LED_COUNT_PRESETS as count (count)}
-            <option value={count}>{count}</option>
-          {/each}
-          <option value="custom">Custom</option>
+        Virtual device type
+        <select bind:value={virtualDeviceKind} disabled={creatingVirtualDevice}>
+          <option value="string">String</option>
+          <option value="curtain">Curtain</option>
         </select>
       </label>
-      {#if selectedCount === 'custom'}
+      {#if virtualDeviceKind === 'curtain'}
+        <span>{CURTAIN_210.columns} × {CURTAIN_210.rows} ({CURTAIN_210.ledCount} LEDs)</span>
+      {:else}
+        <label>
+          Virtual device LEDs
+          <select bind:value={selectedCount} disabled={creatingVirtualDevice}>
+            {#each LED_COUNT_PRESETS as count (count)}
+              <option value={count}>{count}</option>
+            {/each}
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+      {/if}
+      {#if virtualDeviceKind === 'string' && selectedCount === 'custom'}
         <label>
           Custom LED count
           <input

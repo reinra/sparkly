@@ -70,7 +70,8 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
   },
 
   setVirtualLayout: (req, res) => {
-    res.json(deviceService.setVirtualLayout(req.body.device_id, req.body.settings));
+    const { device_id, ...update } = req.body;
+    res.json(deviceService.setVirtualLayout(device_id, update));
   },
 
   getLedMapping: async (req, res) => {
@@ -129,7 +130,9 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
   },
 
   tryVirtualDevice: async (req, res) => {
-    res.json(await deviceService.tryVirtualDevice(req.body.led_count));
+    const kind = req.body.kind ?? 'string';
+    const ledCount = 'led_count' in req.body ? req.body.led_count : undefined;
+    res.json(await deviceService.tryVirtualDevice(kind, ledCount));
   },
 
   removeDevice: (req, res) => {

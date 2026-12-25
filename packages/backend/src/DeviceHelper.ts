@@ -24,7 +24,9 @@ import {
   RgbFloat,
 } from './color/ColorFloat';
 import { Rgb24 } from './color/Color8bit';
-import { type AnyEffect, PixelPoint1D, PixelPoint2D } from './effects/Effect';
+import type { AnyEffect, PixelPoint, PixelPoint1D, PixelPoint2D, PixelPoint2DGrid } from './effects/Effect';
+import { getCurtainGridPoints } from './deviceClient/CurtainGrid';
+import { TwinklyLedType } from './deviceClient/TwinklyLedType';
 import {
   IdentityLedMapper,
   LedMapper,
@@ -71,6 +73,7 @@ export class DeviceHelper {
   public readonly buffer: FrameBuffer = { base64_encoded: null, phase: null };
 
   private points2DCache: { revision: number | undefined; points: PixelPoint2D[] } | null = null;
+  private gridCache?: { source: PixelPoint2D[]; points: PixelPoint2DGrid[] };
   private gestaltCache: Awaited<ReturnType<DeviceDriver['gestalt']>> | null = null;
   private summaryCache: Awaited<ReturnType<DeviceDriver['getSummary']>> | null = null;
   private deviceParams = new EffectParameterStorage();
@@ -332,18 +335,38 @@ export class DeviceHelper {
     return this.driver.getIp() ?? this.id;
   }
 
+  private get ledType(): number | undefined {
+    return this.driver.ledType ?? this.gestaltCache?.led_type;
+  }
+
   get capabilities() {
+    const mapping = Boolean(this.driver.getLayout);
     return {
       modes: [...this.driver.supportedModes],
-      mapping: Boolean(this.driver.getLayout),
+      mapping,
+      gridMapping: mapping && this.ledType === TwinklyLedType.Curtain,
       movie: Boolean(this.driver.loadMovie || (this.driver.postMovieFull && this.driver.setLedMovieConfig)),
       previewByDefault: Boolean(this.driver.getOutputBuffer),
       virtualOutput: Boolean(this.driver.getOutputBuffer),
     };
   }
 
-  supportsEffect(effect: AnyEffect): boolean {
+  supportsEffect(effect: AnyEffect, allowUnidentifiedGrid = false): boolean {
+    if (effect.pointType === '2D-grid') {
+      return (
+        this.capabilities.gridMapping ||
+        (allowUnidentifiedGrid && this.ledType === undefined && Boolean(this.driver.getLayout))
+      );
+    }
     return effect.pointType === '1D' || this.capabilities.mapping;
+  }
+
+  async requireEffectSupport(effect: AnyEffect): Promise<void> {
+    if (effect.pointType === '2D-grid') {
+      await this.getGridPoints();
+    } else if (!this.supportsEffect(effect)) {
+      throw new Error('This effect requires a device with 2D mapping');
+    }
   }
 
   supportsParameter(id: string): boolean {
@@ -608,13 +631,16 @@ export class DeviceHelper {
     return gestalt.device_name || 'Unknown Device';
   }
 
-  public async getPoints(wrapper: EffectWrapper, layout: PixelLayout): Promise<PixelPoint1D[] | PixelPoint2D[]> {
+  public async getPoints(wrapper: EffectWrapper, layout: PixelLayout): Promise<PixelPoint[]> {
     const effect = wrapper.effect;
     if (effect.pointType === '1D') {
       return this.getPoints1D(layout, wrapper);
     }
     if (effect.pointType === '2D') {
       return this.getPoints2D();
+    }
+    if (effect.pointType === '2D-grid') {
+      return this.getGridPoints();
     }
     throw new Error(`Unsupported effect point type: ${effect.pointType}`);
   }
@@ -652,6 +678,18 @@ export class DeviceHelper {
   public async getLedMapping(): Promise<LedMapping> {
     const points = await this.getPoints2D();
     return { coordinates: points.map(({ index, x, y }) => ({ id: index, x, y })) };
+  }
+
+  private async getGridPoints(): Promise<PixelPoint2DGrid[]> {
+    const gestalt = await this.getGestalt();
+    if (!this.capabilities.gridMapping) {
+      throw new Error('This effect requires a Curtain with a 2D mapping');
+    }
+    const source = await this.getPoints2D();
+    if (this.gridCache?.source === source) return this.gridCache.points;
+    const points = getCurtainGridPoints(source, gestalt.number_of_led, this.driver.gridFlipX);
+    this.gridCache = { source, points };
+    return points;
   }
 
   private async getPoints2D(): Promise<PixelPoint2D[]> {

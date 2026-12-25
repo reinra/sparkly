@@ -26,6 +26,10 @@ import { RandomDotsLoopEffect } from './library/RandomDotsLoopEffect';
 import { RandomDotsStaticEffect } from './library/RandomDotsStaticEffect';
 import { CloudsEffect, PlasmaEffect, PulseScanner, RainbowGradientEffect2D, Slime } from './library/Effects2D';
 import { GravityFountainEffect } from './library/GravityFountainEffect';
+import { GridAlternatingColumnsEffect } from './library/GridAlternatingColumnsEffect';
+import { GridBouncingBallEffect } from './library/GridBouncingBallEffect';
+import { GridColumnScanEffect, GridRowScanEffect } from './library/GridScanEffect';
+import { GridFrameEffect } from './library/GridFrameEffect';
 import { StarsEffect } from './library/StarsEffect';
 
 const effects: Record<string, EffectWrapper> = {};
@@ -89,6 +93,7 @@ register(Slime);
 register(CloudsEffect);
 register(PlasmaEffect);
 register(GravityFountainEffect);
+register(GridBouncingBallEffect);
 
 // Simple effects
 register(RainbowGradientEffect);
@@ -102,9 +107,13 @@ register(StaticSingleColorEffect);
 register(StaticAlternatingColorEffect);
 register(StaticColorGradientEffect);
 register(StaticCustomColorGradientEffect);
+register(GridAlternatingColumnsEffect);
 
 // Test effects
 register(TestPerLedEffect);
+register(GridRowScanEffect);
+register(GridColumnScanEffect);
+register(GridFrameEffect);
 register(TestAllLedsFlash);
 register(TestRgbPickerEffect);
 register(TestColorPickerEffect);

@@ -9,16 +9,14 @@
   import DeleteEffectDialog from '../../../components/DeleteEffectDialog.svelte';
   import RemoveDeviceDialog from '../../../components/RemoveDeviceDialog.svelte';
   import { deviceStore } from '../../../stores/DeviceStore.svelte';
-  import { groupIndexedEffectsByCategory } from '../../../utils/EffectGrouping';
+  import { groupIndexedEffectsByCategory, isEffectAvailable } from '../../../utils/EffectGrouping';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { ParameterGroup } from '@sparkly/common';
 
   let deviceId = $derived(page.params.id);
   let device = $derived(deviceStore.getDevice(deviceId));
-  let effects = $derived(
-    deviceStore.effects.filter((effect) => device?.capabilities.mapping || effect.pointType === '1D')
-  );
+  let effects = $derived(deviceStore.effects.filter((effect) => isEffectAvailable(effect, device?.capabilities)));
   let deviceModes = $derived(deviceStore.deviceModes.filter((mode) => device?.capabilities.modes.includes(mode.key)));
   let updating = $state(false);
   let reconnecting = $state(false);

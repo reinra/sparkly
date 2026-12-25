@@ -10,6 +10,11 @@
       "types": "./dist/index.d.ts",
       "sparkly-dev": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./virtual-device": {
+      "types": "./dist/VirtualDeviceModel.d.ts",
+      "sparkly-dev": "./src/VirtualDeviceModel.ts",
+      "default": "./dist/VirtualDeviceModel.js"
     }
   },
   "scripts": {

@@ -9,7 +9,15 @@ export interface DeviceDriver {
   readonly supportedModes: readonly DeviceModeType[];
   readonly appManagesPlayback?: boolean;
   readonly defaultFrameRate?: number;
-  gestalt(): Promise<{ device_name: string; number_of_led: number; frame_rate: number; led_profile: LedType }>;
+  /** Product family when known before querying the device. */
+  readonly ledType?: number;
+  gestalt(): Promise<{
+    device_name: string;
+    number_of_led: number;
+    frame_rate: number;
+    led_profile: LedType;
+    led_type?: number;
+  }>;
   getSummary(): Promise<{
     led_mode: { mode: DeviceModeType };
     filters: z.infer<typeof SummaryResponseSchema>['filters'];
@@ -20,6 +28,8 @@ export interface DeviceDriver {
   setSaturationAbsolute(value: number): Promise<unknown>;
   /** Changes when a mutable device layout is replaced. */
   readonly layoutRevision?: number;
+  /** Logical grid columns are reflected in the current layout. */
+  readonly gridFlipX?: boolean;
   getLayout?(): Promise<{ coordinates: { x: number; y: number }[] }>;
   sendLedValues?(values: number[]): Promise<unknown>;
   postMovieFull?(

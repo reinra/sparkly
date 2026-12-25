@@ -1,5 +1,11 @@
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
+import {
+  CURTAIN_LAYOUT_MODES,
+  VIRTUAL_DEVICE_LED_COUNT,
+  VIRTUAL_LAYOUT_ASPECT_RATIOS,
+  VIRTUAL_LAYOUT_MODES,
+} from './VirtualDeviceModel.js';
 
 // Parameter type values — the single source of truth for the backend-frontend contract
 export const ParameterType = {
@@ -267,11 +273,13 @@ const EffectParameterSchema = z.discriminatedUnion('type', [
   MultiColorEffectParameterSchema,
 ]);
 
+const PixelPointTypeSchema = z.enum(['1D', '2D', '2D-grid']);
+
 const EffectInfoSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.string(),
-  pointType: z.enum(['1D', '2D']),
+  pointType: PixelPointTypeSchema,
   animationMode: z.string(),
   loop_duration_seconds: z.number().optional(),
 });
@@ -292,6 +300,7 @@ const DeviceInfoResponseSchema = z.object({
   capabilities: z.object({
     modes: z.array(z.string()),
     mapping: z.boolean(),
+    gridMapping: z.boolean(),
     movie: z.boolean(),
     previewByDefault: z.boolean(),
     virtualOutput: z.boolean(),
@@ -316,7 +325,7 @@ const GetInfoResponseSchema = z.object({
       name: z.string(),
       canDelete: z.boolean(),
       category: z.string().optional(),
-      pointType: z.enum(['1D', '2D']),
+      pointType: PixelPointTypeSchema,
     })
   ),
 });
@@ -333,7 +342,7 @@ const DeviceDebugResponseSchema = z.object({
 const DebugEffectEntrySchema = z.object({
   id: z.string(),
   name: z.string(),
-  pointType: z.enum(['1D', '2D']),
+  pointType: PixelPointTypeSchema,
   animationMode: z.string(),
   isStateful: z.boolean(),
   canDelete: z.boolean(),
@@ -465,7 +474,6 @@ const GetLedMappingResponseSchema = z.object({
   ),
 });
 
-export const VIRTUAL_DEVICE_LED_COUNT = { min: 20, max: 1000, default: 150 } as const;
 export const VirtualDeviceLedCountSchema = z
   .number()
   .int()
@@ -475,9 +483,9 @@ export const VirtualDeviceLedCountSchema = z
 export const VirtualDeviceLayoutSettingsSchema = z
   .object({
     /** Width-to-height ratio before rotation. */
-    aspect_ratio: z.enum(['16:9', '1:1', '4:3', '2:1']),
+    aspect_ratio: z.enum(VIRTUAL_LAYOUT_ASPECT_RATIOS),
     /** Wiring path key. */
-    mode: z.enum(['zig-zag', 'line-by-line', 'loop', 'rectangle', 'curved-spiral', 'right-angle-spiral']),
+    mode: z.enum(VIRTUAL_LAYOUT_MODES),
     /** Clockwise quarter turns in degrees, applied before flipping. */
     rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
     /** Mirror horizontally in the rotated layout. */
@@ -485,17 +493,24 @@ export const VirtualDeviceLayoutSettingsSchema = z
   })
   .strict();
 
-const VirtualDeviceLayoutSchema = z.object({
-  settings: VirtualDeviceLayoutSettingsSchema,
+export const VirtualCurtainLayoutSettingsSchema = z
+  .object({
+    mode: z.enum(CURTAIN_LAYOUT_MODES),
+    flip: z.boolean(),
+  })
+  .strict();
+
+const VirtualLayoutGeometrySchema = z.object({
   /** Width-to-height ratio after rotation. */
   aspect_ratio: z.number().positive(),
   /** LED coordinates in a unit rectangle, in RGB frame order, with Y increasing upward. */
   coordinates: GetLedMappingResponseSchema.shape.coordinates,
 });
 
-export type VirtualDeviceLayoutSettings = z.infer<typeof VirtualDeviceLayoutSettingsSchema>;
-export type VirtualDeviceLayout = z.infer<typeof VirtualDeviceLayoutSchema>;
-
+const VirtualDeviceLayoutSchema = z.union([
+  VirtualLayoutGeometrySchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }),
+  VirtualLayoutGeometrySchema.extend({ settings: z.null(), curtain_settings: VirtualCurtainLayoutSettingsSchema }),
+]);
 const GenericSuccessResponseSchema = z.object({
   success: z.boolean(),
 });
@@ -761,7 +776,10 @@ export const backendApiContract = c.router({
   setVirtualLayout: {
     method: 'PUT',
     path: '/api/virtualLayout',
-    body: DeviceRequestBaseSchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }).strict(),
+    body: z.union([
+      DeviceRequestBaseSchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }).strict(),
+      DeviceRequestBaseSchema.extend({ curtain_settings: VirtualCurtainLayoutSettingsSchema }).strict(),
+    ]),
     responses: {
       200: VirtualDeviceLayoutSchema,
       500: ErrorResponseSchema,
@@ -841,7 +859,10 @@ export const backendApiContract = c.router({
   tryVirtualDevice: {
     method: 'POST',
     path: '/api/device/virtual',
-    body: z.object({ led_count: VirtualDeviceLedCountSchema.optional() }).strict(),
+    body: z.union([
+      z.object({ kind: z.literal('string').optional(), led_count: VirtualDeviceLedCountSchema.optional() }).strict(),
+      z.object({ kind: z.literal('curtain') }).strict(),
+    ]),
     responses: {
       200: AddDeviceResponseSchema,
       500: ErrorResponseSchema,

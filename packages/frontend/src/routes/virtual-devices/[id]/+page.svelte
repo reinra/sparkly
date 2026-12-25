@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import type { VirtualDeviceLayout, VirtualDeviceLayoutSettings } from '@sparkly/common';
+  import type { VirtualDeviceLayout, VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
   import { backendClient } from '../../../FrontendApiClient';
 
   const FRAME_INTERVAL = 1000 / 30;
@@ -17,7 +17,7 @@
   let modeError = $state('');
   let updating = $state(false);
   let layout = $state.raw<VirtualDeviceLayout>();
-  let draft = $state<VirtualDeviceLayoutSettings>();
+  let draft = $state<VirtualLayoutUpdate>();
   let layoutError = $state('');
   let savingLayout = $state(false);
   let layoutRequest: AbortController | undefined;
@@ -50,7 +50,7 @@
         if (request.signal.aborted) return;
         if (result.status === 200 && result.body.coordinates.length === ledCount) {
           layout = result.body;
-          draft = { ...result.body.settings };
+          draft = getLayoutUpdate(result.body);
           layoutError = '';
           return;
         }
@@ -147,13 +147,28 @@
     if (layoutPanel?.open && !event.composedPath().includes(layoutPanel)) layoutPanel.open = false;
   }
 
-  function sameLayoutSettings(first: VirtualDeviceLayoutSettings, second: VirtualDeviceLayoutSettings) {
-    return (
-      first.aspect_ratio === second.aspect_ratio &&
-      first.mode === second.mode &&
-      first.rotation === second.rotation &&
-      first.flip === second.flip
-    );
+  function getLayoutUpdate(currentLayout: VirtualDeviceLayout): VirtualLayoutUpdate {
+    return currentLayout.settings
+      ? { settings: { ...currentLayout.settings } }
+      : { curtain_settings: { ...currentLayout.curtain_settings } };
+  }
+
+  function sameLayoutSettings(first: VirtualLayoutUpdate, second: VirtualLayoutUpdate) {
+    if ('curtain_settings' in first && 'curtain_settings' in second) {
+      return (
+        first.curtain_settings.mode === second.curtain_settings.mode &&
+        first.curtain_settings.flip === second.curtain_settings.flip
+      );
+    }
+    if ('settings' in first && 'settings' in second) {
+      return (
+        first.settings.aspect_ratio === second.settings.aspect_ratio &&
+        first.settings.mode === second.settings.mode &&
+        first.settings.rotation === second.settings.rotation &&
+        first.settings.flip === second.settings.flip
+      );
+    }
+    return false;
   }
 
   async function saveLayout() {
@@ -163,12 +178,12 @@
     savingLayout = true;
     try {
       // Serialize writes and pick up any selections made while a write was in flight.
-      while (!request.signal.aborted && layout && draft && !sameLayoutSettings(layout.settings, draft)) {
-        const settings = { ...draft };
+      while (!request.signal.aborted && layout && draft && !sameLayoutSettings(getLayoutUpdate(layout), draft)) {
+        const update = $state.snapshot(draft);
         layoutError = '';
         try {
           const result = await backendClient.setVirtualLayout({
-            body: { device_id: deviceId, settings },
+            body: { device_id: deviceId, ...update },
             fetchOptions: { signal: request.signal },
           });
           if (request.signal.aborted) return;
@@ -177,7 +192,7 @@
         } catch {
           if (request.signal.aborted) return;
           layoutError = 'Could not save the layout.';
-          if (draft && sameLayoutSettings(draft, settings)) draft = { ...layout.settings };
+          if (draft && layout && sameLayoutSettings(draft, update)) draft = getLayoutUpdate(layout);
         }
       }
     } finally {
@@ -209,16 +224,35 @@
     });
   }
 
+  function routeCurtainWiring(points: readonly { x: number; y: number }[], clearance: number) {
+    if (!points.length) return [];
+
+    const bottomByColumn = new Map<number, number>();
+    let top = points[0].y;
+    for (const { x, y } of points) {
+      top = Math.min(top, y);
+      bottomByColumn.set(x, Math.max(bottomByColumn.get(x) ?? y, y));
+    }
+
+    const cableY = top - clearance;
+    const drops = Array.from(bottomByColumn, ([x, bottom]) => [
+      { x, y: cableY },
+      { x, y: bottom },
+    ]);
+    return [[drops[0][0], drops[drops.length - 1][0]], ...drops];
+  }
+
   function fitLayout(layout: VirtualDeviceLayout, width: number, height: number) {
     const fitWidth = Math.min(width, height * layout.aspect_ratio);
     const fitHeight = fitWidth / layout.aspect_ratio;
-    const { mode } = layout.settings;
+    const curtain = layout.settings === null;
+    const mode = layout.settings?.mode;
     const closed = mode === 'loop' || mode === 'rectangle';
     const rightAngleSpiral = mode === 'right-angle-spiral';
     const spiral = mode === 'curved-spiral' || rightAngleSpiral;
     const lineByLine = mode === 'line-by-line';
     // Leave room for perimeter markers and for wiring around the ends of rows.
-    const scale = rightAngleSpiral ? 0.88 : spiral ? 0.92 : closed ? 0.94 : lineByLine ? 0.97 : 1;
+    const scale = rightAngleSpiral ? 0.88 : spiral ? 0.92 : closed ? 0.94 : lineByLine || curtain ? 0.97 : 1;
     const centerX = width / 2;
     const centerY = height / 2;
     const points = layout.coordinates.map(({ id, x, y }) => ({
@@ -242,16 +276,20 @@
     const radius = spacing * (spiral ? 0.48 : 0.37);
     const wireStroke = Math.min(1.5, radius * 0.35);
     const markerStroke = Math.min(wireStroke, (spacing - 2 * radius) * 0.8);
-    // At low LED counts, markers and row returns may extend beyond the initial fit.
-    const margin = lineByLine ? radius * 1.25 + wireStroke / 2 : radius + markerStroke / 2;
+    // Reserve room for markers and for wiring above or around the LEDs.
+    const wireClearance = curtain ? radius * 1.75 : radius * 1.25;
+    const margin = curtain || lineByLine ? wireClearance + wireStroke / 2 : radius + markerStroke / 2;
     const fit = Math.min(1, centerX / (extentX + margin), centerY / (extentY + margin));
     const fittedPoints =
       fit === 1
         ? points
         : points.map(({ id, x, y }) => ({ id, x: centerX + (x - centerX) * fit, y: centerY + (y - centerY) * fit }));
     const fittedRadius = radius * fit;
-    const vertical = layout.settings.rotation === 90 || layout.settings.rotation === 270;
-    const wiring = lineByLine ? routeLineByLineWiring(fittedPoints, vertical, fittedRadius * 1.25) : fittedPoints;
+    const rotation = layout.settings?.rotation;
+    const vertical = rotation === 90 || rotation === 270;
+    const wiring = curtain
+      ? routeCurtainWiring(fittedPoints, wireClearance * fit)
+      : [lineByLine ? routeLineByLineWiring(fittedPoints, vertical, wireClearance * fit) : fittedPoints];
     return {
       points: fittedPoints,
       wiring,
@@ -283,9 +321,11 @@
 
     const { points, wiring, radius, wireStroke, markerStroke, closed } = geometry;
     ctx.beginPath();
-    ctx.moveTo(wiring[0].x, wiring[0].y);
-    for (let index = 1; index < wiring.length; index++) ctx.lineTo(wiring[index].x, wiring[index].y);
-    if (closed) ctx.closePath();
+    for (const path of wiring) {
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let index = 1; index < path.length; index++) ctx.lineTo(path[index].x, path[index].y);
+      if (closed) ctx.closePath();
+    }
     ctx.lineWidth = wireStroke;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#536176';
@@ -328,39 +368,53 @@
         <summary>Layout</summary>
         <fieldset aria-label="Layout settings" onchange={saveLayout}>
           <span>{outputLedCount} LEDs</span>
-          <label>
-            Aspect ratio
-            <select bind:value={draft.aspect_ratio}>
-              <option value="16:9">16:9</option>
-              <option value="1:1">Square (1:1)</option>
-              <option value="4:3">4:3</option>
-              <option value="2:1">2:1</option>
-            </select>
-          </label>
-          <label>
-            Wiring
-            <select bind:value={draft.mode}>
-              <option value="zig-zag">Zig-zag</option>
-              <option value="line-by-line">Line by line</option>
-              <option value="loop">Loop</option>
-              <option value="rectangle">Rectangle</option>
-              <option value="curved-spiral">Curved spiral</option>
-              <option value="right-angle-spiral">90° spiral</option>
-            </select>
-          </label>
-          <label>
-            Rotation
-            <select bind:value={draft.rotation}>
-              <option value={0}>0°</option>
-              <option value={90}>90° clockwise</option>
-              <option value={180}>180°</option>
-              <option value={270}>270° clockwise</option>
-            </select>
-          </label>
-          <label class="flip">
-            <input type="checkbox" bind:checked={draft.flip} />
-            Flip horizontally
-          </label>
+          {#if 'curtain_settings' in draft}
+            <label>
+              Layout mode
+              <select bind:value={draft.curtain_settings.mode}>
+                <option value="ideal">Ideal</option>
+                <option value="natural">Natural</option>
+              </select>
+            </label>
+            <label class="flip">
+              <input type="checkbox" bind:checked={draft.curtain_settings.flip} />
+              Flip horizontally
+            </label>
+          {:else}
+            <label>
+              Aspect ratio
+              <select bind:value={draft.settings.aspect_ratio}>
+                <option value="16:9">16:9</option>
+                <option value="1:1">Square (1:1)</option>
+                <option value="4:3">4:3</option>
+                <option value="2:1">2:1</option>
+              </select>
+            </label>
+            <label>
+              Wiring
+              <select bind:value={draft.settings.mode}>
+                <option value="zig-zag">Zig-zag</option>
+                <option value="line-by-line">Line by line</option>
+                <option value="loop">Loop</option>
+                <option value="rectangle">Rectangle</option>
+                <option value="curved-spiral">Curved spiral</option>
+                <option value="right-angle-spiral">90° spiral</option>
+              </select>
+            </label>
+            <label>
+              Rotation
+              <select bind:value={draft.settings.rotation}>
+                <option value={0}>0°</option>
+                <option value={90}>90° clockwise</option>
+                <option value={180}>180°</option>
+                <option value={270}>270° clockwise</option>
+              </select>
+            </label>
+            <label class="flip">
+              <input type="checkbox" bind:checked={draft.settings.flip} />
+              Flip horizontally
+            </label>
+          {/if}
         </fieldset>
       </details>
     {/if}

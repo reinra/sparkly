@@ -315,7 +315,8 @@ function restoreDevices(state: PersistedState): void {
     }
     device.playbackPaused = saved.playbackPaused === true;
     const effect = saved.activeEffectId ? effects[saved.activeEffectId] : undefined;
-    if (effect && device.supportsEffect(effect.effect)) {
+    // Physical devices may still be offline while their saved effect is restored.
+    if (effect && device.supportsEffect(effect.effect, true)) {
       device.setCurrentEffect(effect);
     }
     if (device.driver.appManagesPlayback) {

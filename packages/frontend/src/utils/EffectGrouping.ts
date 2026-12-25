@@ -1,7 +1,12 @@
 import type { GetInfoResponse } from '../FrontendApiClient';
-import type { EffectCategoryInfo } from '@sparkly/common';
+import type { DeviceInfo, EffectCategoryInfo } from '@sparkly/common';
 
 type EffectEntry = GetInfoResponse['effects'][number];
+
+export function isEffectAvailable(effect: EffectEntry, capabilities?: DeviceInfo['capabilities']): boolean {
+  if (effect.pointType === '2D-grid') return capabilities?.gridMapping === true;
+  return effect.pointType === '1D' || capabilities?.mapping === true;
+}
 
 export interface EffectGroup {
   label: string;

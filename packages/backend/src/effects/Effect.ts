@@ -71,9 +71,15 @@ export interface PixelPoint2D {
   readonly y: number;
 }
 
-export type PixelPoint = PixelPoint1D | PixelPoint2D;
+export interface PixelPoint2DGrid {
+  readonly index: number;
+  readonly column: number;
+  readonly row: number;
+}
 
-export type PixelPointType = '1D' | '2D';
+export type PixelPoint = PixelPoint1D | PixelPoint2D | PixelPoint2DGrid;
+
+export type PixelPointType = '1D' | '2D' | '2D-grid';
 
 export type EffectUnion<P extends PixelPoint> = EffectStatic<P> | EffectLoop<P> | EffectSequence<P>;
 

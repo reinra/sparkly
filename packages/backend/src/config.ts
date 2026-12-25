@@ -5,11 +5,16 @@ import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import {
-  VIRTUAL_DEVICE_LED_COUNT,
+  VirtualCurtainLayoutSettingsSchema,
   VirtualDeviceLedCountSchema,
   VirtualDeviceLayoutSettingsSchema,
-  type VirtualDeviceLayoutSettings,
 } from '@sparkly/common';
+import {
+  VIRTUAL_DEVICE_LED_COUNT,
+  VIRTUAL_DEVICE_KINDS,
+  type VirtualDeviceKind,
+  type VirtualLayoutUpdate,
+} from '@sparkly/common/virtual-device';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -28,8 +33,10 @@ const ConfigSchema = z.object({
     )
     .default([]),
   virtual_device: z.boolean().default(false),
+  virtual_device_kind: z.enum(VIRTUAL_DEVICE_KINDS).default('string'),
   virtual_device_led_count: VirtualDeviceLedCountSchema.default(VIRTUAL_DEVICE_LED_COUNT.default),
   virtual_device_layout: VirtualDeviceLayoutSettingsSchema.optional(),
+  virtual_curtain_layout: VirtualCurtainLayoutSettingsSchema.optional(),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
@@ -52,23 +59,29 @@ export function loadConfig(): Config {
   return ConfigSchema.parse(parsedToml);
 }
 
-export function setVirtualDeviceInConfig(ledCount: number | null): void {
+export function setVirtualDeviceInConfig(device: { kind: VirtualDeviceKind; ledCount: number } | null): void {
   const configPath = getConfigPath();
   const parsed = existsSync(configPath) ? parseToml(readFileSync(configPath, 'utf-8')) : {};
-  if (ledCount !== null) {
+  if (device !== null) {
     parsed.virtual_device = true;
-    parsed.virtual_device_led_count = ledCount;
+    parsed.virtual_device_kind = device.kind;
+    parsed.virtual_device_led_count = device.ledCount;
   } else {
     delete parsed.virtual_device;
+    delete parsed.virtual_device_kind;
     delete parsed.virtual_device_led_count;
   }
   writeConfigAtomically(configPath, stringifyToml(parsed));
 }
 
-export function saveVirtualDeviceLayout(settings: VirtualDeviceLayoutSettings): void {
+export function saveVirtualDeviceLayout(update: VirtualLayoutUpdate): void {
   const configPath = getConfigPath();
   const parsed = existsSync(configPath) ? parseToml(readFileSync(configPath, 'utf-8')) : {};
-  parsed.virtual_device_layout = settings;
+  if ('curtain_settings' in update) {
+    parsed.virtual_curtain_layout = { ...update.curtain_settings };
+  } else {
+    parsed.virtual_device_layout = { ...update.settings };
+  }
   writeConfigAtomically(configPath, stringifyToml(parsed));
 }
 

@@ -14,10 +14,13 @@ Grouped by week, labeled with the Monday date.
 - The home page now opens Devices directly.
 - Dev mode waits for the backend before opening the browser and reloads shared API changes in both servers.
 - Device sliders show color gradients and reference ticks where applicable, with values you can type directly.
-- Try a virtual 150-LED RGB strip from Devices. Run 1D effects in the live browser preview, adjust settings, and switch between Real-time and Off without physical hardware.
+- Create a virtual String with a configurable LED count or a 210-LED Curtain from Devices. The Curtain preview shows ten drops hanging from one cable, with Ideal and Natural layouts and a horizontal flip option. Natural varies the drop lengths while keeping 21 LEDs per drop.
 - The 2D Mapping preview now scales to fit within the preview panel while preserving its proportions.
 - Fixed **LEDs per pixel** for 1D effects such as Stars, Random Dots, and Rain. Each group of LEDs now behaves as one pixel in live playback and recorded movies.
 - Hidden **LEDs per pixel** for Blocks, Meteor, and effects that show one color across the whole strip. Blocks still has its own minimum and maximum block lengths, now labeled in pixels.
+- Physical and virtual Curtains now support 2D effects that address pixels by row and column. The test effects include row and column scans and a white frame with both diagonals.
+- Added **Grid Bouncing Ball** with Incremental and Random presets. In Random mode, the ball crosses the intervening columns along the top row before dropping.
+- Added **Alternating Columns** with editable Red & Blue, RGB, and Five Colors presets. The palette repeats across the columns, including a partial repeat when needed.
 
 ## Week of 2026-03-09
 

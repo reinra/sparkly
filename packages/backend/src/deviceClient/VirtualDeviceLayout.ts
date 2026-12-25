@@ -1,4 +1,30 @@
-import type { VirtualDeviceLayout, VirtualDeviceLayoutSettings } from '@sparkly/common';
+import {
+  CURTAIN_210,
+  type VirtualCurtainLayoutSettings,
+  type VirtualDeviceLayout,
+  type VirtualDeviceLayoutSettings,
+} from '@sparkly/common/virtual-device';
+
+export const DEFAULT_VIRTUAL_CURTAIN_LAYOUT: Readonly<VirtualCurtainLayoutSettings> = { mode: 'ideal', flip: false };
+
+const NATURAL_DROP_LENGTHS = [1.06, 0.87, 1.16, 0.95, 0.8, 1.1, 0.91, 1.2, 0.84, 1.01];
+
+export function createVirtualCurtainLayout(settings: VirtualCurtainLayoutSettings): VirtualDeviceLayout {
+  const { columns, rows, ledCount } = CURTAIN_210;
+  const natural = settings.mode === 'natural';
+  const heightScale = natural ? Math.max(...NATURAL_DROP_LENGTHS) : 1;
+  return {
+    settings: null,
+    curtain_settings: { ...settings },
+    aspect_ratio: 1.5 / (2.1 * heightScale),
+    coordinates: Array.from({ length: ledCount }, (_, id) => {
+      const column = Math.floor(id / rows);
+      const length = natural ? NATURAL_DROP_LENGTHS[column] : 1;
+      const x = (column + 0.5) / columns;
+      return { id, x: settings.flip ? 1 - x : x, y: 1 - (0.5 + (id % rows) * length) / (rows * heightScale) };
+    }),
+  };
+}
 
 export const DEFAULT_VIRTUAL_DEVICE_LAYOUT: Readonly<VirtualDeviceLayoutSettings> = {
   aspect_ratio: '16:9',

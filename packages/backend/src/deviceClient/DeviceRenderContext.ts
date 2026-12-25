@@ -2,7 +2,7 @@ import type { DeviceHelper } from '../DeviceHelper';
 import { EffectWrapper } from '../EffectWrapper';
 import type { RgbFloat } from '../color/ColorFloat';
 import type { LedType, Rgb24 } from '../color/Color8bit';
-import type { AnyEffect, PixelPoint1D, PixelPoint2D } from '../effects/Effect';
+import type { AnyEffect, PixelPoint, PixelPoint2D } from '../effects/Effect';
 import type { LedMapper, LedMappingOutput } from '../render/LedMapper';
 import type { PixelLayout } from '../render/PixelLayout';
 import type { RenderContext } from '../render/RenderContext';
@@ -34,7 +34,7 @@ export class DeviceRenderContext implements RenderContext {
     return this.effectWrapper.getPixelLayout(ledCount);
   }
 
-  async getPoints(layout: PixelLayout): Promise<PixelPoint1D[] | PixelPoint2D[]> {
+  async getPoints(layout: PixelLayout): Promise<PixelPoint[]> {
     const points = await this.deviceHelper.getPoints(this.effectWrapper, layout);
     if (this.effectWrapper.effect.pointType === '2D') {
       return EffectWrapper.rotatePoints2D(points as PixelPoint2D[], this.effectWrapper.getRotation());

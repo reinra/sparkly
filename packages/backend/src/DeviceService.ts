@@ -11,10 +11,11 @@ import {
   discoverDevices,
   reconnectDevice,
   addVirtualDevice,
-  VIRTUAL_DEVICE_ID,
+  getVirtualDevice,
 } from './DeviceList';
 import type { EffectWrapper } from './EffectWrapper';
-import type { DeviceInfo, DiscoveredDevice, VirtualDeviceLayoutSettings } from '@sparkly/common';
+import type { DeviceInfo, DiscoveredDevice } from '@sparkly/common';
+import { CURTAIN_210, type VirtualDeviceKind, type VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
 import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
 import { logger, logError } from './logger';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
@@ -24,7 +25,13 @@ import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
 import { getEffectGroup, type DeviceHelper, type LedMapping } from './DeviceHelper';
-import { AnimationMode, type EffectLoop, type EffectSequence, type PixelPoint } from './effects/Effect';
+import {
+  AnimationMode,
+  type EffectLoop,
+  type EffectSequence,
+  type PixelPoint,
+  type PixelPointType,
+} from './effects/Effect';
 import type { FrameBuffer } from './render/FrameOutputStream';
 import type { ParameterValue } from './EffectParameters';
 import {
@@ -88,7 +95,7 @@ export interface EffectSummary {
   name: string;
   canDelete: boolean;
   category: string;
-  pointType: '1D' | '2D';
+  pointType: PixelPointType;
 }
 
 export interface InfoResult {
@@ -104,7 +111,7 @@ export interface DebugSection {
 export interface DebugEffectEntry {
   id: string;
   name: string;
-  pointType: '1D' | '2D';
+  pointType: PixelPointType;
   animationMode: string;
   isStateful: boolean;
   canDelete: boolean;
@@ -426,9 +433,7 @@ export class DeviceService {
         throw new EffectNotFoundError(effectId);
       }
 
-      if (!device.supportsEffect(effect.effect)) {
-        throw new Error('This effect requires a device with 2D mapping');
-      }
+      await device.requireEffectSupport(effect.effect);
 
       device.setCurrentEffect(effect);
       if (!device.playbackPaused) {
@@ -521,8 +526,8 @@ export class DeviceService {
     return this.getVirtualDriver(deviceId).getLayout();
   }
 
-  setVirtualLayout(deviceId: string, settings: VirtualDeviceLayoutSettings) {
-    return this.getVirtualDriver(deviceId).setVirtualLayout(settings, saveVirtualDeviceLayout);
+  setVirtualLayout(deviceId: string, update: VirtualLayoutUpdate) {
+    return this.getVirtualDriver(deviceId).setVirtualLayout(update, saveVirtualDeviceLayout);
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {
@@ -545,9 +550,7 @@ export class DeviceService {
       throw new EffectNotFoundError(effectId);
     }
 
-    if (!device.supportsEffect(effect.effect)) {
-      throw new Error('This effect requires a device with 2D mapping');
-    }
+    await device.requireEffectSupport(effect.effect);
 
     const task = startMovieTask(deviceId, effect.getName());
     const sequenceDurationMs = device.getSequenceDurationMs();
@@ -714,7 +717,7 @@ export class DeviceService {
       removeDevice(deviceId);
       clearMovieTask(deviceId);
       this.taskExecutor.abortTask(deviceId);
-      if (deviceId === VIRTUAL_DEVICE_ID) this.localMovieExecutor.abortTask(deviceId);
+      this.localMovieExecutor.abortTask(deviceId);
       this.stopAutoRotate(deviceId);
 
       markDirty();
@@ -756,12 +759,17 @@ export class DeviceService {
   }
 
   async tryVirtualDevice(
+    kind: VirtualDeviceKind,
     ledCount?: number
   ): Promise<{ success: true; deviceId: string; deviceName: string } | { success: false; error: string }> {
-    const alreadyAdded = Boolean(devices[VIRTUAL_DEVICE_ID]);
-    const device = addVirtualDevice(ledCount);
-    if (!alreadyAdded) this.initAutoRotateForDevice(device);
-    if (ledCount !== undefined && (await device.getLedCount()) !== ledCount) {
+    const existing = getVirtualDevice();
+    if (existing && this.getVirtualDriver(existing.id).kind !== kind) {
+      return { success: false, error: 'Remove the current virtual device before choosing a different type.' };
+    }
+    const requestedCount = kind === 'curtain' ? CURTAIN_210.ledCount : ledCount;
+    const device = addVirtualDevice(kind, requestedCount);
+    if (!existing) this.initAutoRotateForDevice(device);
+    if (requestedCount !== undefined && (await device.getLedCount()) !== requestedCount) {
       return { success: false, error: 'Remove the current virtual device before choosing a different LED count.' };
     }
     return { success: true, deviceId: device.id, deviceName: device.alias };

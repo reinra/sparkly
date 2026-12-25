@@ -1,10 +1,11 @@
 import { TwinklyApiClient, DeviceUnreachableError } from './deviceClient/ApiClient';
-import { loadConfig, addDeviceToConfig, removeDeviceFromConfig, setVirtualDeviceInConfig } from './config';
-import { VIRTUAL_DEVICE_NAME, VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
+import { loadConfig, addDeviceToConfig, removeDeviceFromConfig, setVirtualDeviceInConfig, type Config } from './config';
+import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { logger, logError } from './logger';
 import { DeviceHelper, ConnectionStatus } from './DeviceHelper';
 import { discoverDevicesOnNetwork } from './deviceClient/Discovery';
-import { VIRTUAL_DEVICE_LED_COUNT, type DiscoveredDevice, type VirtualDeviceLayoutSettings } from '@sparkly/common';
+import { VIRTUAL_DEVICE_LED_COUNT, type VirtualDeviceKind } from '@sparkly/common/virtual-device';
+import type { DiscoveredDevice } from '@sparkly/common';
 
 const config = loadConfig();
 
@@ -16,25 +17,36 @@ export const devices: Record<string, DeviceHelper> = Object.fromEntries(
   })
 );
 
-export const VIRTUAL_DEVICE_ID = 'virtual-strip';
+const VIRTUAL_DEVICE_IDS: Record<VirtualDeviceKind, string> = { string: 'virtual-strip', curtain: 'virtual-curtain' };
 
-function createVirtualDevice(ledCount: number, settings: VirtualDeviceLayoutSettings | undefined): DeviceHelper {
-  const driver = new VirtualDeviceDriver(ledCount, settings);
-  const device = new DeviceHelper(VIRTUAL_DEVICE_ID, driver, VIRTUAL_DEVICE_NAME);
+function createVirtualDevice(
+  kind: VirtualDeviceKind,
+  ledCount: number,
+  config: Pick<Config, 'virtual_device_layout' | 'virtual_curtain_layout'>
+): DeviceHelper {
+  const driver = new VirtualDeviceDriver(ledCount, config.virtual_device_layout, kind, config.virtual_curtain_layout);
+  const device = new DeviceHelper(VIRTUAL_DEVICE_IDS[kind], driver, driver.deviceName);
   device.connectionStatus = ConnectionStatus.ONLINE;
   return device;
 }
 
 if (config.virtual_device) {
-  devices[VIRTUAL_DEVICE_ID] = createVirtualDevice(config.virtual_device_led_count, config.virtual_device_layout);
+  const device = createVirtualDevice(config.virtual_device_kind, config.virtual_device_led_count, config);
+  devices[device.id] = device;
 }
 
-export function addVirtualDevice(ledCount: number = VIRTUAL_DEVICE_LED_COUNT.default): DeviceHelper {
-  const existing = devices[VIRTUAL_DEVICE_ID];
+export function getVirtualDevice(): DeviceHelper | undefined {
+  return devices[VIRTUAL_DEVICE_IDS.string] ?? devices[VIRTUAL_DEVICE_IDS.curtain];
+}
+
+export function addVirtualDevice(
+  kind: VirtualDeviceKind,
+  ledCount: number = VIRTUAL_DEVICE_LED_COUNT.default
+): DeviceHelper {
+  const existing = getVirtualDevice();
   if (existing) return existing;
-  const { virtual_device_layout } = loadConfig();
-  const device = createVirtualDevice(ledCount, virtual_device_layout);
-  setVirtualDeviceInConfig(ledCount);
+  const device = createVirtualDevice(kind, ledCount, loadConfig());
+  setVirtualDeviceInConfig({ kind, ledCount });
   devices[device.id] = device;
   return device;
 }
