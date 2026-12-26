@@ -1,9 +1,12 @@
 import {
   CURTAIN_210,
+  getVirtualStringLayoutPreset,
+  type VIRTUAL_STRING_LAYOUT_PRESETS,
   type VirtualCurtainLayoutSettings,
   type VirtualDeviceLayout,
   type VirtualDeviceLayoutSettings,
 } from '@sparkly/common/virtual-device';
+import { CHRISTMAS_TREE_COORDINATES } from './ChristmasTreeExample';
 
 export const DEFAULT_VIRTUAL_CURTAIN_LAYOUT: Readonly<VirtualCurtainLayoutSettings> = { mode: 'ideal', flip: false };
 
@@ -38,6 +41,15 @@ const ASPECT_RATIOS: Record<VirtualDeviceLayoutSettings['aspect_ratio'], number>
   '1:1': 1,
   '4:3': 4 / 3,
   '2:1': 2,
+};
+
+const PRESET_GEOMETRY: {
+  [Preset in (typeof VIRTUAL_STRING_LAYOUT_PRESETS)[number] as Preset['mode']]: {
+    aspectRatio: number;
+    coordinates: readonly (readonly [number, number])[] & { length: Preset['ledCount'] };
+  };
+} = {
+  'christmas-tree-example': { aspectRatio: 1, coordinates: CHRISTMAS_TREE_COORDINATES },
 };
 
 const SPIRAL_TURNS = 3.5;
@@ -160,6 +172,19 @@ function createPath(mode: VirtualDeviceLayoutSettings['mode'], count: number, ra
 
 export function createVirtualDeviceLayout(count: number, settings: VirtualDeviceLayoutSettings): VirtualDeviceLayout {
   const { mode, rotation, flip } = settings;
+  const preset = getVirtualStringLayoutPreset(mode);
+  const quarterTurn = rotation === 90 || rotation === 270;
+  if (preset) {
+    if (count !== preset.ledCount) {
+      throw new Error(`${preset.name} requires ${preset.ledCount} LEDs`);
+    }
+    const { aspectRatio, coordinates } = PRESET_GEOMETRY[preset.mode];
+    return {
+      settings: { ...settings },
+      aspect_ratio: quarterTurn ? 1 / aspectRatio : aspectRatio,
+      coordinates: coordinates.map(([x, y], id) => orientLed(id, x, y, rotation, flip)),
+    };
+  }
   const ratio = ASPECT_RATIOS[settings.aspect_ratio];
   const columns = gridColumns(count, ratio);
   const rows = Math.ceil(count / columns);
@@ -181,24 +206,28 @@ export function createVirtualDeviceLayout(count: number, settings: VirtualDevice
       y = (row + 0.5) / rows;
     }
 
-    // Apply orientation in screen coordinates, then convert to Sparkly's upward Y axis.
-    switch (rotation) {
-      case 90:
-        [x, y] = [1 - y, x];
-        break;
-      case 180:
-        [x, y] = [1 - x, 1 - y];
-        break;
-      case 270:
-        [x, y] = [y, 1 - x];
-        break;
-    }
-    return { id, x: flip ? 1 - x : x, y: 1 - y };
+    return orientLed(id, x, 1 - y, rotation, flip);
   });
 
   return {
     settings: { ...settings },
-    aspect_ratio: rotation === 90 || rotation === 270 ? 1 / ratio : ratio,
+    aspect_ratio: quarterTurn ? 1 / ratio : ratio,
     coordinates,
   };
+}
+
+function orientLed(id: number, x: number, y: number, rotation: VirtualDeviceLayoutSettings['rotation'], flip: boolean) {
+  // Coordinates use Sparkly's upward Y axis.
+  switch (rotation) {
+    case 90:
+      [x, y] = [y, 1 - x];
+      break;
+    case 180:
+      [x, y] = [1 - x, 1 - y];
+      break;
+    case 270:
+      [x, y] = [1 - y, x];
+      break;
+  }
+  return { id, x: flip ? 1 - x : x, y };
 }

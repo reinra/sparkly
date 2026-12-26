@@ -1,6 +1,11 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import type { VirtualDeviceLayout, VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
+  import {
+    getVirtualStringLayoutPreset,
+    VIRTUAL_STRING_LAYOUT_PRESETS,
+    type VirtualDeviceLayout,
+    type VirtualLayoutUpdate,
+  } from '@sparkly/common/virtual-device';
   import { backendClient } from '../../../FrontendApiClient';
 
   const FRAME_INTERVAL = 1000 / 30;
@@ -27,6 +32,7 @@
   let modeLabel = $derived(MODE_LABELS[mode] ?? 'Connecting…');
   let modeAction = $derived(nextMode === 'off' ? 'Switch off' : `Switch to ${MODE_LABELS[nextMode] ?? 'next mode'}`);
   let geometry = $derived(layout && width > 0 && height > 0 ? fitLayout(layout, width, height) : undefined);
+  let availablePresets = $derived(VIRTUAL_STRING_LAYOUT_PRESETS.filter((preset) => preset.ledCount === outputLedCount));
 
   $effect(() => {
     const deviceId = page.params.id!;
@@ -247,6 +253,7 @@
     const fitHeight = fitWidth / layout.aspect_ratio;
     const curtain = layout.settings === null;
     const mode = layout.settings?.mode;
+    const fixedLayout = Boolean(getVirtualStringLayoutPreset(mode));
     const closed = mode === 'loop' || mode === 'rectangle';
     const rightAngleSpiral = mode === 'right-angle-spiral';
     const spiral = mode === 'curved-spiral' || rightAngleSpiral;
@@ -267,13 +274,18 @@
     for (const [index, point] of points.entries()) {
       extentX = Math.max(extentX, Math.abs(point.x - centerX));
       extentY = Math.max(extentY, Math.abs(point.y - centerY));
-      for (let otherIndex = index + 1; otherIndex < points.length; otherIndex++) {
-        const other = points[otherIndex];
-        squaredSpacing = Math.min(squaredSpacing, (point.x - other.x) ** 2 + (point.y - other.y) ** 2);
+      if (!fixedLayout) {
+        for (let otherIndex = index + 1; otherIndex < points.length; otherIndex++) {
+          const other = points[otherIndex];
+          squaredSpacing = Math.min(squaredSpacing, (point.x - other.x) ** 2 + (point.y - other.y) ** 2);
+        }
       }
     }
     const spacing = Math.sqrt(squaredSpacing);
-    const radius = spacing * (spiral ? 0.48 : 0.37);
+    // A few very close LEDs in the captured mapping should not shrink all markers.
+    const radius = fixedLayout
+      ? Math.min(5, (spacing / Math.sqrt(points.length)) * 0.12)
+      : spacing * (spiral ? 0.48 : 0.37);
     const wireStroke = Math.min(1.5, radius * 0.35);
     const markerStroke = Math.min(wireStroke, (spacing - 2 * radius) * 0.8);
     // Reserve room for markers and for wiring above or around the LEDs.
@@ -381,15 +393,17 @@
               Flip horizontally
             </label>
           {:else}
-            <label>
-              Aspect ratio
-              <select bind:value={draft.settings.aspect_ratio}>
-                <option value="16:9">16:9</option>
-                <option value="1:1">Square (1:1)</option>
-                <option value="4:3">4:3</option>
-                <option value="2:1">2:1</option>
-              </select>
-            </label>
+            {#if !getVirtualStringLayoutPreset(draft.settings.mode)}
+              <label>
+                Aspect ratio
+                <select bind:value={draft.settings.aspect_ratio}>
+                  <option value="16:9">16:9</option>
+                  <option value="1:1">Square (1:1)</option>
+                  <option value="4:3">4:3</option>
+                  <option value="2:1">2:1</option>
+                </select>
+              </label>
+            {/if}
             <label>
               Wiring
               <select bind:value={draft.settings.mode}>
@@ -399,6 +413,9 @@
                 <option value="rectangle">Rectangle</option>
                 <option value="curved-spiral">Curved spiral</option>
                 <option value="right-angle-spiral">90° spiral</option>
+                {#each availablePresets as preset (preset.mode)}
+                  <option value={preset.mode}>{preset.name}</option>
+                {/each}
               </select>
             </label>
             <label>

@@ -1,6 +1,7 @@
 import {
   CURTAIN_210,
   VIRTUAL_DEVICE_LED_COUNT,
+  getVirtualStringLayoutPreset,
   type VirtualCurtainLayoutSettings,
   type VirtualDeviceKind,
   type VirtualDeviceLayout,
@@ -52,8 +53,12 @@ export class VirtualDeviceDriver implements DeviceDriver {
     this.ledCount = kind === 'curtain' ? CURTAIN_210.ledCount : ledCount;
     this.frameBytes = this.ledCount * 3;
     this.darkFrame = Buffer.alloc(this.frameBytes).toString('base64');
+    const preset = getVirtualStringLayoutPreset(settings.mode);
+    const stringSettings = preset && ledCount !== preset.ledCount ? DEFAULT_VIRTUAL_DEVICE_LAYOUT : settings;
     this.layout =
-      kind === 'curtain' ? createVirtualCurtainLayout(curtainSettings) : createVirtualDeviceLayout(ledCount, settings);
+      kind === 'curtain'
+        ? createVirtualCurtainLayout(curtainSettings)
+        : createVirtualDeviceLayout(ledCount, stringSettings);
   }
 
   get deviceName(): string {

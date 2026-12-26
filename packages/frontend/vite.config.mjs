@@ -5,7 +5,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { backendApiContract, DEV_BACKEND_PORT } from '../common/src/index.ts';
 
 const backendUrl = `http://127.0.0.1:${DEV_BACKEND_PORT}`;
-const commonSource = fileURLToPath(new URL('../common/src/index.ts', import.meta.url));
+const commonAliases = [
+  { find: /^@sparkly\/common$/, replacement: fileURLToPath(new URL('../common/src/index.ts', import.meta.url)) },
+  {
+    find: /^@sparkly\/common\/virtual-device$/,
+    replacement: fileURLToPath(new URL('../common/src/VirtualDeviceModel.ts', import.meta.url)),
+  },
+];
 
 /** @returns {import('vite').Plugin} */
 function waitForBackend() {
@@ -36,8 +42,8 @@ export default defineConfig(({ command, isPreview }) => {
   return {
     plugins: isDev ? [waitForBackend(), sveltekit()] : [sveltekit()],
     ...(isDev && {
-      resolve: { alias: { '@sparkly/common': commonSource } },
-      optimizeDeps: { exclude: ['@sparkly/common'] },
+      resolve: { alias: commonAliases },
+      optimizeDeps: { exclude: ['@sparkly/common', '@sparkly/common/virtual-device'] },
     }),
     server: {
       port: 5173,
