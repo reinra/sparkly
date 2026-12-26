@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import type { LedGraph } from '@sparkly/common';
   import {
     getVirtualStringLayoutPreset,
     VIRTUAL_STRING_LAYOUT_PRESETS,
@@ -11,6 +12,7 @@
   const FRAME_INTERVAL = 1000 / 30;
   const RETRY_INTERVAL = 1000;
   const MODE_LABELS: Record<string, string> = { off: 'Off', rt: 'Real-time', movie: 'Movie' };
+  type LineView = 'wiring' | 'graph' | 'hidden';
 
   let canvas = $state<HTMLCanvasElement>();
   let layoutPanel = $state<HTMLDetailsElement>();
@@ -21,7 +23,9 @@
   let error = $state('');
   let modeError = $state('');
   let updating = $state(false);
-  let layout = $state.raw<VirtualDeviceLayout>();
+  let layout = $state.raw<VirtualDeviceLayout & { graph: LedGraph }>();
+  let lineView = $state<LineView>('wiring');
+  const lineViewKey = $derived(`sparkly.virtual-device.line-view:${page.params.id}`);
   let draft = $state<VirtualLayoutUpdate>();
   let layoutError = $state('');
   let savingLayout = $state(false);
@@ -32,7 +36,19 @@
   let modeLabel = $derived(MODE_LABELS[mode] ?? 'Connecting…');
   let modeAction = $derived(nextMode === 'off' ? 'Switch off' : `Switch to ${MODE_LABELS[nextMode] ?? 'next mode'}`);
   let geometry = $derived(layout && width > 0 && height > 0 ? fitLayout(layout, width, height) : undefined);
+  let graphGeometry = $derived(
+    lineView === 'graph' && layout && geometry ? fitGraph(layout.graph, geometry.points) : undefined
+  );
   let availablePresets = $derived(VIRTUAL_STRING_LAYOUT_PRESETS.filter((preset) => preset.ledCount === outputLedCount));
+
+  $effect(() => {
+    const key = lineViewKey;
+    try {
+      lineView = parseLineView(localStorage.getItem(key));
+    } catch {
+      lineView = 'wiring';
+    }
+  });
 
   $effect(() => {
     const deviceId = page.params.id!;
@@ -151,6 +167,20 @@
 
   function closeLayoutOnOutsideClick(event: MouseEvent) {
     if (layoutPanel?.open && !event.composedPath().includes(layoutPanel)) layoutPanel.open = false;
+  }
+
+  function changeLineView(event: Event & { currentTarget: HTMLSelectElement }) {
+    event.stopPropagation();
+    lineView = parseLineView(event.currentTarget.value);
+    try {
+      localStorage.setItem(lineViewKey, lineView);
+    } catch {
+      // The preview remains usable when storage is unavailable.
+    }
+  }
+
+  function parseLineView(value: string | null): LineView {
+    return value === 'graph' || value === 'hidden' ? value : 'wiring';
   }
 
   function getLayoutUpdate(currentLayout: VirtualDeviceLayout): VirtualLayoutUpdate {
@@ -312,12 +342,36 @@
     };
   }
 
+  function fitGraph(graph: LedGraph, points: ReturnType<typeof fitLayout>['points']) {
+    const paths = graph.edges.map(({ from, to }) => [points[from], points[to]]);
+    const bridges = graph.bridgeEdges.map(([from, to]) => [points[from], points[to]]);
+    return { paths, bridges, startIndex: graph.startIndex };
+  }
+
+  function strokePaths(
+    ctx: CanvasRenderingContext2D,
+    paths: readonly (readonly { x: number; y: number }[])[],
+    color: string,
+    closed = false
+  ) {
+    ctx.beginPath();
+    for (const path of paths) {
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let index = 1; index < path.length; index++) ctx.lineTo(path[index].x, path[index].y);
+      if (closed) ctx.closePath();
+    }
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
   function drawStrip(
     canvas: HTMLCanvasElement,
     width: number,
     height: number,
     frame: string,
-    geometry: ReturnType<typeof fitLayout> | undefined
+    geometry: ReturnType<typeof fitLayout> | undefined,
+    graph: ReturnType<typeof fitGraph> | undefined,
+    lineView: LineView
   ) {
     if (!width || !height) return;
     const ratio = window.devicePixelRatio || 1;
@@ -332,18 +386,18 @@
     if (!geometry?.points.length) return;
 
     const { points, wiring, radius, wireStroke, markerStroke, closed } = geometry;
-    ctx.beginPath();
-    for (const path of wiring) {
-      ctx.moveTo(path[0].x, path[0].y);
-      for (let index = 1; index < path.length; index++) ctx.lineTo(path[index].x, path[index].y);
-      if (closed) ctx.closePath();
-    }
     ctx.lineWidth = wireStroke;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#536176';
-    ctx.stroke();
+    if (graph) {
+      strokePaths(ctx, graph.paths, '#839dbd');
+      strokePaths(ctx, graph.bridges, '#f5b45a');
+    } else if (lineView === 'wiring') {
+      strokePaths(ctx, wiring, '#536176', closed);
+    }
 
     ctx.lineWidth = markerStroke;
+    const startIndex = graph?.startIndex ?? (lineView === 'wiring' ? 0 : undefined);
+    const startColor = graph ? '#84f3a3' : '#d5e7fb';
     for (const { id, x, y } of points) {
       const red = frame.charCodeAt(id * 3) || 0;
       const green = frame.charCodeAt(id * 3 + 1) || 0;
@@ -352,15 +406,15 @@
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
       ctx.fill();
-      if (id === 0 || !(red || green || blue)) {
-        ctx.strokeStyle = id === 0 ? '#d5e7fb' : '#303847';
+      if (id === startIndex || !(red || green || blue)) {
+        ctx.strokeStyle = id === startIndex ? startColor : '#303847';
         ctx.stroke();
       }
     }
   }
 
   $effect(() => {
-    if (canvas) drawStrip(canvas, width, height, frame, geometry);
+    if (canvas) drawStrip(canvas, width, height, frame, geometry, graphGeometry, lineView);
   });
 </script>
 
@@ -380,6 +434,14 @@
         <summary>Layout</summary>
         <fieldset aria-label="Layout settings" onchange={saveLayout}>
           <span>{outputLedCount} LEDs</span>
+          <label>
+            Show lines
+            <select value={lineView} onchange={changeLineView}>
+              <option value="wiring">Physical wiring</option>
+              <option value="graph">Graph</option>
+              <option value="hidden">No lines</option>
+            </select>
+          </label>
           {#if 'curtain_settings' in draft}
             <label>
               Layout mode
@@ -450,7 +512,11 @@
     bind:clientWidth={width}
     bind:clientHeight={height}
     role="img"
-    aria-label="Virtual LED layout. The outlined first LED marks the start of the wiring path."
+    aria-label={graphGeometry
+      ? `LED graph. LED ${graphGeometry.startIndex} is the green starting point. Orange lines connect groups.`
+      : lineView === 'wiring'
+        ? 'Virtual LED layout. The outlined first LED marks the start of the wiring path.'
+        : 'Virtual LED layout with lines hidden.'}
   >
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
   </div>

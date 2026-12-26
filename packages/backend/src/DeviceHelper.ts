@@ -7,7 +7,7 @@ import {
   RangeEffectParameter,
 } from './ParameterTypes';
 import type { DeviceModeType } from './deviceClient/ApiClient';
-import type { DeviceDriver } from './deviceClient/DeviceDriver';
+import type { DeviceDriver, DeviceLayout } from './deviceClient/DeviceDriver';
 import {
   DynamicParameterStorageView,
   EffectParameterStorage,
@@ -24,7 +24,7 @@ import {
   RgbFloat,
 } from './color/ColorFloat';
 import { Rgb24 } from './color/Color8bit';
-import type { AnyEffect, PixelPoint, PixelPoint1D, PixelPoint2D, PixelPoint2DGrid } from './effects/Effect';
+import type { AnyEffect, PixelPoint1D, PixelPoint2D, PixelPoint2DGrid } from './effects/Effect';
 import { getCurtainGridPoints } from './deviceClient/CurtainGrid';
 import { TwinklyLedType } from './deviceClient/TwinklyLedType';
 import {
@@ -38,6 +38,8 @@ import { DeviceModeSchema, EnabledDisabledSchema } from './deviceClient/ApiContr
 import { EffectWrapper } from './EffectWrapper';
 import type { FrameBuffer } from './render/FrameOutputStream';
 import type { PixelLayout } from './render/PixelLayout';
+import type { EffectGeometry } from './render/RenderContext';
+import { getLayoutGraph } from './render/LedGraph';
 import { logError } from './logger';
 
 export interface LedMapping {
@@ -72,6 +74,7 @@ export enum ConnectionStatus {
 export class DeviceHelper {
   public readonly buffer: FrameBuffer = { base64_encoded: null, phase: null };
 
+  private layoutCache?: { revision: number | undefined; layout: Promise<DeviceLayout> };
   private points2DCache: { revision: number | undefined; points: PixelPoint2D[] } | null = null;
   private gridCache?: { source: PixelPoint2D[]; points: PixelPoint2DGrid[] };
   private gestaltCache: Awaited<ReturnType<DeviceDriver['gestalt']>> | null = null;
@@ -364,12 +367,20 @@ export class DeviceHelper {
   async requireEffectSupport(effect: AnyEffect): Promise<void> {
     if (effect.pointType === '2D-grid') {
       await this.getGridPoints();
+    } else if (effect.pointType === 'graph') {
+      await this.getGraph(await this.getLedCount());
     } else if (!this.supportsEffect(effect)) {
       throw new Error('This effect requires a device with 2D mapping');
     }
   }
 
   supportsParameter(id: string): boolean {
+    if (
+      this.currentEffect?.effect.pointType === 'graph' &&
+      (id === DEVICE_PREFIX + this.mirror.id || id === DEVICE_PREFIX + this.reverseFirstLedString.id)
+    ) {
+      return false;
+    }
     if (id === 'effect.wrapper.mode') return this.capabilities.mapping;
     if (id === 'effect.wrapper.loopCycles') return this.capabilities.movie || Boolean(this.getMovieLengthRotation());
     return true;
@@ -631,18 +642,19 @@ export class DeviceHelper {
     return gestalt.device_name || 'Unknown Device';
   }
 
-  public async getPoints(wrapper: EffectWrapper, layout: PixelLayout): Promise<PixelPoint[]> {
-    const effect = wrapper.effect;
-    if (effect.pointType === '1D') {
-      return this.getPoints1D(layout, wrapper);
+  public async getGeometry(wrapper: EffectWrapper, layout: PixelLayout): Promise<EffectGeometry> {
+    switch (wrapper.effect.pointType) {
+      case '1D':
+        return { points: await this.getPoints1D(layout, wrapper) };
+      case '2D':
+        return { points: await this.getPoints2D() };
+      case '2D-grid':
+        return { points: await this.getGridPoints() };
+      case 'graph': {
+        const { points, startIndex, edges, medianEdgeDistance } = await this.getGraph(layout.ledCount);
+        return { points, graphStartIndex: startIndex, graphEdges: edges, graphMedianEdgeDistance: medianEdgeDistance };
+      }
     }
-    if (effect.pointType === '2D') {
-      return this.getPoints2D();
-    }
-    if (effect.pointType === '2D-grid') {
-      return this.getGridPoints();
-    }
-    throw new Error(`Unsupported effect point type: ${effect.pointType}`);
   }
 
   private async getPoints1D(layout: PixelLayout, wrapper: EffectWrapper): Promise<PixelPoint1D[]> {
@@ -692,13 +704,30 @@ export class DeviceHelper {
     return points;
   }
 
+  private async getGraph(ledCount: number) {
+    const layout = await this.getLayout();
+    if (layout.coordinates.length !== ledCount) throw new Error('A graph effect requires a position for every LED');
+    return getLayoutGraph(layout);
+  }
+
+  private getLayout(): Promise<DeviceLayout> {
+    const revision = this.driver.layoutRevision;
+    if (this.layoutCache && this.layoutCache.revision === revision) return this.layoutCache.layout;
+    if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
+    const layout = this.driver.getLayout().catch((error) => {
+      if (this.layoutCache?.layout === layout) this.layoutCache = undefined;
+      throw error;
+    });
+    this.layoutCache = { revision, layout };
+    return layout;
+  }
+
   private async getPoints2D(): Promise<PixelPoint2D[]> {
     const revision = this.driver.layoutRevision;
     if (this.points2DCache && this.points2DCache.revision === revision) {
       return this.points2DCache.points;
     }
-    if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
-    const layout = await this.driver.getLayout();
+    const layout = await this.getLayout();
 
     // Find min/max for normalization
     let minX = Infinity,
@@ -745,6 +774,8 @@ export class DeviceHelper {
   }
 
   public async getLedMapper(output: LedMappingOutput, wrapper: EffectWrapper): Promise<LedMapper> {
+    // Graph points already address the LEDs at their mapped positions.
+    if (wrapper.effect.pointType === 'graph') return new IdentityLedMapper();
     const reverseMapper = new ReverseLedMapper(await this.getLedCount());
     const movieStringMapper = output === 'movie' && this.reverseFirstLedString.value ? this.firstStringMapper : null;
 

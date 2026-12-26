@@ -26,6 +26,8 @@ import { RandomDotsLoopEffect } from './library/RandomDotsLoopEffect';
 import { RandomDotsStaticEffect } from './library/RandomDotsStaticEffect';
 import { CloudsEffect, PlasmaEffect, PulseScanner, RainbowGradientEffect2D, Slime } from './library/Effects2D';
 import { GravityFountainEffect } from './library/GravityFountainEffect';
+import { GraphDegreeEffect } from './library/GraphDegreeEffect';
+import { GraphWormEffect } from './library/GraphWormEffect';
 import { GridAlternatingColumnsEffect } from './library/GridAlternatingColumnsEffect';
 import { GridBouncingBallEffect } from './library/GridBouncingBallEffect';
 import { GridColumnScanEffect, GridRowScanEffect } from './library/GridScanEffect';
@@ -96,6 +98,7 @@ register(PlasmaEffect);
 register(GravityFountainEffect);
 register(GridBouncingBallEffect);
 register(GridSnowEffect);
+register(GraphWormEffect);
 
 // Simple effects
 register(RainbowGradientEffect);
@@ -110,6 +113,7 @@ register(StaticAlternatingColorEffect);
 register(StaticColorGradientEffect);
 register(StaticCustomColorGradientEffect);
 register(GridAlternatingColumnsEffect);
+register(GraphDegreeEffect);
 
 // Test effects
 register(TestPerLedEffect);

@@ -11,12 +11,13 @@ import {
 import { LedType } from '../color/Color8bit';
 import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import type { DeviceModeType } from './ApiClient';
-import type { DeviceDriver } from './DeviceDriver';
+import type { DeviceDriver, DeviceLayout } from './DeviceDriver';
 import {
   createVirtualCurtainLayout,
   createVirtualDeviceLayout,
   DEFAULT_VIRTUAL_CURTAIN_LAYOUT,
   DEFAULT_VIRTUAL_DEVICE_LAYOUT,
+  virtualLayoutSnapshot,
 } from './VirtualDeviceLayout';
 import { TwinklyLedType } from './TwinklyLedType';
 import { validateMovieFrameDelay, VirtualMoviePlayback } from './VirtualMoviePlayback';
@@ -37,7 +38,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   private saturation = 100;
   private rtFrame: Buffer | null = null;
   private movie: VirtualMoviePlayback | null = null;
-  private layout: VirtualDeviceLayout;
+  private layout: ReturnType<typeof virtualLayoutSnapshot>;
   private revision = 0;
   private readonly frameBytes: number;
   private readonly darkFrame: string;
@@ -55,10 +56,11 @@ export class VirtualDeviceDriver implements DeviceDriver {
     this.darkFrame = Buffer.alloc(this.frameBytes).toString('base64');
     const preset = getVirtualStringLayoutPreset(settings.mode);
     const stringSettings = preset && ledCount !== preset.ledCount ? DEFAULT_VIRTUAL_DEVICE_LAYOUT : settings;
-    this.layout =
+    this.layout = virtualLayoutSnapshot(
       kind === 'curtain'
         ? createVirtualCurtainLayout(curtainSettings)
-        : createVirtualDeviceLayout(ledCount, stringSettings);
+        : createVirtualDeviceLayout(ledCount, stringSettings)
+    );
   }
 
   get deviceName(): string {
@@ -74,14 +76,18 @@ export class VirtualDeviceDriver implements DeviceDriver {
   }
 
   get gridFlipX(): boolean {
-    return this.layout.curtain_settings?.flip ?? false;
+    return this.layout.preview.curtain_settings?.flip ?? false;
   }
 
-  async getLayout(): Promise<VirtualDeviceLayout> {
+  async getLayout(): Promise<DeviceLayout> {
+    return this.layout.device;
+  }
+
+  getVirtualLayout() {
     return this.layout;
   }
 
-  setVirtualLayout(update: VirtualLayoutUpdate, persist: (update: VirtualLayoutUpdate) => void): VirtualDeviceLayout {
+  setVirtualLayout(update: VirtualLayoutUpdate, persist: (update: VirtualLayoutUpdate) => void) {
     let layout: VirtualDeviceLayout;
     if ('curtain_settings' in update) {
       if (this.kind !== 'curtain') throw new Error('Curtain settings require a virtual Curtain');
@@ -91,9 +97,9 @@ export class VirtualDeviceDriver implements DeviceDriver {
       layout = createVirtualDeviceLayout(this.ledCount, update.settings);
     }
     persist(update);
-    this.layout = layout;
+    this.layout = virtualLayoutSnapshot(layout);
     this.revision++;
-    return layout;
+    return this.layout;
   }
 
   get supportedModes(): readonly DeviceModeType[] {

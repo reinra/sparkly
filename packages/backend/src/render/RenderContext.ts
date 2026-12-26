@@ -1,8 +1,12 @@
 import type { RgbFloat } from '../color/ColorFloat';
 import type { LedType, Rgb24 } from '../color/Color8bit';
-import type { PixelPoint, AnyEffect } from '../effects/Effect';
+import type { PixelPoint, AnyEffect, EffectGraphGeometry } from '../effects/Effect';
 import type { LedMapper, LedMappingOutput } from './LedMapper';
 import type { PixelLayout } from './PixelLayout';
+
+export interface EffectGeometry extends EffectGraphGeometry {
+  points: PixelPoint[];
+}
 
 // ── Interface ─────────────────────────────────────────────────────────
 
@@ -24,8 +28,8 @@ export interface RenderContext {
   /** LED profile type (rgb, rgbw, …). */
   getLedProfile(): Promise<LedType>;
 
-  /** LED points appropriate for the current effect type and mapping mode. */
-  getPoints(layout: PixelLayout): Promise<PixelPoint[]>;
+  /** LED points and graph geometry from the same layout snapshot. */
+  getGeometry(layout: PixelLayout): Promise<EffectGeometry>;
   /** Map the effect's virtual pixels to the device's physical LEDs. */
   getPixelLayout(ledCount: number): PixelLayout;
 

@@ -4,6 +4,11 @@ import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import type { SummaryResponseSchema } from './ApiContract';
 import type { DeviceModeType, SetLedMovieConfigRequestType } from './ApiClient';
 
+export interface DeviceLayout {
+  /** LED positions in frame order, using the same distance units on both axes. */
+  readonly coordinates: readonly { x: number; y: number }[];
+}
+
 export interface DeviceDriver {
   getIp(): string | undefined;
   readonly supportedModes: readonly DeviceModeType[];
@@ -30,7 +35,7 @@ export interface DeviceDriver {
   readonly layoutRevision?: number;
   /** Logical grid columns are reflected in the current layout. */
   readonly gridFlipX?: boolean;
-  getLayout?(): Promise<{ coordinates: { x: number; y: number }[] }>;
+  getLayout?(): Promise<DeviceLayout>;
   sendLedValues?(values: number[]): Promise<unknown>;
   postMovieFull?(
     data: Buffer,

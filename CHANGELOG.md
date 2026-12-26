@@ -23,6 +23,9 @@ Grouped by week, labeled with the Monday date.
 - Added **Alternating Columns** with editable Red & Blue, RGB, and Five Colors presets. The palette repeats across the columns, including a partial repeat when needed.
 - Added **Snow** for Curtains. White flakes fall smoothly down individual columns and build up from the bottom. Adjust the spawn chance and flake weight range. When the grid fills, it fades to black before the next snowfall. Movie recording stops after the fade.
 - Added **Christmas tree example** under **Layout → Wiring** in the 150-LED virtual String preview.
+- In a virtual device’s **Layout** menu, choose **Physical wiring**, **Graph**, or **No lines** under **Show lines**. The graph’s green outline marks the highest LED, and orange lines link separate groups. Sparkly remembers the line view in your browser for each virtual device.
+- Added **Graph Degree**, a static effect that colors LEDs from blue to red by their number of neighbors.
+- Added **Graph Worm**, with up to five individually colored worms that favor the least-visited neighbors, take longer to cross longer edges, and retrace dead ends. Choose stepped movement or a smooth fade between LEDs, and whether worms pass through or bounce when their heads meet.
 
 ## Week of 2026-03-09
 

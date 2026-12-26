@@ -24,6 +24,7 @@ import { createLiveEffectTarget, createMovieTarget, type MovieUploadProgress } f
 import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
+import { getLayoutGraph } from './render/LedGraph';
 import { getEffectGroup, type DeviceHelper, type LedMapping } from './DeviceHelper';
 import {
   AnimationMode,
@@ -523,11 +524,13 @@ export class DeviceService {
   }
 
   getVirtualLayout(deviceId: string) {
-    return this.getVirtualDriver(deviceId).getLayout();
+    const { preview, device } = this.getVirtualDriver(deviceId).getVirtualLayout();
+    return { ...preview, graph: getLayoutGraph(device) };
   }
 
   setVirtualLayout(deviceId: string, update: VirtualLayoutUpdate) {
-    return this.getVirtualDriver(deviceId).setVirtualLayout(update, saveVirtualDeviceLayout);
+    const { preview, device } = this.getVirtualDriver(deviceId).setVirtualLayout(update, saveVirtualDeviceLayout);
+    return { ...preview, graph: getLayoutGraph(device) };
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {

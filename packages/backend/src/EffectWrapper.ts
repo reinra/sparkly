@@ -189,7 +189,7 @@ export class EffectWrapper {
     this.speed.hidden = effect.animationMode === AnimationMode.Static;
     this.mappingMode.hidden = effect.pointType !== '1D' || effect.isSpatiallyUniform === true;
     this.rotation.hidden = effect.pointType !== '2D' || effect.isSpatiallyUniform === true;
-    this.mirror.hidden = effect.isSpatiallyUniform === true;
+    this.mirror.hidden = effect.pointType === 'graph' || effect.isSpatiallyUniform === true;
     this.ledsPerPixel.hidden = !this.supportsPixelGrouping;
     this.loopCycles.hidden = effect.animationMode !== AnimationMode.Loop;
   }

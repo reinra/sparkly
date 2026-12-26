@@ -2,10 +2,10 @@ import type { DeviceHelper } from '../DeviceHelper';
 import { EffectWrapper } from '../EffectWrapper';
 import type { RgbFloat } from '../color/ColorFloat';
 import type { LedType, Rgb24 } from '../color/Color8bit';
-import type { AnyEffect, PixelPoint, PixelPoint2D } from '../effects/Effect';
+import type { AnyEffect, PixelPoint2D } from '../effects/Effect';
 import type { LedMapper, LedMappingOutput } from '../render/LedMapper';
 import type { PixelLayout } from '../render/PixelLayout';
-import type { RenderContext } from '../render/RenderContext';
+import type { EffectGeometry, RenderContext } from '../render/RenderContext';
 
 export class DeviceRenderContext implements RenderContext {
   constructor(
@@ -34,12 +34,14 @@ export class DeviceRenderContext implements RenderContext {
     return this.effectWrapper.getPixelLayout(ledCount);
   }
 
-  async getPoints(layout: PixelLayout): Promise<PixelPoint[]> {
-    const points = await this.deviceHelper.getPoints(this.effectWrapper, layout);
+  async getGeometry(layout: PixelLayout): Promise<EffectGeometry> {
+    const geometry = await this.deviceHelper.getGeometry(this.effectWrapper, layout);
     if (this.effectWrapper.effect.pointType === '2D') {
-      return EffectWrapper.rotatePoints2D(points as PixelPoint2D[], this.effectWrapper.getRotation());
+      return {
+        points: EffectWrapper.rotatePoints2D(geometry.points as PixelPoint2D[], this.effectWrapper.getRotation()),
+      };
     }
-    return points;
+    return geometry;
   }
 
   floatTo8bitColor(colors: RgbFloat[]): Rgb24[] {

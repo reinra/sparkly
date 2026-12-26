@@ -1,3 +1,6 @@
+// Twinkly 2 reports X from -1 to 1 and Y from 0 to 1. The preview stores both axes in [0, 1].
+export const CHRISTMAS_TREE_ASPECT_RATIO = 2;
+
 // Captured from Twinkly 2 in LED order.
 export const CHRISTMAS_TREE_COORDINATES = [
   [0, 0.173218],

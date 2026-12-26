@@ -64,8 +64,8 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.set('Cache-Control', 'no-store').json(deviceService.getVirtualOutput(req.query.device_id));
   },
 
-  getVirtualLayout: async (req, res) => {
-    const layout = await deviceService.getVirtualLayout(req.query.device_id);
+  getVirtualLayout: (req, res) => {
+    const layout = deviceService.getVirtualLayout(req.query.device_id);
     res.set('Cache-Control', 'no-store').json(layout);
   },
 

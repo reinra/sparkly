@@ -6,7 +6,8 @@ import {
   type VirtualDeviceLayout,
   type VirtualDeviceLayoutSettings,
 } from '@sparkly/common/virtual-device';
-import { CHRISTMAS_TREE_COORDINATES } from './ChristmasTreeExample';
+import { CHRISTMAS_TREE_ASPECT_RATIO, CHRISTMAS_TREE_COORDINATES } from './ChristmasTreeExample';
+import type { DeviceLayout } from './DeviceDriver';
 
 export const DEFAULT_VIRTUAL_CURTAIN_LAYOUT: Readonly<VirtualCurtainLayoutSettings> = { mode: 'ideal', flip: false };
 
@@ -45,12 +46,30 @@ const ASPECT_RATIOS: Record<VirtualDeviceLayoutSettings['aspect_ratio'], number>
 
 const PRESET_GEOMETRY: {
   [Preset in (typeof VIRTUAL_STRING_LAYOUT_PRESETS)[number] as Preset['mode']]: {
-    aspectRatio: number;
+    previewAspectRatio: number;
+    sourceAspectRatio: number;
     coordinates: readonly (readonly [number, number])[] & { length: Preset['ledCount'] };
   };
 } = {
-  'christmas-tree-example': { aspectRatio: 1, coordinates: CHRISTMAS_TREE_COORDINATES },
+  'christmas-tree-example': {
+    previewAspectRatio: 1,
+    sourceAspectRatio: CHRISTMAS_TREE_ASPECT_RATIO,
+    coordinates: CHRISTMAS_TREE_COORDINATES,
+  },
 };
+
+export function virtualLayoutSnapshot(preview: VirtualDeviceLayout) {
+  const { coordinates, settings, aspect_ratio } = preview;
+  const preset = getVirtualStringLayoutPreset(settings?.mode);
+  const quarterTurn = settings?.rotation === 90 || settings?.rotation === 270;
+  const sourceRatio = preset ? PRESET_GEOMETRY[preset.mode].sourceAspectRatio : aspect_ratio;
+  const [scaleX, scaleY] = preset && quarterTurn ? [1, sourceRatio] : [sourceRatio, 1];
+  const device: DeviceLayout = {
+    coordinates:
+      scaleX === 1 && scaleY === 1 ? coordinates : coordinates.map(({ x, y }) => ({ x: x * scaleX, y: y * scaleY })),
+  };
+  return { preview, device };
+}
 
 const SPIRAL_TURNS = 3.5;
 const CURVE_SAMPLES_PER_TURN = 360;
@@ -178,10 +197,10 @@ export function createVirtualDeviceLayout(count: number, settings: VirtualDevice
     if (count !== preset.ledCount) {
       throw new Error(`${preset.name} requires ${preset.ledCount} LEDs`);
     }
-    const { aspectRatio, coordinates } = PRESET_GEOMETRY[preset.mode];
+    const { previewAspectRatio, coordinates } = PRESET_GEOMETRY[preset.mode];
     return {
       settings: { ...settings },
-      aspect_ratio: quarterTurn ? 1 / aspectRatio : aspectRatio,
+      aspect_ratio: quarterTurn ? 1 / previewAspectRatio : previewAspectRatio,
       coordinates: coordinates.map(([x, y], id) => orientLed(id, x, y, rotation, flip)),
     };
   }

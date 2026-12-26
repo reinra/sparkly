@@ -1,7 +1,6 @@
-import type { ParameterLayoutEntry } from '@sparkly/common';
 import type { LedType } from '../color/Color8bit';
-import { RgbFloat } from '../color/ColorFloat';
-import { EffectParameterView, ParameterValue } from '../EffectParameters';
+import type { RgbFloat } from '../color/ColorFloat';
+import type { EffectParameterLayoutEntry, EffectParameterView, ParameterValue } from '../EffectParameters';
 
 export enum AnimationMode {
   // Single frame.
@@ -25,7 +24,15 @@ export type EffectContextGeneric<T extends AnimationMode> = T extends AnimationM
       ? EffectContextSequence
       : never;
 
-export interface EffectContextBase {
+export interface EffectGraphGeometry {
+  /** Index of the topmost graph point, with ties resolved from left to right. */
+  readonly graphStartIndex?: number;
+  readonly graphEdges?: readonly GraphEdge[];
+  /** Median positive edge length, or zero when there are no positive lengths. */
+  readonly graphMedianEdgeDistance?: number;
+}
+
+export interface EffectContextBase extends EffectGraphGeometry {
   // 1. CHANGING LESS
   // Integer, total number of virtual pixels in the effect buffer
   readonly pixelCount: number;
@@ -77,9 +84,27 @@ export interface PixelPoint2DGrid {
   readonly row: number;
 }
 
-export type PixelPoint = PixelPoint1D | PixelPoint2D | PixelPoint2DGrid;
+export interface PixelPointGraph {
+  readonly index: number;
+  readonly neighbors: GraphNeighbor[];
+}
 
-export type PixelPointType = '1D' | '2D' | '2D-grid';
+export interface GraphNeighbor {
+  readonly index: number;
+  /** Edge length in the layout’s shared X/Y units. */
+  readonly distance: number;
+}
+
+export interface GraphEdge {
+  readonly from: number;
+  readonly to: number;
+  /** Euclidean length in the layout’s shared X/Y units. */
+  readonly distance: number;
+}
+
+export type PixelPoint = PixelPoint1D | PixelPoint2D | PixelPoint2DGrid | PixelPointGraph;
+
+export type PixelPointType = '1D' | '2D' | '2D-grid' | 'graph';
 
 export type EffectUnion<P extends PixelPoint> = EffectStatic<P> | EffectLoop<P> | EffectSequence<P>;
 
@@ -121,7 +146,7 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
 
   // Allow to change certain parameters of the effect at runtime (e.g. colors, etc.)
   readonly parameters?: EffectParameterView;
-  readonly parameterLayout?: readonly ParameterLayoutEntry[];
+  readonly parameterLayout?: readonly EffectParameterLayoutEntry[];
 
   // Self-identification: either effectId+effectName or getPresets() must be provided at registration time.
   readonly effectId?: string;

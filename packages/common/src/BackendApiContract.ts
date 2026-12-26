@@ -273,7 +273,7 @@ const EffectParameterSchema = z.discriminatedUnion('type', [
   MultiColorEffectParameterSchema,
 ]);
 
-const PixelPointTypeSchema = z.enum(['1D', '2D', '2D-grid']);
+const PixelPointTypeSchema = z.enum(['1D', '2D', '2D-grid', 'graph']);
 
 const EffectInfoSchema = z.object({
   id: z.string(),
@@ -500,11 +500,28 @@ export const VirtualCurtainLayoutSettingsSchema = z
   })
   .strict();
 
+const LedIndexSchema = z.number().int().nonnegative();
+const LedDistanceSchema = z.number().finite().nonnegative();
+const LedGraphPointSchema = z.object({
+  index: LedIndexSchema,
+  neighbors: z.array(z.object({ index: LedIndexSchema, distance: LedDistanceSchema })),
+});
+const LedGraphSchema = z.object({
+  startIndex: LedIndexSchema,
+  points: z.array(LedGraphPointSchema),
+  edges: z.array(z.object({ from: LedIndexSchema, to: LedIndexSchema, distance: LedDistanceSchema })),
+  medianEdgeDistance: LedDistanceSchema,
+  bridgeEdges: z.array(z.tuple([LedIndexSchema, LedIndexSchema])),
+});
+
+export type LedGraph = z.infer<typeof LedGraphSchema>;
+
 const VirtualLayoutGeometrySchema = z.object({
   /** Width-to-height ratio after rotation. */
   aspect_ratio: z.number().positive(),
   /** LED coordinates in a unit rectangle, in RGB frame order, with Y increasing upward. */
   coordinates: GetLedMappingResponseSchema.shape.coordinates,
+  graph: LedGraphSchema,
 });
 
 const VirtualDeviceLayoutSchema = z.union([
