@@ -26,6 +26,7 @@ Grouped by week, labeled with the Monday date.
 - In a virtual device’s **Layout** menu, choose **Physical wiring**, **Graph**, or **No lines** under **Show lines**. The graph’s green outline marks the highest LED, and orange lines link separate groups. Sparkly remembers the line view in your browser for each virtual device.
 - Added **Graph Degree**, a static effect that colors LEDs from blue to red by their number of neighbors.
 - Added **Graph Worm**, with up to five individually colored worms that favor the least-visited neighbors, take longer to cross longer edges, and retrace dead ends. Choose stepped movement or a smooth fade between LEDs, and whether worms pass through or bounce when their heads meet.
+- Graph Worm’s controls show worm colors on the count slider, a fading trail on the length slider, and icons for movement and collisions. Color rows in palette sections are more compact.
 
 ## Week of 2026-03-09
 

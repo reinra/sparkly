@@ -84,12 +84,12 @@
 
 <style>
   .control-group {
-    margin-bottom: 1rem;
+    margin-bottom: var(--color-parameter-margin, 1rem);
   }
 
   .color-group {
     display: block;
-    padding: 0.35rem 0;
+    padding: var(--color-parameter-padding, 0.35rem) 0;
   }
 
   .color-row {

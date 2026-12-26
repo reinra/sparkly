@@ -1,3 +1,4 @@
+import { RangeTrack } from '@sparkly/common';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { ParameterType, hslColorValue, type OptionEffectParameter } from '../../ParameterTypes';
 import { GREEN_HSL_COLOR, WHITE_HSL_COLOR } from '../../color/Hsl';
@@ -45,6 +46,11 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
       min: 1,
       max: DEFAULT_COLORS.length,
       step: 1,
+      presentation: {
+        track: RangeTrack.DISCRETE,
+        endpointIcons: 'worm-count',
+        stepColorParameterIds: this.colors.map(({ id }) => id),
+      },
     },
     (_parameter, _oldValue, count) => {
       const wormCount = Math.round(count);
@@ -59,8 +65,18 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
     type: ParameterType.OPTION,
     value: MovementStyle.Stepped,
     options: [
-      { value: MovementStyle.Stepped, label: 'Stepped', description: 'Light the next LED when the head reaches it.' },
-      { value: MovementStyle.Smooth, label: 'Smooth', description: 'Fade between the two LEDs during each step.' },
+      {
+        value: MovementStyle.Stepped,
+        label: 'Stepped',
+        description: 'Light the next LED when the head reaches it.',
+        icon: { type: 'motion', design: 'stepped' },
+      },
+      {
+        value: MovementStyle.Smooth,
+        label: 'Smooth',
+        description: 'Fade between the two LEDs during each step.',
+        icon: { type: 'motion', design: 'smooth' },
+      },
     ],
   });
   private readonly collision: OptionEffectParameter = this.parameters.register({
@@ -71,8 +87,8 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
     value: CollisionMode.PassThrough,
     hidden: true,
     options: [
-      { value: CollisionMode.PassThrough, label: 'Pass through' },
-      { value: CollisionMode.Bounce, label: 'Bounce' },
+      { value: CollisionMode.PassThrough, label: 'Pass through', icon: { type: 'motion', design: 'pass-through' } },
+      { value: CollisionMode.Bounce, label: 'Bounce', icon: { type: 'motion', design: 'bounce' } },
     ],
   });
   readonly trailLength = this.parameters.register({
@@ -85,6 +101,7 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
     max: 30,
     step: 1,
     unit: 'steps',
+    presentation: { track: RangeTrack.TRAIL, endpointIcons: 'trail-length' },
   });
   readonly parameterLayout = [
     { parameter: this.wormCount.id },

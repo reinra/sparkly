@@ -100,6 +100,29 @@
               <path d="M5 3v10m6-10v10M2 7h3m6 0h3m-12 3h3m6 0h3" />
             {/if}
           </svg>
+        {:else if option.icon?.type === 'motion'}
+          <svg
+            class="option-icon geometry-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            {#if option.icon.design === 'stepped'}
+              <path d="M3 8h.1M8 8h.1m4.9 0h.1" stroke-width="2.6" />
+            {:else if option.icon.design === 'smooth'}
+              <path d="M3 8h10" opacity=".4" />
+              <circle cx="3" cy="8" r="1.6" fill="currentColor" stroke="none" opacity=".55" />
+              <circle cx="13" cy="8" r="1.6" fill="currentColor" stroke="none" />
+            {:else if option.icon.design === 'pass-through'}
+              <path d="m2.5 12.5 10.5-9m-4 0h4v4M2.5 3.5 13 12.5m0-4v4H9" />
+            {:else}
+              <path d="M2 5h2.5a3 3 0 0 1 0 6H2m2-2-2 2 2 2m10-8h-2.5a3 3 0 0 0 0 6H14m-2-2 2 2-2 2" />
+            {/if}
+          </svg>
         {:else if option.icon?.type === 'rotation'}
           <svg class="option-icon geometry-icon" viewBox="0 0 16 16" aria-hidden="true">
             <rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.5" />

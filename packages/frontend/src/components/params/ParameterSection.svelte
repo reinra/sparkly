@@ -43,7 +43,7 @@
   }
 </script>
 
-<div class="parameter-section">
+<div class="parameter-section" class:palette-section={section.icon === 'palette'}>
   <button type="button" id={`${id}-heading`} aria-expanded={expanded} aria-controls={`${id}-controls`} onclick={toggle}>
     {#if section.icon}
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -92,6 +92,11 @@
   .section-controls {
     padding: 0.25rem 0.5rem;
     border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .palette-section .section-controls {
+    --color-parameter-margin: 0;
+    --color-parameter-padding: 0.18rem;
   }
 
   svg {

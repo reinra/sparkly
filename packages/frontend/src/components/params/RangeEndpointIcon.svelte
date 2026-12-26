@@ -75,6 +75,14 @@
       min: { label: 'Lighter midtones', outline: 'M4 20C6 10 11 6 20 4' },
       max: { label: 'Darker midtones', outline: 'M4 20C13 18 18 14 20 4' },
     },
+    'worm-count': {
+      min: { label: 'One worm', outline: 'M12 12h.1' },
+      max: { label: 'Five worms', outline: 'M4 12h.1M8 12h.1M12 12h.1M16 12h.1M20 12h.1' },
+    },
+    'trail-length': {
+      min: { label: 'Short trail', outline: 'M15 12h4' },
+      max: { label: 'Long trail', outline: 'M6 12h.1M9 12h.1M12 12h1m2 0h4' },
+    },
   };
 
   let { design, end }: { design: RangeEndpointIcons; end: 'min' | 'max' } = $props();

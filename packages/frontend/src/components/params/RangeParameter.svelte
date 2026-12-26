@@ -6,11 +6,12 @@
     param: RangeEffectParameter;
     value: number;
     warning?: string;
+    stepColors?: (string | undefined)[];
     onchange: (value: number) => void;
     onregister?: (element: HTMLElement | null) => void;
   }
 
-  let { param, value, warning, onchange, onregister }: Props = $props();
+  let { param, value, warning, stepColors, onchange, onregister }: Props = $props();
 
   const percentOnTrack = (value: number, min: number, max: number) =>
     max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
@@ -30,6 +31,8 @@
   );
   let signed = $derived(referenceValue === 0 && param.min < 0 && param.max > 0);
   let tickCount = $derived(track === RangeTrack.DISCRETE ? Math.round((param.max - param.min) / step) + 1 : 0);
+  let coloredSteps = $derived(tickCount > 1 && Boolean(stepColors?.length));
+  let activeStep = $derived(Math.round((value - param.min) / step));
   let referenceText = $derived(
     referenceValue === undefined ? '' : formatValue(scaleValue(referenceValue, displayScale), unit)
   );
@@ -87,7 +90,13 @@
       {#if unit}<span aria-hidden="true">{unit}</span>{/if}
     </div>
   </div>
-  <div class="range-control" data-track={track} style:--fill={`${fill}%`}>
+  <div
+    class="range-control"
+    class:colored-steps={coloredSteps}
+    data-track={track}
+    style:--fill={`${fill}%`}
+    style:--thumb-color={coloredSteps ? stepColors?.[activeStep] : undefined}
+  >
     {#if presentation?.endpointIcons}
       <RangeEndpointIcon design={presentation.endpointIcons} end="min" />
     {:else if track === RangeTrack.SPEED}
@@ -114,7 +123,12 @@
         {/if}
         {#if tickCount > 1}
           {#each Array(tickCount) as _, index}
-            <span class="discrete-tick" style:left={`${(index / (tickCount - 1)) * 100}%`}></span>
+            <span
+              class={coloredSteps ? 'step-dot' : 'discrete-tick'}
+              class:active-step={coloredSteps && index <= activeStep}
+              style:left={`${(index / (tickCount - 1)) * 100}%`}
+              style:--step-color={stepColors?.[index]}
+            ></span>
           {/each}
         {/if}
         {#if referencePosition !== undefined}
@@ -244,6 +258,20 @@
       linear-gradient(to right, var(--color-info) var(--fill), var(--color-range-track) var(--fill));
   }
 
+  .range-control[data-track='trail'] {
+    --thumb-color: var(--color-info);
+    --track-background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-info) 16%, var(--color-range-track)),
+      var(--color-info) var(--fill),
+      var(--color-range-track) var(--fill)
+    );
+  }
+
+  .range-control.colored-steps {
+    --track-background: var(--color-range-track);
+  }
+
   .range-control[data-track='brightness'] {
     --track-background: linear-gradient(to right, #161619, #fafafa);
   }
@@ -349,6 +377,22 @@
     opacity: 0.65;
   }
 
+  .step-dot {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+    border-radius: 50%;
+    background: var(--color-range-track);
+  }
+
+  .step-dot.active-step {
+    background: var(--step-color, var(--color-info));
+  }
+
   .reference-caption,
   .endpoint-labels,
   .range-warning {
@@ -394,7 +438,7 @@
     height: var(--thumb-size);
     border: 2px solid #fff;
     border-radius: 50%;
-    background: #222;
+    background: var(--thumb-color, #222);
     box-shadow: 0 0 0 1px #222;
     appearance: none;
   }
@@ -405,7 +449,7 @@
     height: var(--thumb-size);
     border: 2px solid #fff;
     border-radius: 50%;
-    background: #222;
+    background: var(--thumb-color, #222);
     box-shadow: 0 0 0 1px #222;
   }
 
@@ -432,6 +476,16 @@
     .discrete-tick {
       background: CanvasText;
       forced-color-adjust: none;
+    }
+
+    .step-dot {
+      border-color: CanvasText;
+      background: Canvas;
+      forced-color-adjust: none;
+    }
+
+    .step-dot.active-step {
+      background: Highlight;
     }
   }
 </style>

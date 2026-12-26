@@ -63,6 +63,7 @@ export const RangeTrack = {
   DENSITY: 'density',
   DISCRETE: 'discrete',
   DURATION: 'duration',
+  TRAIL: 'trail',
 } as const;
 
 // Request/Response schemas for backend API
@@ -117,6 +118,8 @@ const RangeEndpointIconsSchema = z.enum([
   'raindrop-chance',
   'hue-step',
   'gamma-curve',
+  'worm-count',
+  'trail-length',
 ]);
 
 export type RangeEndpointIcons = z.infer<typeof RangeEndpointIconsSchema>;
@@ -127,6 +130,8 @@ const RangePresentationSchema = z.object({
   // 'hue' displays a 0–1 turn as 0–360 degrees. 'discrete' draws a tick at each step of a small range.
   // 'duration' uses a timeline pattern over the filled track.
   track: z.nativeEnum(RangeTrack).optional(),
+  // Local color parameter IDs for the ticks of a discrete range, in ascending step order.
+  stepColorParameterIds: z.array(z.string().min(1)).optional(),
   // Wire key for the matched glyphs at the minimum and maximum ends, such as 'block-length'.
   endpointIcons: RangeEndpointIconsSchema.optional(),
   // Fixed tick position in the same scale as min, max and value, before any display conversion.
@@ -207,6 +212,10 @@ const OptionIconSchema = z.discriminatedUnion('type', [
     type: z.literal('timing'),
     // Clock and film glyph keys for timing options.
     design: z.enum(['clock', 'film']),
+  }),
+  z.object({
+    type: z.literal('motion'),
+    design: z.enum(['stepped', 'smooth', 'pass-through', 'bounce']),
   }),
 ]);
 
