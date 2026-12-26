@@ -21,6 +21,7 @@ Grouped by week, labeled with the Monday date.
 - Physical and virtual Curtains now support 2D effects that address pixels by row and column. The test effects include row and column scans and a white frame with both diagonals.
 - Added **Grid Bouncing Ball** with Incremental and Random presets. In Random mode, the ball crosses the intervening columns along the top row before dropping.
 - Added **Alternating Columns** with editable Red & Blue, RGB, and Five Colors presets. The palette repeats across the columns, including a partial repeat when needed.
+- Added **Snow** for Curtains. White flakes fall smoothly down individual columns and build up from the bottom. Adjust the spawn chance and flake weight range. When the grid fills, it fades to black before the next snowfall. Movie recording stops after the fade.
 
 ## Week of 2026-03-09
 
