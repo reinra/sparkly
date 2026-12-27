@@ -1,31 +1,60 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { SvelteSet } from 'svelte/reactivity';
   import { useI18n } from '$lib/i18n/i18n.svelte';
   import { deviceErrorMessage } from '$lib/i18n/deviceErrors';
   import { backendClient } from '../FrontendApiClient';
-  import type { DiscoveredDevice } from '@sparkly/common';
+  import { deviceStore } from '../stores/DeviceStore.svelte';
+  import {
+    CURTAIN_210,
+    VIRTUAL_DEVICE_LED_COUNT,
+    type DiscoveredDevice,
+    type VirtualDeviceKind,
+  } from '@sparkly/common';
 
   const i18n = useI18n();
   const { t } = i18n;
 
   interface Props {
-    /** Called when the dialog should be closed (after success or cancel) */
+    /** Reports whether any devices were added before closing. */
     onclose: (added: boolean) => void;
   }
 
   let { onclose }: Props = $props();
+  const dialogId = $props.id();
+
+  const DeviceTab = {
+    Physical: 'physical',
+    Virtual: 'virtual',
+  } as const;
+  type DeviceTab = (typeof DeviceTab)[keyof typeof DeviceTab];
+
+  const tabs = [DeviceTab.Physical, DeviceTab.Virtual];
+  let activeTab = $state<DeviceTab>(DeviceTab.Physical);
+
+  const ledCountPresets = [60, 100, VIRTUAL_DEVICE_LED_COUNT.default, 250, 400, 500, 750];
+  let virtualDeviceKind = $state<VirtualDeviceKind>('string');
+  let selectedCount = $state<number | 'custom'>(VIRTUAL_DEVICE_LED_COUNT.default);
+  let customCount = $state<number>();
+  let creatingVirtualDevice = $state(false);
+  let virtualDeviceError = $state('');
+  const hasVirtualDevice = $derived(deviceStore.devices.some((device) => device.capabilities.virtualOutput));
+  const canCreateVirtualDevice = $derived(deviceStore.initialLoadDone && !deviceStore.error && !hasVirtualDevice);
 
   // ── Discovery state ──
   let scanning = $state(true);
   let scanError = $state('');
   let discoveredDevices = $state<DiscoveredDevice[]>([]);
-  let addingIp = $state<string | null>(null);
 
-  // ── Manual-add state ──
-  let ip = $state('192.168.0.');
-  let submitting = $state(false);
+  // ── Add state ──
+  const defaultIp = '192.168.0.';
+  let ip = $state(defaultIp);
+  let pendingAdd = $state<{ ip: string; manual: boolean } | null>(null);
+  const addedIps = new SvelteSet<string>();
+  const busy = $derived(!!pendingAdd || creatingVirtualDevice);
+  const canAddManually = $derived(!busy && !!ip.trim() && ip.trim() !== defaultIp);
   let resultMessage = $state('');
   let resultSuccess = $state(false);
-  let done = $state(false);
 
   // ── Start scanning on mount ──
   runDiscovery();
@@ -49,183 +78,318 @@
     }
   }
 
-  async function addDiscoveredDevice(device: DiscoveredDevice) {
-    if (addingIp || submitting) return;
+  async function addDevice(deviceIp: string, manual: boolean) {
+    if (busy) return;
 
-    addingIp = device.ip;
+    pendingAdd = { ip: deviceIp, manual };
     resultMessage = '';
+    resultSuccess = false;
 
     try {
       const response = await backendClient.addDevice({
-        body: { ip: device.ip },
+        body: { ip: deviceIp },
       });
 
       if (response.status === 200) {
         const body = response.body;
         if (body.success) {
+          addedIps.add(deviceIp);
+          if (manual) ip = defaultIp;
           resultSuccess = true;
           resultMessage = t('addDeviceDialog.connected', { name: body.deviceName });
-          done = true;
         } else {
-          resultSuccess = false;
           resultMessage = deviceErrorMessage(i18n, body, 'addDeviceDialog.addFailed');
         }
       } else {
-        resultSuccess = false;
         const errorBody = response.body as { error: string };
         resultMessage = deviceErrorMessage(i18n, errorBody, 'addDeviceDialog.serverError');
       }
     } catch {
-      resultSuccess = false;
-      resultMessage = t('addDeviceDialog.connectionFailed');
+      resultMessage = manual ? t('addDeviceDialog.checkServer') : t('addDeviceDialog.connectionFailed');
     } finally {
-      addingIp = null;
+      pendingAdd = null;
     }
   }
 
-  async function handleSubmit() {
-    if (!ip.trim() || submitting) return;
+  function handleSubmit() {
+    if (canAddManually) addDevice(ip.trim(), true);
+  }
 
-    submitting = true;
-    resultMessage = '';
+  function closeDialog() {
+    if (!busy) onclose(addedIps.size > 0);
+  }
 
+  function selectTab(tab: DeviceTab) {
+    if (!busy) activeTab = tab;
+  }
+
+  function handleTabKeydown(event: KeyboardEvent) {
+    if (busy) return;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        selectTab(activeTab === DeviceTab.Physical ? DeviceTab.Virtual : DeviceTab.Physical);
+        break;
+      case 'Home':
+        selectTab(DeviceTab.Physical);
+        break;
+      case 'End':
+        selectTab(DeviceTab.Virtual);
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    document.getElementById(`${dialogId}-tab-${activeTab}`)?.focus();
+  }
+
+  async function createVirtualDevice(event: SubmitEvent) {
+    event.preventDefault();
+    const ledCount = selectedCount === 'custom' ? customCount : selectedCount;
+    if (busy || !canCreateVirtualDevice || (virtualDeviceKind === 'string' && ledCount === undefined)) return;
+
+    creatingVirtualDevice = true;
+    virtualDeviceError = '';
     try {
-      const response = await backendClient.addDevice({
-        body: { ip: ip.trim() },
-      });
-
-      if (response.status === 200) {
-        const body = response.body;
-        if (body.success) {
-          resultSuccess = true;
-          resultMessage = t('addDeviceDialog.connected', { name: body.deviceName });
-          done = true;
+      const body =
+        virtualDeviceKind === 'curtain'
+          ? { kind: 'curtain' as const }
+          : { kind: 'string' as const, led_count: ledCount };
+      const result = await backendClient.tryVirtualDevice({ body });
+      if (result.status === 200) {
+        if (result.body.success) {
+          await deviceStore.fetchDevice(result.body.deviceId);
+          await goto(`/devices/${result.body.deviceId}`);
+          onclose(addedIps.size > 0);
         } else {
-          resultSuccess = false;
-          resultMessage = deviceErrorMessage(i18n, body, 'addDeviceDialog.addFailed');
+          virtualDeviceError = deviceErrorMessage(i18n, result.body, 'devices.createFailed');
+          await deviceStore.fetchAllDevices();
         }
       } else {
-        resultSuccess = false;
-        const errorBody = response.body as { error: string };
-        resultMessage = deviceErrorMessage(i18n, errorBody, 'addDeviceDialog.serverError');
+        virtualDeviceError = t('devices.createFailed');
       }
     } catch {
-      resultSuccess = false;
-      resultMessage = t('addDeviceDialog.checkServer');
+      virtualDeviceError = t('devices.createFailed');
     } finally {
-      submitting = false;
-    }
-  }
-
-  function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'Enter' && !submitting && !done) {
-      handleSubmit();
-    } else if (event.key === 'Escape') {
-      onclose(done && resultSuccess);
+      creatingVirtualDevice = false;
     }
   }
 </script>
 
+<svelte:window
+  onkeydown={(event) => {
+    if (event.key === 'Escape') closeDialog();
+  }}
+/>
+
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="overlay" onclick={() => onclose(done && resultSuccess)}>
+<div class="overlay" onclick={closeDialog}>
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
-    <h3>{t('addDeviceDialog.addDevice')}</h3>
+    <h3 id={`${dialogId}-title`}>{t('addDeviceDialog.addDevice')}</h3>
+    <button
+      type="button"
+      class="dialog-close"
+      aria-label={t('addDeviceDialog.close')}
+      title={t('addDeviceDialog.close')}
+      onclick={closeDialog}
+      disabled={busy}
+    >
+      <span aria-hidden="true">×</span>
+    </button>
 
-    <!-- ── Discovery section ── -->
-    <div class="section-label">{t('addDeviceDialog.devicesOnNetwork')}</div>
-
-    {#if scanning}
-      <div class="status-row">
-        <span class="status-icon spinning">&#9881;</span>
-        <span class="status-label">{t('addDeviceDialog.scanningNetwork')}</span>
-      </div>
-    {:else if scanError}
-      <div class="result-message error">
-        <span class="result-icon">&#10007;</span>
-        {scanError}
-      </div>
-      <button class="rescan-button" onclick={runDiscovery} disabled={done}>{t('addDeviceDialog.rescan')}</button>
-    {:else if discoveredDevices.length === 0}
-      <div class="empty-message">{t('addDeviceDialog.noDevicesFoundOnTheNetwork')}</div>
-      <button class="rescan-button" onclick={runDiscovery} disabled={done}>{t('addDeviceDialog.rescan')}</button>
-    {:else}
-      <div class="device-list">
-        {#each discoveredDevices as device (device.ip)}
-          <div class="device-row" class:already-added={device.alreadyAdded}>
-            <div class="device-info">
-              <span class="device-name">{device.deviceName}</span>
-              <span class="device-details">
-                <span class="device-ip">{device.ip}</span>
-                {#if device.ledCount}
-                  <span class="device-leds">{device.ledCount} {t('addDeviceDialog.leds')}</span>
-                {/if}
-              </span>
-            </div>
-            {#if device.alreadyAdded}
-              <span class="badge-added">{t('addDeviceDialog.added')}</span>
-            {:else if addingIp === device.ip}
-              <span class="status-icon spinning small">&#9881;</span>
-            {:else}
-              <button
-                class="add-row-button"
-                onclick={() => addDiscoveredDevice(device)}
-                disabled={done || !!addingIp || submitting}
-              >
-                {t('addDeviceDialog.add')}
-              </button>
-            {/if}
-          </div>
-        {/each}
-      </div>
-      <button class="rescan-button" onclick={runDiscovery} disabled={scanning || done}
-        >{t('addDeviceDialog.rescan')}</button
-      >
-    {/if}
-
-    <!-- ── Divider ── -->
-    <div class="divider">
-      <span class="divider-text">{t('addDeviceDialog.orEnterIpManually')}</span>
+    <div class="tab-bar" role="tablist" aria-labelledby={`${dialogId}-title`}>
+      {#each tabs as tab (tab)}
+        <button
+          type="button"
+          role="tab"
+          class="tab-button"
+          id={`${dialogId}-tab-${tab}`}
+          aria-controls={`${dialogId}-panel-${tab}`}
+          aria-selected={activeTab === tab}
+          aria-disabled={busy}
+          tabindex={activeTab === tab ? 0 : -1}
+          onclick={() => selectTab(tab)}
+          onkeydown={handleTabKeydown}
+        >
+          {tab === DeviceTab.Physical ? t('addDeviceDialog.physicalDevice') : t('addDeviceDialog.virtualDevice')}
+        </button>
+      {/each}
     </div>
 
-    <!-- ── Manual IP input ── -->
-    <!-- svelte-ignore a11y_autofocus -->
-    <input
-      type="text"
-      class="ip-input"
-      bind:value={ip}
-      onkeydown={handleKeydown}
-      disabled={submitting || done}
-      placeholder="192.168.0.100"
-    />
+    <div
+      role="tabpanel"
+      id={`${dialogId}-panel-${DeviceTab.Physical}`}
+      aria-labelledby={`${dialogId}-tab-${DeviceTab.Physical}`}
+      hidden={activeTab !== DeviceTab.Physical}
+      tabindex="0"
+    >
+      <!-- ── Discovery section ── -->
+      <div class="section-label">{t('addDeviceDialog.devicesOnNetwork')}</div>
 
-    {#if resultMessage}
-      <div class="result-message" class:success={resultSuccess} class:error={!resultSuccess}>
-        <span class="result-icon">
-          {#if resultSuccess}&#10003;{:else}&#10007;{/if}
-        </span>
-        {resultMessage}
-      </div>
-    {/if}
+      {#if scanning}
+        <div class="status-row">
+          <span class="status-icon spinning">&#9881;</span>
+          <span class="status-label">{t('addDeviceDialog.scanningNetwork')}</span>
+        </div>
+      {:else if scanError}
+        <div class="result-message error">
+          <span class="result-icon">&#10007;</span>
+          {scanError}
+        </div>
+        <button class="rescan-button" onclick={runDiscovery} disabled={!!pendingAdd}
+          >{t('addDeviceDialog.rescan')}</button
+        >
+      {:else if discoveredDevices.length === 0}
+        <div class="empty-message">{t('addDeviceDialog.noDevicesFoundOnTheNetwork')}</div>
+        <button class="rescan-button" onclick={runDiscovery} disabled={!!pendingAdd}
+          >{t('addDeviceDialog.rescan')}</button
+        >
+      {:else}
+        <div class="device-list">
+          {#each discoveredDevices as device (device.ip)}
+            {@const alreadyAdded = device.alreadyAdded || addedIps.has(device.ip)}
+            <div class="device-row" class:already-added={alreadyAdded}>
+              <div class="device-info">
+                <span class="device-name">{device.deviceName}</span>
+                <span class="device-details">
+                  <span class="device-ip">{device.ip}</span>
+                  {#if device.ledCount}
+                    <span class="device-leds">{device.ledCount} {t('addDeviceDialog.leds')}</span>
+                  {/if}
+                </span>
+              </div>
+              {#if alreadyAdded}
+                <span class="badge-added">{t('addDeviceDialog.added')}</span>
+              {:else if pendingAdd?.ip === device.ip}
+                <span class="status-icon spinning small">&#9881;</span>
+              {:else}
+                <button class="add-row-button" onclick={() => addDevice(device.ip, false)} disabled={!!pendingAdd}>
+                  {t('addDeviceDialog.add')}
+                </button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+        <button class="rescan-button" onclick={runDiscovery} disabled={!!pendingAdd}
+          >{t('addDeviceDialog.rescan')}</button
+        >
+      {/if}
 
-    {#if submitting}
-      <div class="status-row">
-        <span class="status-icon spinning">&#9881;</span>
-        <span class="status-label">{t('addDeviceDialog.connecting')}</span>
+      <!-- ── Divider ── -->
+      <div class="divider">
+        <span class="divider-text">{t('addDeviceDialog.orEnterIpManually')}</span>
       </div>
-    {/if}
+
+      <!-- ── Manual IP input ── -->
+      <!-- svelte-ignore a11y_autofocus -->
+      <input
+        type="text"
+        class="ip-input"
+        bind:value={ip}
+        onkeydown={(event) => {
+          if (event.key === 'Enter') handleSubmit();
+        }}
+        disabled={!!pendingAdd}
+        placeholder="192.168.0.100"
+      />
+
+      {#if resultMessage}
+        <div class="result-message" class:success={resultSuccess} class:error={!resultSuccess}>
+          <span class="result-icon">
+            {#if resultSuccess}&#10003;{:else}&#10007;{/if}
+          </span>
+          {resultMessage}
+        </div>
+      {/if}
+
+      {#if pendingAdd?.manual}
+        <div class="status-row">
+          <span class="status-icon spinning">&#9881;</span>
+          <span class="status-label">{t('addDeviceDialog.connecting')}</span>
+        </div>
+      {/if}
+    </div>
+
+    <div
+      role="tabpanel"
+      id={`${dialogId}-panel-${DeviceTab.Virtual}`}
+      aria-labelledby={`${dialogId}-tab-${DeviceTab.Virtual}`}
+      hidden={activeTab !== DeviceTab.Virtual}
+      tabindex="0"
+    >
+      {#if canCreateVirtualDevice || creatingVirtualDevice}
+        <form id={`${dialogId}-virtual-form`} class="virtual-device-form" onsubmit={createVirtualDevice}>
+          <label>
+            {t('devices.virtualDeviceType')}
+            <select bind:value={virtualDeviceKind} disabled={creatingVirtualDevice}>
+              <option value="string">{t('devices.string')}</option>
+              <option value="curtain">{t('devices.curtain')}</option>
+            </select>
+          </label>
+          {#if virtualDeviceKind === 'curtain'}
+            <p class="curtain-dimensions">
+              {t('devices.curtainDimensions', {
+                columns: CURTAIN_210.columns,
+                rows: CURTAIN_210.rows,
+                count: CURTAIN_210.ledCount,
+              })}
+            </p>
+          {:else}
+            <label>
+              {t('devices.virtualDeviceLeds')}
+              <select bind:value={selectedCount} disabled={creatingVirtualDevice}>
+                {#each ledCountPresets as count (count)}
+                  <option value={count}>{count}</option>
+                {/each}
+                <option value="custom">{t('devices.custom')}</option>
+              </select>
+            </label>
+            {#if selectedCount === 'custom'}
+              <label>
+                {t('devices.customLedCount')}
+                <input
+                  type="number"
+                  min={VIRTUAL_DEVICE_LED_COUNT.min}
+                  max={VIRTUAL_DEVICE_LED_COUNT.max}
+                  step="1"
+                  required
+                  bind:value={customCount}
+                  disabled={creatingVirtualDevice}
+                />
+              </label>
+            {/if}
+          {/if}
+        </form>
+      {:else if !virtualDeviceError}
+        <p class="empty-message">
+          {hasVirtualDevice
+            ? t('deviceError.virtualDeviceExists')
+            : deviceStore.error
+              ? t('devices.loadFailed')
+              : t('devices.loadingDevices')}
+        </p>
+      {/if}
+      {#if virtualDeviceError}
+        <div class="result-message error" role="alert">{virtualDeviceError}</div>
+      {/if}
+    </div>
 
     <div class="button-row">
-      {#if done && resultSuccess}
-        <button class="action-button" onclick={() => onclose(true)}>{t('addDeviceDialog.close')}</button>
-      {:else}
-        <button class="cancel-button" onclick={() => onclose(false)} disabled={submitting}
-          >{t('addDeviceDialog.cancel')}</button
-        >
-        <button class="action-button" onclick={handleSubmit} disabled={submitting || !ip.trim() || done}>
-          {submitting ? t('addDeviceDialog.connecting') : t('addDeviceDialog.addManually')}
+      <button class="cancel-button" onclick={closeDialog} disabled={busy}>
+        {addedIps.size ? t('addDeviceDialog.close') : t('addDeviceDialog.cancel')}
+      </button>
+      {#if activeTab === DeviceTab.Physical}
+        <button class="action-button" onclick={handleSubmit} disabled={!canAddManually}>
+          {pendingAdd?.manual ? t('addDeviceDialog.connecting') : t('addDeviceDialog.addManually')}
+        </button>
+      {:else if canCreateVirtualDevice || creatingVirtualDevice}
+        <button class="action-button" type="submit" form={`${dialogId}-virtual-form`} disabled={busy}>
+          {creatingVirtualDevice ? t('devices.creating') : t('devices.create')}
         </button>
       {/if}
     </div>
@@ -257,12 +421,12 @@
   }
 
   .dialog {
+    position: relative;
     background: var(--color-bg-card);
     border-radius: 12px;
     padding: 2rem;
-    min-width: 360px;
-    max-width: 500px;
-    width: 90vw;
+    box-sizing: border-box;
+    width: min(564px, calc(100vw - 1rem));
     max-height: 80vh;
     overflow-y: auto;
     box-shadow: var(--shadow-dialog);
@@ -281,9 +445,99 @@
   }
 
   h3 {
-    margin: 0 0 0.75rem 0;
+    margin: 0 2rem 0.75rem 0;
     color: var(--color-accent);
     font-size: 1.3rem;
+  }
+
+  .dialog-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 1.65rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .dialog-close:hover:not(:disabled) {
+    background: var(--color-bg-card-hover);
+    color: var(--color-text-primary);
+  }
+
+  .dialog-close:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .tab-bar {
+    display: flex;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .tab-button {
+    flex: 1;
+    padding: 0.6rem 0.4rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: var(--color-tab-bg);
+    color: var(--color-tab-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tab-button:hover:not([aria-disabled='true']) {
+    background: var(--color-tab-bg-hover);
+  }
+
+  .tab-button[aria-selected='true'] {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-text-primary);
+  }
+
+  .tab-button[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .virtual-device-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.75rem;
+  }
+
+  .virtual-device-form label {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .virtual-device-form input,
+  .virtual-device-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.7rem;
+    padding: 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg-input);
+    color: var(--color-text-primary);
+    font: inherit;
+  }
+
+  .curtain-dimensions {
+    align-self: end;
+    margin: 0 0 0.5rem;
+    color: var(--color-text-secondary);
   }
 
   /* ── Discovery section ── */

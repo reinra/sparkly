@@ -75,6 +75,10 @@
     "text": "or enter IP manually",
     "context": "Used as visible interface text in the AddDeviceDialog component."
   },
+  "addDeviceDialog.physicalDevice": {
+    "text": "Physical device",
+    "context": "Tab for finding and adding a physical device."
+  },
   "addDeviceDialog.rescan": {
     "text": "Rescan",
     "context": "Used as visible interface text in the AddDeviceDialog component."
@@ -90,6 +94,10 @@
   "addDeviceDialog.serverError": {
     "text": "Unexpected error from server.",
     "context": "Feedback after attempting to add a device."
+  },
+  "addDeviceDialog.virtualDevice": {
+    "text": "Virtual device",
+    "context": "Tab for creating a virtual device."
   },
   "colorColorPicker.blue": {
     "text": "Blue",
