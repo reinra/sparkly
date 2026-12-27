@@ -7,6 +7,7 @@ import {
   type EffectLoop,
   type PixelPoint2DGrid,
 } from '../Effect';
+import type { EffectNameKey } from '../EffectName';
 
 abstract class GridScanEffect
   implements EffectLoop<PixelPoint2DGrid>, EffectLogic<AnimationMode.Loop, PixelPoint2DGrid>
@@ -14,7 +15,7 @@ abstract class GridScanEffect
   readonly animationMode = AnimationMode.Loop;
   abstract readonly effectClassId: string;
   abstract readonly effectId: string;
-  abstract readonly effectName: string;
+  abstract readonly effectNameKey: EffectNameKey;
   protected abstract readonly axis: 'row' | 'column';
   readonly purpose = EffectPurpose.Test;
   readonly pointType = '2D-grid';
@@ -42,13 +43,13 @@ abstract class GridScanEffect
 export class GridRowScanEffect extends GridScanEffect {
   readonly effectClassId = 'grid_row_scan';
   readonly effectId = this.effectClassId;
-  readonly effectName = 'Grid Row Scan';
+  readonly effectNameKey = 'effects.gridRowScan.name';
   protected readonly axis = 'row';
 }
 
 export class GridColumnScanEffect extends GridScanEffect {
   readonly effectClassId = 'grid_column_scan';
   readonly effectId = this.effectClassId;
-  readonly effectName = 'Grid Column Scan';
+  readonly effectNameKey = 'effects.gridColumnScan.name';
   protected readonly axis = 'column';
 }

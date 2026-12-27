@@ -37,7 +37,7 @@ abstract class BaseRainEffect implements EffectSequence<PixelPoint1D> {
 export class SingleColorRainEffect extends BaseRainEffect {
   readonly effectClassId = 'rain_single_color';
   readonly effectId = 'rain_single_color';
-  readonly effectName = 'Single-Color Rain';
+  readonly effectNameKey = 'effects.rainSingleColor.name';
   readonly color = this.parameters.register({
     id: 'color',
     nameKey: 'effectParameters.common.color.label',
@@ -55,7 +55,7 @@ export class SingleColorRainEffect extends BaseRainEffect {
 export class MultiColorRainEffect extends BaseRainEffect {
   readonly effectClassId = 'rain_multi_color';
   readonly effectId = 'rain_multi_color';
-  readonly effectName = 'Multi-Color Rain';
+  readonly effectNameKey = 'effects.rainMultiColor.name';
   nextColor(): RgbFloat {
     return hslToRgbFloat(randomColorMaxSaturation());
   }

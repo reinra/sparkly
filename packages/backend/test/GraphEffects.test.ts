@@ -16,7 +16,7 @@ test('Graph Degree preserves mapped LED positions in live output and preview wit
   const driver = new VirtualDeviceDriver(150, { ...DEFAULT_VIRTUAL_DEVICE_LAYOUT, mode: 'christmas-tree-example' });
   const device = new DeviceHelper('virtual-strip', driver, 'Christmas tree');
   const effect = new GraphDegreeEffect();
-  const wrapper = new EffectWrapper(effect.effectId, effect, effect.effectName);
+  const wrapper = new EffectWrapper(effect.effectId, effect, { key: effect.effectNameKey });
   const context = new DeviceRenderContext(device, wrapper, { frameDelayMs: 1, speedMultiplier: 1 });
   const parameters = await device.getParameters();
 

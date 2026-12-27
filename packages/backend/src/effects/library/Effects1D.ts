@@ -55,11 +55,11 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.color.id);
     return [
-      factory('red', 'Single Color: Red', hslColorValue(RED_HSL_COLOR)),
-      factory('green', 'Single Color: Green', hslColorValue(GREEN_HSL_COLOR)),
-      factory('blue', 'Single Color: Blue', hslColorValue(BLUE_HSL_COLOR)),
-      factory('white', 'Single Color: White', hslColorValue(WHITE_HSL_COLOR)),
-      factory('choose_hsl', 'Single Color: Custom', hslColorValue(DEFAULT_HSL_COLOR)),
+      factory('red', 'effects.red.name', hslColorValue(RED_HSL_COLOR)),
+      factory('green', 'effects.green.name', hslColorValue(GREEN_HSL_COLOR)),
+      factory('blue', 'effects.blue.name', hslColorValue(BLUE_HSL_COLOR)),
+      factory('white', 'effects.white.name', hslColorValue(WHITE_HSL_COLOR)),
+      factory('choose_hsl', 'effects.chooseHsl.name', hslColorValue(DEFAULT_HSL_COLOR)),
     ];
   }
   renderColor(ctx: EffectContextStatic): RgbFloat {
@@ -85,18 +85,21 @@ export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.S
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
-      factory('alternate_rgb', 'Alternate RGB', [
+      factory('alternate_rgb', 'effects.alternateRgb.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
       ]),
-      factory('alternate_rgby', 'Alternate RGBY', [
+      factory('alternate_rgby', 'effects.alternateRgby.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
         hslColorValue(YELLOW_HSL_COLOR),
       ]),
-      factory('alternate_wb', 'Alternate WB', [hslColorValue(WHITE_HSL_COLOR), hslColorValue(BLACK_HSL_COLOR)]),
+      factory('alternate_wb', 'effects.alternateWb.name', [
+        hslColorValue(WHITE_HSL_COLOR),
+        hslColorValue(BLACK_HSL_COLOR),
+      ]),
     ];
   }
   renderPixel(ctx: EffectContextStatic, point: PixelPoint1D): RgbFloat {
@@ -124,34 +127,34 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
-      factory('gradient_red_yellow', 'Gradient: Red-Yellow', [
+      factory('gradient_red_yellow', 'effects.gradientRedYellow.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(YELLOW_HSL_COLOR),
       ]),
-      factory('gradient_rgb', 'Gradient: RGB', [
+      factory('gradient_rgb', 'effects.gradientRgb.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
       ]),
-      factory('gradient_rgbr', 'Gradient: RGBR', [
+      factory('gradient_rgbr', 'effects.gradientRgbr.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
         hslColorValue(RED_HSL_COLOR),
       ]),
-      factory('gradient_black_red', 'Gradient: Black-Red', [
+      factory('gradient_black_red', 'effects.gradientBlackRed.name', [
         hslColorValue(BLACK_HSL_COLOR),
         hslColorValue(RED_HSL_COLOR),
       ]),
-      factory('gradient_black_green', 'Gradient: Black-Green', [
+      factory('gradient_black_green', 'effects.gradientBlackGreen.name', [
         hslColorValue(BLACK_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
       ]),
-      factory('gradient_black_blue', 'Gradient: Black-Blue', [
+      factory('gradient_black_blue', 'effects.gradientBlackBlue.name', [
         hslColorValue(BLACK_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
       ]),
-      factory('gradient_black_white', 'Gradient: Black-White', [
+      factory('gradient_black_white', 'effects.gradientBlackWhite.name', [
         hslColorValue(BLACK_HSL_COLOR),
         hslColorValue(WHITE_HSL_COLOR),
       ]),
@@ -174,7 +177,7 @@ export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMod
   readonly effectClassId = 'static_custom_color_gradient';
   pointType: '1D' = '1D';
   readonly effectId = 'gradient_custom';
-  readonly effectName = 'Static Custom Color Gradient';
+  readonly effectNameKey = 'effects.gradientCustom.name';
   readonly parameters = new EffectParameterStorage();
   private readonly color1 = this.parameters.register({
     id: 'color1',
@@ -221,13 +224,13 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
-      factory('rotating_gradient_rgbr', 'Rotating Gradient: RGBR', [
+      factory('rotating_gradient_rgbr', 'effects.rotatingGradientRgbr.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
         hslColorValue(RED_HSL_COLOR),
       ]),
-      factory('rotating_gradient_rgb', 'Rotating Gradient: RGB', [
+      factory('rotating_gradient_rgb', 'effects.rotatingGradientRgb.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
@@ -273,11 +276,11 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
   getPresets(): EffectPreset[] {
     const factory = createPresetFactoryForSingleParameter(this.colors.id);
     return [
-      factory('alternating_rb', 'Alternating Fading: Red-Blue', [
+      factory('alternating_rb', 'effects.alternatingRb.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
       ]),
-      factory('alternating_rgb', 'Alternating Fading: RGB', [
+      factory('alternating_rgb', 'effects.alternatingRgb.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
@@ -311,7 +314,7 @@ export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, Pix
   pointType: '1D' = '1D';
   isStateful: false = false;
   readonly effectId = 'test_per_led';
-  readonly effectName = 'Test Per-Led 1D';
+  readonly effectNameKey = 'effects.testPerLed.name';
   readonly skipInAutoRotate = true;
   getLoopDurationSeconds(ledCount: number): number {
     return ledCount / 2;
@@ -336,7 +339,7 @@ export class TestAllLedsFlash implements EffectLoop<PixelPoint1D> {
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'test_all_leds_flash';
-  readonly effectName = 'Test All LEDs Flash';
+  readonly effectNameKey = 'effects.testAllLedsFlash.name';
   readonly skipInAutoRotate = true;
   getLoopDurationSeconds(ledCount: number): number {
     return 1;
@@ -360,7 +363,7 @@ export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, Pi
   readonly effectClassId = 'rainbow_gradient';
   pointType: '1D' = '1D';
   readonly effectId = 'rainbow';
-  readonly effectName = 'Rainbow Gradient 1D';
+  readonly effectNameKey = 'effects.rainbow.name';
   getLoopDurationSeconds(ledCount: number): number {
     return 10;
   }
@@ -403,7 +406,7 @@ export class MeteorEffect implements EffectLoop<PixelPoint1D> {
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'meteor';
-  readonly effectName = 'Meteor';
+  readonly effectNameKey = 'effects.meteor.name';
   getLoopDurationSeconds(ledCount: number): number {
     return 5;
   }
@@ -468,7 +471,7 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelP
   readonly effectClassId = 'twinkle';
   pointType: '1D' = '1D';
   readonly effectId = 'twinkle';
-  readonly effectName = 'Twinkle';
+  readonly effectNameKey = 'effects.twinkle.name';
   readonly parameters = new EffectParameterStorage();
   private readonly probability = this.parameters.register({
     id: 'twinkle_probability',
@@ -504,7 +507,7 @@ export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoin
   readonly effectClassId = 'ping_pong';
   pointType: '1D' = '1D';
   readonly effectId = 'ping_pong';
-  readonly effectName = 'Ping Pong';
+  readonly effectNameKey = 'effects.pingPong.name';
   readonly parameters = new EffectParameterStorage();
   private readonly color1 = this.parameters.register({
     id: 'color1',
@@ -549,7 +552,7 @@ export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Stati
   readonly effectClassId = 'test_rgb_picker';
   readonly purpose = EffectPurpose.Test;
   readonly effectId = 'test_rgb_picker';
-  readonly effectName = 'Test RGB Picker';
+  readonly effectNameKey = 'effects.testRgbPicker.name';
   readonly skipInAutoRotate = true;
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
@@ -571,7 +574,7 @@ export class TestColorPickerEffect extends BaseSameColorEffect<AnimationMode.Sta
   readonly effectClassId = 'test_color_picker';
   readonly purpose = EffectPurpose.Test;
   readonly effectId = 'test_color_picker';
-  readonly effectName = 'Test Color Picker';
+  readonly effectNameKey = 'effects.testColorPicker.name';
   readonly skipInAutoRotate = true;
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({

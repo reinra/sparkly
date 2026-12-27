@@ -31,9 +31,9 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.set('Content-Language', locale).json({ sections });
   },
 
-  debugEffects: (_req, res) => {
-    const result = deviceService.getDebugEffects();
-    res.json(result);
+  debugEffects: (req, res) => {
+    const locale = resolveLocale(req.query.locale);
+    res.set('Content-Language', locale).json(deviceService.getDebugEffects(locale));
   },
 
   setMode: async (req, res) => {
@@ -87,9 +87,10 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
   },
 
   getMovieStatus: async (req, res) => {
-    const task = deviceService.getMovieStatus(req.query.device_id);
+    const locale = resolveLocale(req.query.locale);
+    const task = deviceService.getMovieStatus(req.query.device_id, locale);
     const active = task ? isMovieTaskActive(req.query.device_id) : false;
-    res.json({ active, task });
+    res.set('Content-Language', locale).json({ active, task });
   },
 
   setParameters: async (req, res) => {
@@ -101,7 +102,7 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
   },
 
   cloneEffect: async (req, res) => {
-    const result = deviceService.cloneEffect(req.body.effect_id);
+    const result = deviceService.cloneEffect(req.body.effect_id, resolveLocale(req.body.locale));
     res.json(result);
   },
 

@@ -2,10 +2,11 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { backendClient } from '../../../FrontendApiClient';
-  import type { DebugEffectsResponse, DebugEffectEntry } from '@sparkly/common';
+  import type { DebugEffectsResponse, Locale } from '@sparkly/common';
   import { handleApiCall } from '../../../utils/ApiHelper';
 
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
 
   type SortKey =
     | 'id'
@@ -47,30 +48,31 @@
       if (typeof rawA === 'number' || typeof rawB === 'number') {
         cmp = ((rawA as number) ?? -1) - ((rawB as number) ?? -1);
       } else {
-        cmp = String(rawA).localeCompare(String(rawB));
+        cmp = String(rawA).localeCompare(String(rawB), i18n.locale);
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
   });
 
-  async function fetchEffects() {
+  async function fetchEffects(locale: Locale) {
     loading = true;
     error = '';
     try {
-      data = await handleApiCall<DebugEffectsResponse>(
-        () => backendClient.debugEffects(),
+      const result = await handleApiCall<DebugEffectsResponse>(
+        () => backendClient.debugEffects({ query: { locale } }),
         t('debug.effects.loadFailed')
       );
+      if (locale === i18n.locale) data = result;
     } catch (e) {
       console.error(e);
-      error = t('debug.effects.loadFailed');
+      if (locale === i18n.locale) error = t('debug.effects.loadFailed');
     } finally {
-      loading = false;
+      if (locale === i18n.locale) loading = false;
     }
   }
 
   $effect(() => {
-    fetchEffects();
+    void fetchEffects(i18n.locale);
   });
 </script>
 
@@ -128,7 +130,7 @@
     {:else}
       <p class="success">{t('debug.effects.noEffectsFound')}</p>
     {/if}
-    <button onclick={fetchEffects} disabled={loading}>{t('debug.effects.refresh')}</button>
+    <button onclick={() => fetchEffects(i18n.locale)} disabled={loading}>{t('debug.effects.refresh')}</button>
   </div>
 </div>
 

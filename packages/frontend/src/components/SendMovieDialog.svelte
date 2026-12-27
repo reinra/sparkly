@@ -4,7 +4,8 @@
   import { backendClient } from '../FrontendApiClient';
   import type { MovieTaskProgressResponse } from '@sparkly/common';
 
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
 
   interface Props {
     deviceId: string;
@@ -15,56 +16,30 @@
   let { deviceId, onclose }: Props = $props();
 
   let task = $state<MovieTaskProgressResponse | null>(null);
-  let active = $state(false);
-  let polling = $state(true);
-  let pollTimer: number | null = null;
 
   const POLL_INTERVAL_MS = 400;
 
-  async function pollStatus() {
-    try {
-      const result = await backendClient.getMovieStatus({
-        query: { device_id: deviceId },
-      });
-
-      if (result.status === 200) {
-        active = result.body.active;
-        task = result.body.task;
-
-        // Keep polling while task is active
-        if (active) {
-          schedulePoll();
-        } else {
-          polling = false;
-        }
-      } else {
-        polling = false;
-      }
-    } catch (error) {
-      console.error('Failed to poll movie status:', error);
-      polling = false;
-    }
-  }
-
-  function schedulePoll() {
-    if (pollTimer !== null) return;
-    pollTimer = window.setTimeout(() => {
-      pollTimer = null;
-      pollStatus();
-    }, POLL_INTERVAL_MS);
-  }
-
-  function cleanup() {
-    if (pollTimer !== null) {
-      clearTimeout(pollTimer);
-      pollTimer = null;
-    }
-  }
-
-  // Start polling on mount
   $effect(() => {
-    pollStatus();
-    return cleanup;
+    const query = { device_id: deviceId, locale: i18n.locale };
+    const request = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function pollStatus() {
+      try {
+        const result = await backendClient.getMovieStatus({ query, fetchOptions: { signal: request.signal } });
+        if (request.signal.aborted || result.status !== 200) return;
+        task = result.body.task;
+        if (result.body.active) timer = setTimeout(pollStatus, POLL_INTERVAL_MS);
+      } catch (error) {
+        if (!request.signal.aborted) console.error('Failed to poll movie status:', error);
+      }
+    }
+
+    void pollStatus();
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+    };
   });
 
   let statusLabel = $derived.by(() => {

@@ -26,7 +26,8 @@
   import { goto } from '$app/navigation';
   import { ParameterGroup } from '@sparkly/common';
 
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
 
   let deviceId = $derived(page.params.id);
   let device = $derived(deviceStore.getDevice(deviceId));
@@ -38,6 +39,7 @@
   let selectedEffectIndex = $state(0);
   let effectElements: HTMLButtonElement[] = [];
   let effectSearchQuery = $state('');
+  let normalizedEffectSearch = $derived(effectSearchQuery.trim().toLocaleLowerCase(i18n.locale));
   let effectSelections = $state<EffectSelections>({});
   let minSeconds = $state<number | undefined>(undefined);
   let maxSeconds = $state<number | undefined>(undefined);
@@ -47,6 +49,7 @@
   let showDeleteEffectDialog = $state(false);
   let editingEffectName = $state(false);
   let editEffectNameValue = $state('');
+  let effectNameEdited = $state(false);
   let renameTextarea: HTMLTextAreaElement | undefined = $state();
   let isOnline = $derived(deviceStore.isOnline(device));
   let isOffline = $derived(deviceStore.isOffline(device));
@@ -63,7 +66,7 @@
     catalogEntries.filter(({ effect, index }) => {
       if (index == null && !showIncompatible) return false;
       if (!matchesEffectSelections(effect.classification, effectSelections)) return false;
-      if (!effect.name.toLowerCase().includes(effectSearchQuery.trim().toLowerCase())) return false;
+      if (!effect.name.toLocaleLowerCase(i18n.locale).includes(normalizedEffectSearch)) return false;
       if (!hasDurationFilter) return true;
       const seconds = device?.effectCycleSeconds[effect.id];
       return seconds != null && seconds >= (minSeconds ?? 0) && seconds <= (maxSeconds ?? Infinity);
@@ -217,7 +220,7 @@
     updating = true;
     try {
       const response = await backendClient.cloneEffect({
-        body: { effect_id: sourceEffect.id },
+        body: { effect_id: sourceEffect.id, locale: i18n.locale },
       });
       if (response.status === 200) {
         const newEffectId = response.body.id;
@@ -229,6 +232,7 @@
           await selectEffect(newIndex);
           // Start editing the name of the cloned effect
           editEffectNameValue = response.body.name;
+          effectNameEdited = false;
           editingEffectName = true;
         }
       }
@@ -347,6 +351,7 @@
   function startEditEffectName() {
     if (!device?.effect || updating) return;
     editEffectNameValue = device.effect.name;
+    effectNameEdited = false;
     editingEffectName = true;
   }
 
@@ -358,9 +363,9 @@
   });
 
   async function saveEffectName() {
-    if (!device?.effect || updating) return;
+    if (!editingEffectName || !device?.effect || updating) return;
     const trimmed = editEffectNameValue.trim();
-    if (!trimmed || trimmed === device.effect.name) {
+    if (!trimmed || !effectNameEdited) {
       editingEffectName = false;
       return;
     }
@@ -536,6 +541,7 @@
                 class="rename-input"
                 bind:this={renameTextarea}
                 bind:value={editEffectNameValue}
+                oninput={() => (effectNameEdited = true)}
                 onkeydown={handleRenameKeyDown}
                 onblur={saveEffectName}
                 maxlength="64"

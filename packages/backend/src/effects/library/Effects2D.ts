@@ -23,7 +23,7 @@ export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, 
   readonly effectClassId = 'rainbow_gradient_2d';
   pointType: '2D' = '2D';
   readonly effectId = 'rainbow_2d';
-  readonly effectName = 'Rainbow Gradient 2D';
+  readonly effectNameKey = 'effects.rainbow2d.name';
   getLoopDurationSeconds(ledCount: number): number {
     return 10;
   }
@@ -41,7 +41,7 @@ export class PulseScanner implements StatelessEffect<AnimationMode.Loop, PixelPo
   pointType: '2D' = '2D';
   readonly isStateful: false = false;
   readonly effectId = 'pulse_scanner';
-  readonly effectName = 'Pulse Scanner 2D';
+  readonly effectNameKey = 'effects.pulseScanner.name';
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
@@ -89,7 +89,7 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> 
   pointType: '2D' = '2D';
   readonly isStateful: false = false;
   readonly effectId = 'slime';
-  readonly effectName = 'Slime';
+  readonly effectNameKey = 'effects.slime.name';
   readonly parameters = new EffectParameterStorage();
   private readonly hueShift = this.parameters.register({
     id: 'hueShift',
@@ -136,7 +136,7 @@ export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, Pix
   readonly effectClassId = 'clouds';
   pointType: '2D' = '2D';
   readonly effectId = 'clouds';
-  readonly effectName = 'Clouds';
+  readonly effectNameKey = 'effects.clouds.name';
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
@@ -175,7 +175,7 @@ export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, PixelPo
   pointType: '2D' = '2D';
   readonly isStateful: false = false;
   readonly effectId = 'plasma';
-  readonly effectName = 'Plasma';
+  readonly effectNameKey = 'effects.plasma.name';
   readonly parameters = new EffectParameterStorage();
   private readonly hueShift = this.parameters.register({
     id: 'hueShift',

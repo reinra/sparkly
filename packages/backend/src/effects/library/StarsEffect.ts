@@ -34,7 +34,7 @@ export class StarsEffect implements EffectSequence<PixelPoint1D> {
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'stars';
-  readonly effectName = 'Stars';
+  readonly effectNameKey = 'effects.stars.name';
 
   readonly customParams = new EffectParameterStorage();
   private readonly coverage = this.customParams.register({

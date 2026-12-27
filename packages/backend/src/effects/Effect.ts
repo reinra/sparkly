@@ -2,6 +2,7 @@ import type { EffectClassification } from '@sparkly/common';
 import type { LedType } from '../color/Color8bit';
 import type { RgbFloat } from '../color/ColorFloat';
 import type { EffectParameterLayoutEntry, EffectParameterView, ParameterValue } from '../EffectParameters';
+import type { EffectNameKey } from './EffectName';
 
 /** Selects the timing inputs the renderer supplies to an effect. */
 export enum AnimationMode {
@@ -135,9 +136,9 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   readonly parameters?: EffectParameterView;
   readonly parameterLayout?: readonly EffectParameterLayoutEntry[];
 
-  // Self-identification: either effectId+effectName or getPresets() must be provided at registration time.
+  // Self-identification: either effectId + effectNameKey or getPresets() is required at registration.
   readonly effectId?: string;
-  readonly effectName?: string;
+  readonly effectNameKey?: EffectNameKey;
   getPresets?(): EffectPreset[];
 
   // If true, this effect is excluded from auto-rotate cycling
@@ -178,6 +179,6 @@ export function is2DEffect<A extends AnimationMode>(effect: Effect<A, PixelPoint
 
 export interface EffectPreset {
   readonly id: string;
-  readonly name: string;
+  readonly nameKey: EffectNameKey;
   readonly config: Map<string, ParameterValue>;
 }

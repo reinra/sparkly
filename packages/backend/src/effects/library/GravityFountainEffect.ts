@@ -10,7 +10,7 @@ export class GravityFountainEffect implements EffectSequence<PixelPoint2D> {
   pointType: '2D' = '2D';
   readonly isStateful: true = true;
   readonly effectId = 'gravity_fountain';
-  readonly effectName = 'Gravity Fountain';
+  readonly effectNameKey = 'effects.gravityFountain.name';
   createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint2D> = () => new GravityFountainLogic();
 }
 class GravityFountainLogic implements EffectLogic<AnimationMode.Sequence, PixelPoint2D> {

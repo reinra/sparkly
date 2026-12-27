@@ -871,6 +871,290 @@
     "text": "Number of waves",
     "context": "Label of an editable parameter. How many waves are visible on the strip at once."
   },
+  "effects.alternateRgb.name": {
+    "text": "Alternate RGB",
+    "context": "Static pattern of alternating red, green, and blue LEDs."
+  },
+  "effects.alternateRgby.name": {
+    "text": "Alternate RGBY",
+    "context": "Static pattern of alternating red, green, blue, and yellow LEDs."
+  },
+  "effects.alternateWb.name": {
+    "text": "Alternate WB",
+    "context": "Static pattern of alternating white and black (unlit) LEDs."
+  },
+  "effects.alternatingRb.name": {
+    "text": "Alternating Fading: Red-Blue",
+    "context": "Alternates red and blue light groups and fades them in and out."
+  },
+  "effects.alternatingRgb.name": {
+    "text": "Alternating Fading: RGB",
+    "context": "Alternates red, green, and blue light groups and fades them in and out."
+  },
+  "effects.blocks.name": {
+    "text": "Blocks",
+    "context": "Tetris-like animation of colored blocks that drop and stack along the LED string."
+  },
+  "effects.blue.name": {
+    "text": "Single Color: Blue",
+    "context": "All LEDs show the same steady blue."
+  },
+  "effects.changeColorRgb.name": {
+    "text": "Change Color: RGB",
+    "context": "Smooth transitions between red, green, and blue across all LEDs."
+  },
+  "effects.changeColorRgby.name": {
+    "text": "Change Color: RGBY",
+    "context": "Smooth transitions between red, green, blue, and yellow across all LEDs."
+  },
+  "effects.chooseHsl.name": {
+    "text": "Single Color: Custom",
+    "context": "All LEDs use one steady color selected by the user."
+  },
+  "effects.clone": {
+    "text": "Copy of {name}",
+    "context": "Initial custom name of a newly cloned effect. {name} is the source effect’s displayed name in the language selected when cloning."
+  },
+  "effects.clouds.name": {
+    "text": "Clouds",
+    "context": "Cloud-like noise pattern on a two-dimensional LED surface."
+  },
+  "effects.coolPulse.name": {
+    "text": "Cool Pulse",
+    "context": "Pulses between cool blue, cyan, and purple tones."
+  },
+  "effects.fadeRainbow.name": {
+    "text": "Fade Rainbow",
+    "context": "Transitions between saturated rainbow colors."
+  },
+  "effects.fire.name": {
+    "text": "Fire",
+    "context": "Jumps between randomly chosen red, orange, and yellow tones."
+  },
+  "effects.flipRgb.name": {
+    "text": "Flip RGB",
+    "context": "Instant color changes between red, green, and blue."
+  },
+  "effects.flipRgby.name": {
+    "text": "Flip RGBY",
+    "context": "Instant color changes between red, green, blue, and yellow."
+  },
+  "effects.gradientBlackBlue.name": {
+    "text": "Gradient: Black-Blue",
+    "context": "Static gradient from black (unlit) to blue along the string."
+  },
+  "effects.gradientBlackGreen.name": {
+    "text": "Gradient: Black-Green",
+    "context": "Static gradient from black (unlit) to green along the string."
+  },
+  "effects.gradientBlackRed.name": {
+    "text": "Gradient: Black-Red",
+    "context": "Static gradient from black (unlit) to red along the string."
+  },
+  "effects.gradientBlackWhite.name": {
+    "text": "Gradient: Black-White",
+    "context": "Static gradient from black (unlit) to white along the string."
+  },
+  "effects.gradientCustom.name": {
+    "text": "Static Custom Color Gradient",
+    "context": "Static gradient between two user-selected colors."
+  },
+  "effects.gradientRedYellow.name": {
+    "text": "Gradient: Red-Yellow",
+    "context": "Static gradient from red to yellow along the string."
+  },
+  "effects.gradientRgb.name": {
+    "text": "Gradient: RGB",
+    "context": "Static gradient through red, green, and blue."
+  },
+  "effects.gradientRgbr.name": {
+    "text": "Gradient: RGBR",
+    "context": "Static gradient from red through green and blue back to red."
+  },
+  "effects.graphDegree.name": {
+    "text": "Graph Degree",
+    "context": "Diagnostic effect that colors LEDs by how many neighboring graph nodes they have."
+  },
+  "effects.graphWorm.name": {
+    "text": "Graph Worm",
+    "context": "Animated worms travel along connections between neighboring LEDs and leave fading trails."
+  },
+  "effects.gravityFountain.name": {
+    "text": "Gravity Fountain",
+    "context": "Animated particles rise and fall like a fountain under gravity."
+  },
+  "effects.green.name": {
+    "text": "Single Color: Green",
+    "context": "All LEDs show the same steady green."
+  },
+  "effects.gridAlternatingFiveColors.name": {
+    "text": "Alternating Columns: Five Colors",
+    "context": "Repeats a five-color sequence across curtain columns."
+  },
+  "effects.gridAlternatingRedBlue.name": {
+    "text": "Alternating Columns: Red & Blue",
+    "context": "Alternates red and blue across curtain columns."
+  },
+  "effects.gridAlternatingRgb.name": {
+    "text": "Alternating Columns: RGB",
+    "context": "Repeats red, green, and blue across curtain columns."
+  },
+  "effects.gridBouncingBall.name": {
+    "text": "Grid Bouncing Ball: Incremental",
+    "context": "A ball bounces along curtain columns and moves to each neighboring column in order."
+  },
+  "effects.gridBouncingBallRandom.name": {
+    "text": "Grid Bouncing Ball: Random",
+    "context": "A ball bounces along curtain columns and moves to a randomly chosen column."
+  },
+  "effects.gridColumnScan.name": {
+    "text": "Grid Column Scan",
+    "context": "Diagnostic effect that lights each curtain column in sequence."
+  },
+  "effects.gridFrame.name": {
+    "text": "Grid Frame and Diagonals",
+    "context": "Diagnostic effect that draws the curtain border and both diagonals."
+  },
+  "effects.gridRowScan.name": {
+    "text": "Grid Row Scan",
+    "context": "Diagnostic effect that lights each curtain row in sequence."
+  },
+  "effects.gridSnow.name": {
+    "text": "Snow",
+    "context": "Snowflakes fall and accumulate on the rows of an LED curtain."
+  },
+  "effects.meteor.name": {
+    "text": "Meteor",
+    "context": "A bright moving point leaves a fading trail on the LED string."
+  },
+  "effects.pingPong.name": {
+    "text": "Ping Pong",
+    "context": "A light pattern moves back and forth along the string. The name describes the motion."
+  },
+  "effects.plasma.name": {
+    "text": "Plasma",
+    "context": "An animated plasma-like color pattern over a two-dimensional LED layout."
+  },
+  "effects.pulseScanner.name": {
+    "text": "Pulse Scanner 2D",
+    "context": "A moving light pulse scans across a two-dimensional LED layout."
+  },
+  "effects.rainbow.name": {
+    "text": "Rainbow Gradient 1D",
+    "context": "Rainbow gradient measured along one spatial axis or the LED string."
+  },
+  "effects.rainbow2d.name": {
+    "text": "Rainbow Gradient 2D",
+    "context": "Rainbow gradient across a two-dimensional LED layout."
+  },
+  "effects.rainMultiColor.name": {
+    "text": "Multi-Color Rain",
+    "context": "Falling rain particles are rendered in multiple colors."
+  },
+  "effects.rainSingleColor.name": {
+    "text": "Single-Color Rain",
+    "context": "All falling rain particles use the same selected color."
+  },
+  "effects.randomColors.name": {
+    "text": "Random Colors",
+    "context": "Chooses random colors from the full RGB color space."
+  },
+  "effects.randomDotsClear.name": {
+    "text": "Random Dots Clear",
+    "context": "Random dots accumulate until the pattern clears and begins again."
+  },
+  "effects.randomDotsLoop.name": {
+    "text": "Random Dots (Loop)",
+    "context": "A repeating animation of randomly placed dots."
+  },
+  "effects.randomDotsStatic.name": {
+    "text": "Random Dots (Static)",
+    "context": "Randomly placed lit dots stay fixed until the settings change."
+  },
+  "effects.red.name": {
+    "text": "Single Color: Red",
+    "context": "All LEDs show the same steady red."
+  },
+  "effects.restoredClone": {
+    "text": "Restored Effect",
+    "context": "Fallback custom name for a legacy clone whose saved state has no name and whose effect class has no single built-in title."
+  },
+  "effects.rotatingGradientRgb.name": {
+    "text": "Rotating Gradient: RGB",
+    "context": "A red, green, and blue gradient moves along the LED string."
+  },
+  "effects.rotatingGradientRgbr.name": {
+    "text": "Rotating Gradient: RGBR",
+    "context": "A red, green, blue, and red gradient moves along the LED string."
+  },
+  "effects.slime.name": {
+    "text": "Slime",
+    "context": "Organic, moving noise pattern resembling slime on a two-dimensional surface."
+  },
+  "effects.smoothRainbow.name": {
+    "text": "Smooth Rainbow",
+    "context": "Uses a smooth easing curve when transitioning between rainbow colors."
+  },
+  "effects.snapRainbow.name": {
+    "text": "Snap Rainbow",
+    "context": "Uses rapid transitions between rainbow colors."
+  },
+  "effects.stars.name": {
+    "text": "Stars",
+    "context": "Random LEDs light up as stars and fade after a short lifetime."
+  },
+  "effects.testAllLedsFlash.name": {
+    "text": "Test All LEDs Flash",
+    "context": "Diagnostic effect that flashes every LED at the same time."
+  },
+  "effects.testColorPicker.name": {
+    "text": "Test Color Picker",
+    "context": "Diagnostic effect for testing the editor that switches between HSL and RGB."
+  },
+  "effects.testPerLed.name": {
+    "text": "Test Per-Led 1D",
+    "context": "Diagnostic effect for testing individual LEDs along a one-dimensional string."
+  },
+  "effects.testRgbPicker.name": {
+    "text": "Test RGB Picker",
+    "context": "Diagnostic effect for testing the RGB color picker."
+  },
+  "effects.twinkle.name": {
+    "text": "Twinkle",
+    "context": "Individual LEDs twinkle randomly from frame to frame."
+  },
+  "effects.warmPulse.name": {
+    "text": "Warm Pulse",
+    "context": "Pulses between warm red, orange, and yellow tones."
+  },
+  "effects.waveOcean.name": {
+    "text": "Wave: Ocean",
+    "context": "Animated waves using deep blue and cyan ocean colors."
+  },
+  "effects.waveRainbow.name": {
+    "text": "Wave: Rainbow",
+    "context": "Animated waves drawn with a rainbow palette."
+  },
+  "effects.waveRainbowBlend.name": {
+    "text": "Wave: Rainbow Blend",
+    "context": "Adjacent rainbow waves blend smoothly into each other."
+  },
+  "effects.waveRgb.name": {
+    "text": "Wave: RGB",
+    "context": "Animated waves in red, green, and blue."
+  },
+  "effects.waveRipples.name": {
+    "text": "Wave: Ripples",
+    "context": "Several small waves appear along the string together."
+  },
+  "effects.waveSinglePulse.name": {
+    "text": "Wave: Single Pulse",
+    "context": "One traveling wave is visible at a time."
+  },
+  "effects.white.name": {
+    "text": "Single Color: White",
+    "context": "All LEDs show the same steady white."
+  },
   "units.cycles": {
     "text": "cycles",
     "context": "Unit after the number of effect cycles to render into a movie."

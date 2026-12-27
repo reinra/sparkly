@@ -31,7 +31,7 @@ export class RandomDotsLoopEffect implements EffectLoop<PixelPoint1D> {
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'random_dots_loop';
-  readonly effectName = 'Random Dots (Loop)';
+  readonly effectNameKey = 'effects.randomDotsLoop.name';
 
   readonly customParams = new EffectParameterStorage();
   private readonly coverage = this.customParams.register({

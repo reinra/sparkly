@@ -52,8 +52,8 @@ export class GridBouncingBallEffect implements EffectSequence<PixelPoint2DGrid> 
   getPresets(): EffectPreset[] {
     const preset = createPresetFactoryForSingleParameter(this.columnMode.id);
     return [
-      preset('grid_bouncing_ball', 'Grid Bouncing Ball: Incremental', ColumnMode.Incremental),
-      preset('grid_bouncing_ball_random', 'Grid Bouncing Ball: Random', ColumnMode.Random),
+      preset('grid_bouncing_ball', 'effects.gridBouncingBall.name', ColumnMode.Incremental),
+      preset('grid_bouncing_ball_random', 'effects.gridBouncingBallRandom.name', ColumnMode.Random),
     ];
   }
 

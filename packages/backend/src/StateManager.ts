@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'fs';
+import { DEFAULT_LOCALE } from '@sparkly/common';
+import { createMetadataTranslator } from './i18n/Metadata';
 import { dirname, join } from 'path';
 import { getConfigPath } from './config';
 import { effects, effectClassRegistry, getDefaultEffectOrder } from './effects/EffectLibrary';
@@ -114,9 +116,8 @@ function buildState(): PersistedState {
   for (const [id, wrapper] of Object.entries(effects)) {
     effectOrder.push(id);
 
-    // Persist names for user-created/cloned effects even if they are "default" for that wrapper.
-    // Their default names are runtime-generated and cannot be reconstructed deterministically.
-    const name = wrapper.canDelete || !wrapper.isDefaultName() ? wrapper.getName() : undefined;
+    const nameSource = wrapper.getNameSource();
+    const name = 'custom' in nameSource ? nameSource.custom : undefined;
     const effectClassId = wrapper.canDelete ? wrapper.effect.effectClassId : undefined;
     const parameters = snapshotParams(wrapper.getEffectParameters());
 
@@ -266,7 +267,7 @@ function restoreEffects(state: PersistedState): void {
     }
 
     const effect = new EffectClass();
-    const wrapper = new EffectWrapper(effectId, effect, saved.name || getFallbackCloneName(effect), true);
+    const wrapper = new EffectWrapper(effectId, effect, { custom: saved.name || getFallbackCloneName(effect) }, true);
     restoreParams(wrapper.getEffectParameters(), saved.parameters);
     rebuilt.push([effectId, wrapper]);
     cloneCount++;
@@ -288,7 +289,10 @@ function restoreEffects(state: PersistedState): void {
 }
 
 function getFallbackCloneName(effect: AnyEffect): string {
-  return effect.effectName ? `Copy of ${effect.effectName}` : 'Restored Effect';
+  const translate = createMetadataTranslator(DEFAULT_LOCALE);
+  return effect.effectNameKey
+    ? translate('effects.clone', { name: translate(effect.effectNameKey) })
+    : translate('effects.restoredClone');
 }
 
 function restoreParams(paramView: EffectParameterView, parameters: Record<string, unknown>): void {

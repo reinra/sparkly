@@ -405,6 +405,8 @@ const ChooseEffectRequestSchema = DeviceRequestBaseSchema.extend({
 
 const CloneEffectRequestSchema = z.object({
   effect_id: z.string(),
+  // Locale code for the generated clone name, such as en or et.
+  locale: z.string().optional(),
 });
 
 const CloneEffectResponseSchema = z.object({
@@ -717,6 +719,10 @@ export const backendApiContract = c.router({
   debugEffects: {
     method: 'GET',
     path: '/api/debug/effects',
+    query: z.object({
+      // Preferred display language, as a short locale code such as en or et.
+      locale: z.string().optional(),
+    }),
     responses: {
       200: DebugEffectsResponseSchema,
       500: ErrorResponseSchema,
@@ -864,7 +870,10 @@ export const backendApiContract = c.router({
   getMovieStatus: {
     method: 'GET',
     path: '/api/sendMovie/status',
-    query: DeviceRequestBaseSchema,
+    query: DeviceRequestBaseSchema.extend({
+      // Preferred display language, as a short locale code such as en or et.
+      locale: z.string().optional(),
+    }),
     responses: {
       200: GetMovieStatusResponseSchema,
       500: ErrorResponseSchema,

@@ -22,9 +22,11 @@ import {
   type DiscoveredDevice,
   type EffectClassification,
   type Locale,
+  type MovieTaskProgressResponse,
   type RemoveDeviceResponse,
   type SystemInfoResponse,
 } from '@sparkly/common';
+import { resolveEffectName } from './effects/EffectName';
 import { createMetadataTranslator, localizeLayouts, localizeParameter } from './i18n/Metadata';
 import { CURTAIN_210, type VirtualDeviceKind, type VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
 import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
@@ -54,7 +56,6 @@ import {
   failMovieTask,
   isMovieTaskActive,
   clearMovieTask,
-  type MovieTaskProgress,
 } from './MovieTaskTracker';
 import fs from 'fs';
 import path from 'path';
@@ -319,7 +320,7 @@ export class DeviceService {
         effect: currentEffect
           ? {
               id: currentEffect.id,
-              name: currentEffect.getName(),
+              name: currentEffect.getName(locale),
               type: currentEffect.effect.effectClassId,
               pointType: currentEffect.effect.pointType,
               animationMode: currentEffect.effect.animationMode as string,
@@ -343,7 +344,7 @@ export class DeviceService {
       devices: deviceList,
       effects: Object.entries(effects).map(([id, effect]) => ({
         id,
-        name: effect.getName(),
+        name: effect.getName(locale),
         canDelete: effect.canDelete,
         pointType: effect.effect.pointType,
         classification: classifyEffect(effect),
@@ -351,7 +352,7 @@ export class DeviceService {
     };
   }
 
-  getDebugEffects(): { effects: DebugEffectEntry[] } {
+  getDebugEffects(locale: Locale = DEFAULT_LOCALE): { effects: DebugEffectEntry[] } {
     return {
       effects: Object.entries(effects).map(([id, wrapper]) => {
         const effect = wrapper.effect;
@@ -367,7 +368,7 @@ export class DeviceService {
           .filter((p) => !p.hidden).length;
         return {
           id,
-          name: wrapper.getName(),
+          name: wrapper.getName(locale),
           pointType: effect.pointType,
           animationMode: effect.animationMode as string,
           isStateful: effect.isStateful,
@@ -572,7 +573,7 @@ export class DeviceService {
 
     await device.requireEffectSupport(effect.effect);
 
-    const task = startMovieTask(deviceId, effect.getName());
+    const task = startMovieTask(deviceId, effect.getNameSource());
     const sequenceDurationMs = device.getSequenceDurationMs();
 
     const renderCtx = new DeviceRenderContext(device, effect, {
@@ -653,9 +654,12 @@ export class DeviceService {
   }
 
   /** Get current movie-send progress for a device, or null if none. */
-  getMovieStatus(deviceId: string): MovieTaskProgress | null {
+  getMovieStatus(deviceId: string, locale: Locale = DEFAULT_LOCALE): MovieTaskProgressResponse | null {
     if (!devices[deviceId]) return null;
-    return getMovieTaskProgress(deviceId);
+    const task = getMovieTaskProgress(deviceId);
+    if (!task) return null;
+    const { effectName, ...progress } = task;
+    return { ...progress, effectName: resolveEffectName(effectName, locale) };
   }
 
   async setParameters(deviceId: string, parameters: { id: string; value: ParameterValue }[]): Promise<void> {
@@ -672,8 +676,8 @@ export class DeviceService {
     markDirty();
   }
 
-  cloneEffect(effectId: string): { id: string; name: string } {
-    const result = cloneEffect(effectId);
+  cloneEffect(effectId: string, locale: Locale = DEFAULT_LOCALE): { id: string; name: string } {
+    const result = cloneEffect(effectId, locale);
     logger.withMetadata({ sourceId: effectId, newId: result.id, newName: result.name }).info('Effect cloned');
     markDirty();
     return result;

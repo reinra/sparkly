@@ -19,7 +19,7 @@ export class GridSnowEffect implements EffectSequence<PixelPoint2DGrid> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'grid_snow';
   readonly effectId = this.effectClassId;
-  readonly effectName = 'Snow';
+  readonly effectNameKey = 'effects.gridSnow.name';
   readonly pointType = '2D-grid';
   readonly isStateful = true;
   readonly hasCycleReset = true;

@@ -1,4 +1,5 @@
 import { EffectContinuity, RangeTrack } from '@sparkly/common';
+import type { EffectNameKey } from '../EffectName';
 import { ParameterType } from '../../ParameterTypes';
 import { type RgbFloat, lerp } from '../../color/ColorFloat';
 import { BLUE_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR } from '../../color/Hsl';
@@ -94,13 +95,17 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
 
   getPresets(): EffectPreset[] {
     return [
-      WaveEffect.preset('wave_rainbow', 'Wave: Rainbow', 3),
-      WaveEffect.preset('wave_single_pulse', 'Wave: Single Pulse', 1, EasingMode.Cubic),
-      WaveEffect.preset('wave_ripples', 'Wave: Ripples', 5),
-      WaveEffect.multiplePreset('wave_rgb', 'Wave: RGB', 3, [RED_HSL_COLOR, GREEN_HSL_COLOR, BLUE_HSL_COLOR]),
+      WaveEffect.preset('wave_rainbow', 'effects.waveRainbow.name', 3),
+      WaveEffect.preset('wave_single_pulse', 'effects.waveSinglePulse.name', 1, EasingMode.Cubic),
+      WaveEffect.preset('wave_ripples', 'effects.waveRipples.name', 5),
+      WaveEffect.multiplePreset('wave_rgb', 'effects.waveRgb.name', 3, [
+        RED_HSL_COLOR,
+        GREEN_HSL_COLOR,
+        BLUE_HSL_COLOR,
+      ]),
       WaveEffect.multiplePreset(
         'wave_ocean',
-        'Wave: Ocean',
+        'effects.waveOcean.name',
         2,
         [
           { hue: 200 / 360, saturation: 1, lightness: 0.4 },
@@ -111,7 +116,7 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
       ),
       WaveEffect.multiplePreset(
         'wave_rainbow_blend',
-        'Wave: Rainbow Blend',
+        'effects.waveRainbowBlend.name',
         3,
         [
           { hue: 0, saturation: 1, lightness: 0.5 },
@@ -127,7 +132,7 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
     ];
   }
 
-  private static preset(id: string, name: string, numWaves: number, easing?: EasingMode): EffectPreset {
+  private static preset(id: string, nameKey: EffectNameKey, numWaves: number, easing?: EasingMode): EffectPreset {
     const config = new Map<string, ParameterValue>([
       ['custom.custom.num_waves', numWaves],
       ['custom.palette.type', PaletteType.RandomSaturatedHsl],
@@ -135,12 +140,12 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
     if (easing !== undefined) {
       config.set('custom.easing.type', easing);
     }
-    return { id, name, config };
+    return { id, nameKey, config };
   }
 
   private static multiplePreset(
     id: string,
-    name: string,
+    nameKey: EffectNameKey,
     numWaves: number,
     colors: Hsl[],
     easing?: EasingMode,
@@ -158,7 +163,7 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
     if (blendMode !== undefined) {
       config.set('custom.custom.blend_mode', blendMode);
     }
-    return { id, name, config };
+    return { id, nameKey, config };
   }
 
   getLoopDurationSeconds(_ledCount: number): number {

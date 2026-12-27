@@ -1,4 +1,5 @@
-import { RangeTrack } from '@sparkly/common';
+import { RangeTrack, type Locale } from '@sparkly/common';
+import { resolveEffectName, type EffectName, type EffectNameKey } from './effects/EffectName';
 import {
   EffectParameterStorage,
   EffectParameterView,
@@ -178,16 +179,14 @@ export class EffectWrapper {
     unitKey: 'units.cycles',
     presentation: { endpointIcons: 'movie-loops' },
   });
-  private readonly defaultName: string;
   private readonly mappingModeChangeListeners = new Set<() => void>();
 
   constructor(
     public readonly id: string,
     public readonly effect: AnyEffect,
-    private name: string,
+    private name: EffectName,
     public readonly canDelete: boolean = false
   ) {
-    this.defaultName = name;
     this.speed.hidden = effect.animationMode === AnimationMode.Static;
     this.mappingMode.hidden = effect.pointType !== '1D' || effect.isSpatiallyUniform === true;
     this.rotation.hidden = effect.pointType !== '2D' || effect.isSpatiallyUniform === true;
@@ -196,7 +195,11 @@ export class EffectWrapper {
     this.loopCycles.hidden = effect.animationMode !== AnimationMode.Loop;
   }
 
-  public getName(): string {
+  public getName(locale?: Locale): string {
+    return resolveEffectName(this.name, locale);
+  }
+
+  public getNameSource(): EffectName {
     return this.name;
   }
 
@@ -208,11 +211,7 @@ export class EffectWrapper {
     if (trimmed.length > 64) {
       throw new Error('Effect name cannot exceed 64 characters');
     }
-    this.name = trimmed;
-  }
-
-  public isDefaultName(): boolean {
-    return this.name === this.defaultName;
+    this.name = { custom: trimmed };
   }
 
   public addMappingModeChangeListener(listener: () => void): void {
@@ -329,7 +328,7 @@ export class EffectWrapper {
    */
   public clone(newId: string, newName: string): EffectWrapper {
     const newEffect = new (this.effect.constructor as new () => AnyEffect)();
-    const cloned = new EffectWrapper(newId, newEffect, newName, true);
+    const cloned = new EffectWrapper(newId, newEffect, { custom: newName }, true);
     // Copy all parameter values from source to clone
     for (const param of this.getEffectParameters().list()) {
       cloned.getEffectParameters().setValue(param.id, param.value);
@@ -340,10 +339,10 @@ export class EffectWrapper {
 
 export function createPresetFactoryForSingleParameter(
   parameterId: string
-): (id: string, name: string, value: ParameterValue) => EffectPreset {
-  return (id: string, name: string, value: ParameterValue) => ({
+): (id: string, nameKey: EffectNameKey, value: ParameterValue) => EffectPreset {
+  return (id, nameKey, value) => ({
     id,
-    name,
+    nameKey,
     config: new Map([[CUSTOM_PREFIX + parameterId, value]]),
   });
 }

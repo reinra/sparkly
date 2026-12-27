@@ -7,7 +7,7 @@ export class GridFrameEffect implements StatelessEffect<AnimationMode.Static, Pi
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'grid_frame';
   readonly effectId = 'grid_frame';
-  readonly effectName = 'Grid Frame and Diagonals';
+  readonly effectNameKey = 'effects.gridFrame.name';
   readonly purpose = EffectPurpose.Test;
   readonly pointType = '2D-grid';
   readonly isStateful = false;

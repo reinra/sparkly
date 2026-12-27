@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import type { Locale } from '@sparkly/common';
+import { createMetadataTranslator } from '../i18n/Metadata';
 import { EffectWrapper } from '../EffectWrapper';
 import { type AnyEffect } from './Effect';
 import {
@@ -61,7 +63,7 @@ function register<T extends AnyEffect>(EffectClass: new () => T): void {
     // Preset-based: one library entry per preset
     for (const preset of presets) {
       const effect = new EffectClass();
-      const wrapper = new EffectWrapper(preset.id, effect, preset.name);
+      const wrapper = new EffectWrapper(preset.id, effect, { key: preset.nameKey });
       const params = wrapper.getEffectParameters();
       for (const [paramId, value] of preset.config.entries()) {
         params.setValue(paramId, value);
@@ -70,11 +72,11 @@ function register<T extends AnyEffect>(EffectClass: new () => T): void {
       params.snapshotDefaults();
       effects[preset.id] = wrapper;
     }
-  } else if (template.effectId && template.effectName) {
+  } else if (template.effectId && template.effectNameKey) {
     // Single entry: use the effect's own id + name
-    effects[template.effectId] = new EffectWrapper(template.effectId, template, template.effectName);
+    effects[template.effectId] = new EffectWrapper(template.effectId, template, { key: template.effectNameKey });
   } else {
-    throw new Error(`Effect ${EffectClass.name} must provide either getPresets() or effectId + effectName`);
+    throw new Error(`Effect ${EffectClass.name} must provide either getPresets() or effectId + effectNameKey`);
   }
 }
 
@@ -152,14 +154,14 @@ export function deleteEffect(effectId: string): void {
   delete effects[effectId];
 }
 
-export function cloneEffect(sourceId: string): { id: string; name: string } {
+export function cloneEffect(sourceId: string, locale: Locale): { id: string; name: string } {
   const source = effects[sourceId];
   if (!source) {
     throw new Error(`Effect '${sourceId}' not found`);
   }
 
   const newId = randomUUID();
-  const newName = `Copy of ${source.getName()}`;
+  const newName = createMetadataTranslator(locale)('effects.clone', { name: source.getName(locale) });
   const cloned = source.clone(newId, newName);
 
   // Insert cloned effect right after the source in the ordered record
@@ -187,13 +189,14 @@ export function cloneEffect(sourceId: string): { id: string; name: string } {
 function createFreshWrapper(existing: EffectWrapper): EffectWrapper {
   const EffectClass = existing.effect.constructor as new () => AnyEffect;
   const freshEffect = new EffectClass();
+  const name = existing.getNameSource();
   const presets = freshEffect.getPresets?.();
 
   if (presets && presets.length > 0) {
     const preset = presets.find((p) => p.id === existing.id);
     if (preset) {
       // Preset-based library effect: reconstruct exactly as register() does
-      const wrapper = new EffectWrapper(existing.id, freshEffect, preset.name);
+      const wrapper = new EffectWrapper(existing.id, freshEffect, name);
       for (const [paramId, value] of preset.config.entries()) {
         wrapper.getEffectParameters().setValue(paramId, value);
       }
@@ -201,19 +204,19 @@ function createFreshWrapper(existing: EffectWrapper): EffectWrapper {
     }
     // User effect (clone of a preset-based effect): fresh wrapper params,
     // but re-apply the Effect's own params from the previous instance
-    const wrapper = new EffectWrapper(existing.id, freshEffect, existing.getName(), existing.canDelete);
+    const wrapper = new EffectWrapper(existing.id, freshEffect, name, existing.canDelete);
     copyEffectOwnParameters(existing, wrapper);
     return wrapper;
   }
 
-  if (freshEffect.effectId && freshEffect.effectName && freshEffect.effectId === existing.id) {
+  if (freshEffect.effectId === existing.id) {
     // Single-entry library effect: reconstruct from code
-    return new EffectWrapper(existing.id, freshEffect, freshEffect.effectName);
+    return new EffectWrapper(existing.id, freshEffect, name);
   }
 
   // User effect (clone of a single-entry effect): fresh wrapper params,
   // but re-apply the Effect's own params from the previous instance
-  const wrapper = new EffectWrapper(existing.id, freshEffect, existing.getName(), existing.canDelete);
+  const wrapper = new EffectWrapper(existing.id, freshEffect, name, existing.canDelete);
   copyEffectOwnParameters(existing, wrapper);
   return wrapper;
 }

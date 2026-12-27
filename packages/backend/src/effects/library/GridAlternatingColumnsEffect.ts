@@ -28,13 +28,13 @@ export class GridAlternatingColumnsEffect extends PerPixelEffect<AnimationMode.S
   getPresets(): EffectPreset[] {
     const preset = createPresetFactoryForSingleParameter(this.colors.id);
     return [
-      preset('grid_alternating_red_blue', 'Alternating Columns: Red & Blue', RED_BLUE),
-      preset('grid_alternating_rgb', 'Alternating Columns: RGB', [
+      preset('grid_alternating_red_blue', 'effects.gridAlternatingRedBlue.name', RED_BLUE),
+      preset('grid_alternating_rgb', 'effects.gridAlternatingRgb.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),
         hslColorValue(BLUE_HSL_COLOR),
       ]),
-      preset('grid_alternating_five_colors', 'Alternating Columns: Five Colors', [
+      preset('grid_alternating_five_colors', 'effects.gridAlternatingFiveColors.name', [
         hslColorValue(RED_HSL_COLOR),
         hslColorValue(YELLOW_HSL_COLOR),
         hslColorValue(GREEN_HSL_COLOR),

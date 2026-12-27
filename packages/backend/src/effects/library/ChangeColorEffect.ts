@@ -1,3 +1,4 @@
+import type { EffectNameKey } from '../EffectName';
 import {
   type EffectParameterView,
   type ParameterValue,
@@ -54,50 +55,50 @@ export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
       // Flip presets (instant color change)
       ChangeColorEffect.multiplePreset(
         'flip_rgb',
-        'Flip RGB',
+        'effects.flipRgb.name',
         [RED_HSL_COLOR, GREEN_HSL_COLOR, BLUE_HSL_COLOR],
         EasingMode.Noop
       ),
       ChangeColorEffect.multiplePreset(
         'flip_rgby',
-        'Flip RGBY',
+        'effects.flipRgby.name',
         [RED_HSL_COLOR, GREEN_HSL_COLOR, BLUE_HSL_COLOR, YELLOW_HSL_COLOR],
         EasingMode.Noop
       ),
       // Fade presets (smooth color transitions)
-      ChangeColorEffect.multiplePreset('change_color_rgb', 'Change Color: RGB', [
+      ChangeColorEffect.multiplePreset('change_color_rgb', 'effects.changeColorRgb.name', [
         RED_HSL_COLOR,
         GREEN_HSL_COLOR,
         BLUE_HSL_COLOR,
       ]),
-      ChangeColorEffect.multiplePreset('change_color_rgby', 'Change Color: RGBY', [
+      ChangeColorEffect.multiplePreset('change_color_rgby', 'effects.changeColorRgby.name', [
         RED_HSL_COLOR,
         GREEN_HSL_COLOR,
         BLUE_HSL_COLOR,
         YELLOW_HSL_COLOR,
       ]),
       // Rainbow presets
-      ChangeColorEffect.rainbowPreset('fade_rainbow', 'Fade Rainbow'),
-      ChangeColorEffect.rainbowPreset('smooth_rainbow', 'Smooth Rainbow', EasingMode.Sine),
-      ChangeColorEffect.rainbowPreset('snap_rainbow', 'Snap Rainbow', EasingMode.Exponential),
+      ChangeColorEffect.rainbowPreset('fade_rainbow', 'effects.fadeRainbow.name'),
+      ChangeColorEffect.rainbowPreset('smooth_rainbow', 'effects.smoothRainbow.name', EasingMode.Sine),
+      ChangeColorEffect.rainbowPreset('snap_rainbow', 'effects.snapRainbow.name', EasingMode.Exponential),
       // Random color preset
-      ChangeColorEffect.simplePreset('random_colors', 'Random Colors', PaletteType.RandomColorRgb),
+      ChangeColorEffect.simplePreset('random_colors', 'effects.randomColors.name', PaletteType.RandomColorRgb),
       // Themed presets
       ChangeColorEffect.multiplePreset(
         'warm_pulse',
-        'Warm Pulse',
+        'effects.warmPulse.name',
         [RED_HSL_COLOR, ORANGE_HSL, YELLOW_HSL_COLOR],
         EasingMode.Sine
       ),
       ChangeColorEffect.multiplePreset(
         'cool_pulse',
-        'Cool Pulse',
+        'effects.coolPulse.name',
         [BLUE_HSL_COLOR, CYAN_HSL, PURPLE_HSL],
         EasingMode.Sine
       ),
       ChangeColorEffect.multiplePreset(
         'fire',
-        'Fire',
+        'effects.fire.name',
         [RED_HSL_COLOR, ORANGE_HSL, YELLOW_HSL_COLOR, DARK_RED_HSL],
         EasingMode.Noop,
         MultipleMode.Random
@@ -105,15 +106,20 @@ export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
     ];
   }
 
-  private static simplePreset(id: string, name: string, paletteType: PaletteType, easing?: EasingMode): EffectPreset {
+  private static simplePreset(
+    id: string,
+    nameKey: EffectNameKey,
+    paletteType: PaletteType,
+    easing?: EasingMode
+  ): EffectPreset {
     const config = new Map<string, ParameterValue>([['custom.palette.type', paletteType]]);
     if (easing !== undefined) {
       config.set('custom.easing.type', easing);
     }
-    return { id, name, config };
+    return { id, nameKey, config };
   }
 
-  private static rainbowPreset(id: string, name: string, easing?: EasingMode): EffectPreset {
+  private static rainbowPreset(id: string, nameKey: EffectNameKey, easing?: EasingMode): EffectPreset {
     const config = new Map<string, ParameterValue>([
       ['custom.palette.type', PaletteType.RandomSaturatedHsl],
       ['custom.palette.rainbowMode', RainbowMode.Random],
@@ -121,12 +127,12 @@ export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
     if (easing !== undefined) {
       config.set('custom.easing.type', easing);
     }
-    return { id, name, config };
+    return { id, nameKey, config };
   }
 
   private static multiplePreset(
     id: string,
-    name: string,
+    nameKey: EffectNameKey,
     colors: Hsl[],
     easing?: EasingMode,
     order: MultipleMode = MultipleMode.RoundRobin
@@ -139,7 +145,7 @@ export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
     if (easing !== undefined) {
       config.set('custom.easing.type', easing);
     }
-    return { id, name, config };
+    return { id, nameKey, config };
   }
 
   getLoopDurationSeconds(_ledCount: number): number {

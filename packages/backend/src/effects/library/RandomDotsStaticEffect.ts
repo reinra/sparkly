@@ -31,7 +31,7 @@ export class RandomDotsStaticEffect implements EffectStatic<PixelPoint1D> {
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'random_dots_static';
-  readonly effectName = 'Random Dots (Static)';
+  readonly effectNameKey = 'effects.randomDotsStatic.name';
 
   private dirty: boolean = true;
   private readonly invalidate = () => {

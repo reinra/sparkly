@@ -28,7 +28,7 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'graph_worm';
   readonly effectId = this.effectClassId;
-  readonly effectName = 'Graph Worm';
+  readonly effectNameKey = 'effects.graphWorm.name';
   readonly pointType = 'graph';
   readonly isStateful = true;
   readonly parameters = new EffectParameterStorage();

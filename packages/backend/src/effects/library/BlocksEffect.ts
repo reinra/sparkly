@@ -34,7 +34,7 @@ export class BlocksEffect implements EffectSequence<PixelPoint1D> {
   readonly isStateful: boolean = true;
   readonly hasCycleReset = true;
   readonly effectId = 'blocks';
-  readonly effectName = 'Blocks';
+  readonly effectNameKey = 'effects.blocks.name';
 
   readonly customParams = new EffectParameterStorage();
 

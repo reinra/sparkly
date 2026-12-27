@@ -1,4 +1,5 @@
 import { logger } from './logger';
+import { resolveEffectName, type EffectName } from './effects/EffectName';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -22,8 +23,8 @@ export interface MovieTaskProgress {
   error: string | null;
   /** Effect's own duration in milliseconds (null for static effects). */
   effectDurationMs: number | null;
-  /** Name of the effect being sent. */
-  effectName: string;
+  /** Name source captured when the movie task starts. */
+  effectName: EffectName;
   /** Device ID this task belongs to. */
   deviceId: string;
 }
@@ -32,7 +33,7 @@ export interface MovieTaskProgress {
 
 const movieTasks = new Map<string, MovieTaskProgress>();
 
-export function startMovieTask(deviceId: string, effectName: string): MovieTaskProgress {
+export function startMovieTask(deviceId: string, effectName: EffectName): MovieTaskProgress {
   const task: MovieTaskProgress = {
     status: 'rendering',
     progress: 0,
@@ -47,7 +48,7 @@ export function startMovieTask(deviceId: string, effectName: string): MovieTaskP
     deviceId,
   };
   movieTasks.set(deviceId, task);
-  logger.withMetadata({ deviceId, effectName }).info('Movie task started');
+  logger.withMetadata({ deviceId, effectName: resolveEffectName(effectName) }).info('Movie task started');
   return task;
 }
 

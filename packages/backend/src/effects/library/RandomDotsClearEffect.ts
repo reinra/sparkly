@@ -40,7 +40,7 @@ export class RandomDotsClearEffect implements EffectSequence<PixelPoint1D> {
   isStateful: boolean = true;
   readonly hasCycleReset = true;
   readonly effectId = 'random_dots_clear';
-  readonly effectName = 'Random Dots Clear';
+  readonly effectNameKey = 'effects.randomDotsClear.name';
 
   readonly customParams = new EffectParameterStorage();
   private readonly coverage = this.customParams.register({
