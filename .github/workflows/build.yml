@@ -28,3 +28,6 @@ jobs:
 
       - name: Build project
         run: npm run build
+
+      - name: Test graph effects
+        run: npm test --workspace=@sparkly/backend
