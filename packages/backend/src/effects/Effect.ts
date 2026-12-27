@@ -124,7 +124,7 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
 
   /** Override the visible time behavior when the defaults documented on EffectTime differ from the actual output. */
   readonly timeBehavior?: EffectClassification['time'];
-  /** Set for nonuniform patterns that are continuous or mixed. Other nonuniform patterns default to discrete. */
+  /** Set for continuous, alternating, or mixed patterns. Other nonuniform patterns default to discrete. */
   readonly spatialContinuity?: NonNullable<EffectClassification['continuity']>;
   /** True when randomness can affect output, including at initialization. Use a getter if settings control this. */
   readonly usesRandomness?: boolean;

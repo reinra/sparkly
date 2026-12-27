@@ -15,6 +15,7 @@
     getEffectRequirement,
     isEffectAvailable,
     matchesEffectSelections,
+    sortEffectsForDisplay,
     toggleEffectSelection,
     type EffectFilterKey,
     type EffectSelections,
@@ -25,7 +26,8 @@
 
   let deviceId = $derived(page.params.id);
   let device = $derived(deviceStore.getDevice(deviceId));
-  let effects = $derived(deviceStore.effects.filter((effect) => isEffectAvailable(effect, device?.capabilities)));
+  let sortedCatalog = $derived(sortEffectsForDisplay(deviceStore.effects));
+  let effects = $derived(sortedCatalog.filter((effect) => isEffectAvailable(effect, device?.capabilities)));
   let deviceModes = $derived(deviceStore.deviceModes.filter((mode) => device?.capabilities.modes.includes(mode.key)));
   let updating = $state(false);
   let reconnecting = $state(false);
@@ -51,9 +53,7 @@
 
   let activeCatalogEffect = $derived(deviceStore.effects.find((effect) => effect.id === device?.effect?.id));
   let availableIndices = $derived(new Map(effects.map((effect, index) => [effect.id, index])));
-  let catalogEntries = $derived(
-    deviceStore.effects.map((effect) => ({ effect, index: availableIndices.get(effect.id) }))
-  );
+  let catalogEntries = $derived(sortedCatalog.map((effect) => ({ effect, index: availableIndices.get(effect.id) })));
   let hasDurationFilter = $derived(minSeconds != null || maxSeconds != null);
   let filteredEntries = $derived(
     catalogEntries.filter(({ effect, index }) => {

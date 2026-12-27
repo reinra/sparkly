@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../styles/effect-value-colors.css';
   import { EffectSpace } from '@sparkly/common';
   import EffectTraitIcon from './EffectTraitIcon.svelte';
   import {
@@ -60,6 +61,7 @@
         <button
           type="button"
           class="chip"
+          data-effect-value={option.icon ? value : undefined}
           aria-pressed={selected}
           aria-describedby={descriptionId}
           title={option.description}
@@ -108,6 +110,7 @@
       <button
         type="button"
         class="chip"
+        data-effect-value={option.icon ? value : undefined}
         aria-label={`Remove ${option.standalone ?? option.label} filter`}
         title={option.description}
         onclick={() => toggle(field.key, value)}>{option.standalone ?? option.label} ×</button
@@ -242,6 +245,10 @@
     border-color: var(--color-accent);
     background: var(--color-accent);
     color: white;
+  }
+  .chip[data-effect-value] {
+    background: var(--effect-value-background, var(--color-bg-card));
+    color: var(--effect-value-foreground, var(--color-text-primary));
   }
   .filter-toggle {
     border-radius: 6px;

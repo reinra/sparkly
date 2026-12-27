@@ -1,0 +1,93 @@
+[data-effect-value] {
+  --trait-hue: 220;
+  --trait-saturation: 55%;
+  --trait-light-fill: 90%;
+  --trait-dark-fill: 25%;
+  --effect-value-foreground: light-dark(
+    hsl(var(--trait-hue) var(--trait-saturation) 24%),
+    hsl(var(--trait-hue) var(--trait-saturation) 92%)
+  );
+  --effect-value-background: light-dark(
+    hsl(var(--trait-hue) var(--trait-saturation) var(--trait-light-fill)),
+    hsl(var(--trait-hue) var(--trait-saturation) var(--trait-dark-fill))
+  );
+}
+
+[data-effect-value='static'] {
+  --trait-saturation: 15%;
+  --trait-dark-fill: 31%;
+}
+[data-effect-value='cyclic'] {
+  --trait-hue: 221;
+}
+[data-effect-value='restarting'] {
+  --trait-hue: 250;
+  --trait-light-fill: 86%;
+  --trait-dark-fill: 33%;
+}
+[data-effect-value='ongoing'] {
+  --trait-hue: 198;
+  --trait-light-fill: 94%;
+  --trait-dark-fill: 23%;
+}
+[data-effect-value='uniform'] {
+  --trait-hue: 150;
+  --trait-saturation: 25%;
+  --trait-dark-fill: 30%;
+}
+[data-effect-value='string'] {
+  --trait-hue: 167;
+}
+[data-effect-value='area'] {
+  --trait-hue: 185;
+}
+[data-effect-value='xy'] {
+  --trait-hue: 181;
+  --trait-dark-fill: 28%;
+}
+[data-effect-value='curtain'] {
+  --trait-hue: 145;
+  --trait-light-fill: 85%;
+  --trait-dark-fill: 28%;
+}
+[data-effect-value='graph'] {
+  --trait-hue: 105;
+  --trait-saturation: 39%;
+  --trait-dark-fill: 23%;
+}
+[data-effect-value='continuous'] {
+  --trait-hue: 265;
+  --trait-light-fill: 94%;
+  --trait-dark-fill: 30%;
+}
+[data-effect-value='discrete'] {
+  --trait-hue: 286;
+  --trait-saturation: 35%;
+}
+[data-effect-value='alternating'] {
+  --trait-hue: 304;
+  --trait-saturation: 48%;
+  --trait-dark-fill: 24%;
+}
+[data-effect-value='mixed'] {
+  --trait-hue: 314;
+  --trait-light-fill: 86%;
+  --trait-dark-fill: 33%;
+}
+[data-effect-value='deterministic'] {
+  --trait-hue: 54;
+  --trait-saturation: 30%;
+  --trait-dark-fill: 29%;
+}
+[data-effect-value='random'] {
+  --trait-hue: 33;
+  --trait-light-fill: 86%;
+}
+[data-effect-value='test'] {
+  --trait-hue: 345;
+  --trait-saturation: 60%;
+}
+[data-effect-value='decorative'] {
+  --trait-hue: 324;
+  --trait-saturation: 30%;
+}

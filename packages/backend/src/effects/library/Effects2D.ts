@@ -1,4 +1,4 @@
-import { EffectContinuity, RangeTrack } from '@sparkly/common';
+import { EffectContinuity, EffectPurpose, RangeTrack } from '@sparkly/common';
 import { ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, type RgbFloat, lerp, blend } from '../../color/ColorFloat';
 import { hslToRgbFloat, multiplyIntensity } from '../../color/Hsl';
@@ -16,6 +16,8 @@ import { NoiseGenerator } from '../util/NoiseUtils';
 import { createPaletteSection } from '../util/Palette';
 
 export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, PixelPoint2D> {
+  readonly purpose = EffectPurpose.Test;
+  readonly skipInAutoRotate = true;
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rainbow_gradient_2d';

@@ -68,6 +68,7 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
 }
 
 export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Alternating;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_alternating_color';
   pointType: PixelPointType = '1D';
@@ -248,6 +249,7 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
 }
 
 export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Alternating;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'alternating_color_fading';
   pointType: '1D' = '1D';

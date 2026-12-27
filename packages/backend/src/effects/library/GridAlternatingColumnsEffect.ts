@@ -1,3 +1,4 @@
+import { EffectContinuity } from '@sparkly/common';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { createPresetFactoryForSingleParameter } from '../../EffectWrapper';
 import { ParameterType, hslColorValue } from '../../ParameterTypes';
@@ -10,6 +11,7 @@ import { createPaletteSection } from '../util/Palette';
 const RED_BLUE = [hslColorValue(RED_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)];
 
 export class GridAlternatingColumnsEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint2DGrid> {
+  readonly spatialContinuity = EffectContinuity.Alternating;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'grid_alternating_columns';
   readonly pointType = '2D-grid';

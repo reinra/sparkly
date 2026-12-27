@@ -27,8 +27,11 @@ export enum EffectIcon {
   Ongoing = 'ongoing',
   Continuous = 'continuous',
   Discrete = 'discrete',
+  Alternating = 'alternating',
   Mixed = 'mixed',
+  Deterministic = 'deterministic',
   Random = 'random',
+  Decorative = 'decorative',
   Test = 'test',
 }
 
@@ -36,7 +39,6 @@ interface FilterOption {
   label: string;
   description: string;
   standalone?: string;
-  listLabel?: string;
   icon?: EffectIcon;
 }
 
@@ -48,36 +50,6 @@ interface FilterField {
 }
 
 export const effectFilterFields: FilterField[] = [
-  {
-    key: 'time',
-    label: 'Time',
-    description: 'How the effect changes over time while its settings stay the same.',
-    options: {
-      [EffectTime.Static]: {
-        label: 'Static',
-        icon: EffectIcon.Static,
-        description: 'The pattern stays in place until its settings change.',
-      },
-      [EffectTime.Cyclic]: {
-        label: 'Fixed cycle',
-        icon: EffectIcon.Cyclic,
-        description: 'Each cycle lasts the same amount of time while the settings and layout stay the same.',
-      },
-      [EffectTime.Restarting]: {
-        label: 'Restarts on event',
-        listLabel: 'Restarts',
-        icon: EffectIcon.Restarting,
-        description:
-          'The pattern starts over when an event occurs, such as the display filling up. The time between restarts can vary.',
-      },
-      [EffectTime.Ongoing]: {
-        label: 'Ongoing',
-        standalone: 'Ongoing animation',
-        icon: EffectIcon.Ongoing,
-        description: 'The pattern keeps changing without a built-in cycle or a reset to its starting state.',
-      },
-    },
-  },
   {
     key: 'space',
     label: 'Space',
@@ -130,10 +102,39 @@ export const effectFilterFields: FilterField[] = [
     },
   },
   {
+    key: 'time',
+    label: 'Time',
+    description: 'How the effect changes over time while its settings stay the same.',
+    options: {
+      [EffectTime.Static]: {
+        label: 'Static',
+        icon: EffectIcon.Static,
+        description: 'The pattern stays in place until its settings change.',
+      },
+      [EffectTime.Cyclic]: {
+        label: 'Fixed cycle',
+        icon: EffectIcon.Cyclic,
+        description: 'Each cycle lasts the same amount of time while the settings and layout stay the same.',
+      },
+      [EffectTime.Restarting]: {
+        label: 'Restarts on event',
+        icon: EffectIcon.Restarting,
+        description:
+          'The pattern starts over when an event occurs, such as the display filling up. The time between restarts can vary.',
+      },
+      [EffectTime.Ongoing]: {
+        label: 'Ongoing',
+        standalone: 'Ongoing animation',
+        icon: EffectIcon.Ongoing,
+        description: 'The pattern keeps changing without a built-in cycle or a reset to its starting state.',
+      },
+    },
+  },
+  {
     key: 'continuity',
     label: 'Continuity',
     description:
-      'Whether the effect uses continuous positions, individual pixels or groups, or a mixture. Uniform effects have no spatial continuity value.',
+      'Whether the pattern is continuous, uses separate positions, alternates colors at regular intervals, or mixes these approaches. Uniform effects have no spatial continuity value.',
     options: {
       [EffectContinuity.Continuous]: {
         label: 'Continuous',
@@ -146,7 +147,14 @@ export const effectFilterFields: FilterField[] = [
         label: 'Discrete',
         standalone: 'Discrete pattern',
         icon: EffectIcon.Discrete,
-        description: 'The pattern addresses individual pixels or groups, as with dots or alternating columns.',
+        description: 'The pattern addresses individual pixels or groups, as with dots.',
+      },
+      [EffectContinuity.Alternating]: {
+        label: 'Alternating',
+        standalone: 'Alternating colors',
+        icon: EffectIcon.Alternating,
+        description:
+          'A sequence of colors repeats at regular intervals, such as every few LEDs or across curtain columns. The color groups can also fade in and out.',
       },
       [EffectContinuity.Mixed]: {
         label: 'Mixed',
@@ -164,7 +172,7 @@ export const effectFilterFields: FilterField[] = [
     options: {
       [EffectRandomness.Deterministic]: {
         label: 'Deterministic',
-        listLabel: 'Repeatable',
+        icon: EffectIcon.Deterministic,
         description: 'The same initial state, settings, layout, and timing produce the same result.',
       },
       [EffectRandomness.Random]: {
@@ -179,7 +187,11 @@ export const effectFilterFields: FilterField[] = [
     label: 'Purpose',
     description: 'What the effect is designed to be used for.',
     options: {
-      [EffectPurpose.Decorative]: { label: 'Decorative', description: 'Designed for display as a lighting effect.' },
+      [EffectPurpose.Decorative]: {
+        label: 'Decorative',
+        icon: EffectIcon.Decorative,
+        description: 'Designed for display as a lighting effect.',
+      },
       [EffectPurpose.Test]: {
         label: 'Test',
         standalone: 'Test effect',
@@ -246,6 +258,29 @@ export function getEffectOption(field: FilterField, classification: EffectClassi
 export function isEffectAvailable(effect: EffectEntry, capabilities?: DeviceInfo['capabilities']): boolean {
   if (effect.pointType === '2D-grid') return capabilities?.gridMapping === true;
   return effect.pointType === '1D' || capabilities?.mapping === true;
+}
+
+const effectSpaceOrder: Record<EffectSpace, number> = {
+  [EffectSpace.Area]: 0,
+  [EffectSpace.String]: 1,
+  [EffectSpace.Uniform]: 2,
+};
+
+function getEffectDisplayGroup({ purpose, time }: EffectClassification): number {
+  if (purpose === EffectPurpose.Test) return 2;
+  return time === EffectTime.Static ? 1 : 0;
+}
+
+/** Sort by display group, then by space, with alternating patterns last within each space. Ties keep catalog order. */
+export function sortEffectsForDisplay(effects: readonly EffectEntry[]): EffectEntry[] {
+  return [...effects].sort(({ classification: left }, { classification: right }) => {
+    return (
+      getEffectDisplayGroup(left) - getEffectDisplayGroup(right) ||
+      effectSpaceOrder[left.space] - effectSpaceOrder[right.space] ||
+      Number(left.continuity === EffectContinuity.Alternating) -
+        Number(right.continuity === EffectContinuity.Alternating)
+    );
+  });
 }
 
 export function getEffectRequirement(effect: EffectEntry): string {

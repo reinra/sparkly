@@ -7,7 +7,7 @@
   import SendMovieDialog from './SendMovieDialog.svelte';
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
-  import { isEffectAvailable } from '../utils/EffectFilters';
+  import { isEffectAvailable, sortEffectsForDisplay } from '../utils/EffectFilters';
 
   interface Props {
     device: GetInfoResponse['devices'][0];
@@ -19,7 +19,9 @@
   let mode = $derived(device.mode);
   let effect = $derived(device.effect);
   let deviceModes = $derived(deviceStore.deviceModes.filter((mode) => device.capabilities.modes.includes(mode.key)));
-  let availableEffects = $derived(effects.filter((effect) => isEffectAvailable(effect, device.capabilities)));
+  let availableEffects = $derived(
+    sortEffectsForDisplay(effects.filter((effect) => isEffectAvailable(effect, device.capabilities)))
+  );
   let isOnline = $derived(deviceStore.isOnline(device));
   let isOffline = $derived(deviceStore.isOffline(device));
   let isConnecting = $derived(deviceStore.isConnecting(device));

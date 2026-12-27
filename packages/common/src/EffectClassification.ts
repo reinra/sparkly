@@ -47,8 +47,10 @@ export enum EffectAreaLayout {
 export enum EffectContinuity {
   /** Shows a pattern such as a smooth gradient. The pattern is defined even between LED positions. */
   Continuous = 'continuous',
-  /** Shows elements such as individual dots or alternating columns. The elements are tied to specific positions or groups. */
+  /** Shows individual elements, such as dots, tied to specific pixels or groups. */
   Discrete = 'discrete',
+  /** Repeats a sequence of colors across pixels or groups at regular spatial intervals. */
+  Alternating = 'alternating',
   /** Shows both kinds of elements, such as a smooth gradient with individual sparkles over it. */
   Mixed = 'mixed',
 }
