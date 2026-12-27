@@ -35,7 +35,6 @@
   let colors: Array<{ r: number; g: number; b: number }> = [];
   let colorCount = $state(0);
   let ledMapping = $state<Array<{ id: number; x: number; y: number }> | null>(null);
-  let fetchingBuffer = $state(false);
   let fetchingMapping = $state(false);
   let isLiveEnabled = $state(false);
   let liveIntervalId: number | null = null;
@@ -226,7 +225,6 @@
   }
 
   async function loadBuffer() {
-    fetchingBuffer = true;
     const requestedView = { deviceId, mode: displayMode };
     const fetchStartTime = performance.now();
 
@@ -293,8 +291,6 @@
         colorCount = 0;
       }
     } finally {
-      fetchingBuffer = false;
-
       // Calculate next fetch time for live mode
       const fetchDuration = performance.now() - fetchStartTime;
       const nextInterval = Math.max(50, fetchDuration);
@@ -382,9 +378,6 @@
 
 <div class="buffer-section">
   <div class="button-group">
-    <button onclick={fetchBuffer} disabled={fetchingBuffer || isLiveEnabled} class="fetch-buffer-btn">
-      {t('deviceBufferViewer.fetchDeviceBuffer')}
-    </button>
     <button onclick={toggleLiveMode} class="live-toggle-btn" class:active={isLiveEnabled} disabled={disableLive}>
       {isLiveEnabled ? t('deviceBufferViewer.disableLive') : t('deviceBufferViewer.enableLive')}
     </button>
@@ -466,26 +459,6 @@
     display: flex;
     gap: 0.5rem;
     flex-wrap: wrap;
-  }
-
-  .fetch-buffer-btn {
-    background-color: var(--color-accent);
-    color: white;
-    border: none;
-    border-radius: 4px;
-    padding: 0.5rem 1rem;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: background-color 0.2s;
-  }
-
-  .fetch-buffer-btn:hover:not(:disabled) {
-    background-color: var(--color-accent-hover);
-  }
-
-  .fetch-buffer-btn:disabled {
-    background-color: var(--color-btn-disabled);
-    cursor: not-allowed;
   }
 
   .live-toggle-btn {

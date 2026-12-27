@@ -8,6 +8,7 @@ Grouped by week, labeled with the Monday date.
 - Add several devices in the same dialog. Each added device is marked in the network list, and you can keep adding devices by IP address.
 - Use the Physical device and Virtual device tabs in Add device to connect network lights or create a virtual String or Curtain.
 - Close the Add device dialog with the × button in the upper-right corner.
+- Removed the one-time Fetch Device Buffer button from the device previews. Use live mode to view the LED buffer.
 - Use Sparkly in English or Estonian. Change the interface language in the navigation. Sparkly remembers your choice and shows effect controls in the selected language.
 - Built-in effect and preset names now follow the selected language. Custom names and existing clone names stay as saved.
 - Browse effects in one searchable list. Combine filters for time behavior, space, pattern continuity, randomness, and purpose. Surface effects can be narrowed to XY, Curtain, or Graph layouts.

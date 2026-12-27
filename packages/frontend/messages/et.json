@@ -99,7 +99,6 @@
   "deviceBufferViewer.disableLive": "Lülita reaalaja eelvaade välja",
   "deviceBufferViewer.enableLive": "Lülita reaalaja eelvaade sisse",
   "deviceBufferViewer.failedToLoadLedMappingCheckConsole": "LED-ide paigutuse laadimine ebaõnnestus. Vaata konsoolist veateateid.",
-  "deviceBufferViewer.fetchDeviceBuffer": "Laadi seadme puhver",
   "deviceBufferViewer.ledMappingNotLoadedYet": "LED-ide paigutus pole veel laaditud",
   "deviceBufferViewer.loading": "Laadin…",
   "deviceBufferViewer.loadingLedMapping": "Laadin LED-ide paigutust…",

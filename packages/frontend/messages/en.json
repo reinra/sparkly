@@ -399,10 +399,6 @@
     "text": "Failed to load LED mapping. Check console for errors.",
     "context": "Used as visible interface text in the DeviceBufferViewer component."
   },
-  "deviceBufferViewer.fetchDeviceBuffer": {
-    "text": "Fetch Device Buffer",
-    "context": "Used as visible interface text in the DeviceBufferViewer component."
-  },
   "deviceBufferViewer.ledMappingNotLoadedYet": {
     "text": "LED mapping not loaded yet",
     "context": "Used as visible interface text in the DeviceBufferViewer component."
