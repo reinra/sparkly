@@ -17,7 +17,8 @@
   --trait-saturation: 15%;
   --trait-dark-fill: 31%;
 }
-[data-effect-value='cyclic'] {
+[data-effect-value='cyclic'],
+[data-effect-value='duration'] {
   --trait-hue: 221;
 }
 [data-effect-value='restarting'] {
@@ -90,4 +91,23 @@
 [data-effect-value='decorative'] {
   --trait-hue: 324;
   --trait-saturation: 30%;
+}
+[data-effect-value='cycle-signal'] {
+  --trait-hue: 43;
+}
+[data-effect-value='stateful'] {
+  --trait-hue: 245;
+}
+[data-effect-value='grouping'] {
+  --trait-hue: 172;
+}
+[data-effect-value='auto-rotate'] {
+  --trait-hue: 136;
+}
+[data-effect-value='no-cycle-signal'],
+[data-effect-value='stateless'],
+[data-effect-value='no-grouping'],
+[data-effect-value='no-auto-rotate'] {
+  --trait-saturation: 15%;
+  --trait-dark-fill: 30%;
 }

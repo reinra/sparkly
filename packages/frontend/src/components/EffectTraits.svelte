@@ -7,6 +7,7 @@
   import {
     advancedEffectFilterFields,
     cycleDurationDescription,
+    EffectIcon,
     effectFilterFields,
     getEffectOption,
   } from '../utils/EffectFilters';
@@ -45,14 +46,24 @@
       {#if option}
         <div>
           <dt title={t(field.description)}>{t(field.label)}</dt>
-          <dd title={t(option.description)}>{t(option.label)}</dd>
+          <dd>
+            <span class="value" data-effect-value={option.icon} title={t(option.description)}>
+              {#if option.icon}<EffectTraitIcon icon={option.icon} />{/if}
+              {t(option.label)}
+            </span>
+          </dd>
         </div>
       {/if}
     {/each}
     {#if cycleSeconds != null}
       <div>
         <dt title={t(cycleDurationDescription)}>{t('effectTraits.cycleDuration')}</dt>
-        <dd title={t(cycleDurationDescription)}>{cycleSeconds.toFixed(2)} s</dd>
+        <dd>
+          <span class="value" data-effect-value={EffectIcon.Duration} title={t(cycleDurationDescription)}>
+            <EffectTraitIcon icon={EffectIcon.Duration} />
+            {cycleSeconds.toFixed(2)} s
+          </span>
+        </dd>
       </div>
     {/if}
   </dl>
@@ -64,17 +75,11 @@
         {@const name = t(option.standalone ?? option.label)}
         {@const tooltip = `${name}\n${t(option.description)}`}
         {#if option.icon && iconOnlyFields.has(field.key)}
-          <span
-            class="value icon-only"
-            data-effect-value={classification[field.key]}
-            role="img"
-            aria-label={name}
-            title={tooltip}
-          >
+          <span class="value icon-only" data-effect-value={option.icon} role="img" aria-label={name} title={tooltip}>
             <EffectTraitIcon icon={option.icon} />
           </span>
         {:else}
-          <span class="value" data-effect-value={classification[field.key]} title={tooltip}>
+          <span class="value" data-effect-value={option.icon} title={tooltip}>
             {t(option.label)}
           </span>
         {/if}
@@ -93,6 +98,7 @@
   .value {
     display: inline-flex;
     align-items: center;
+    gap: 0.3rem;
     min-height: 1.25rem;
     padding: 0.1rem 0.35rem;
     color: var(--effect-value-foreground, var(--color-text-primary));
@@ -120,6 +126,9 @@
     font-weight: 600;
   }
   dd {
-    margin: 0;
+    margin: 0.15rem 0 0;
+  }
+  .details .value {
+    white-space: normal;
   }
 </style>

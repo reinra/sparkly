@@ -34,6 +34,15 @@ export enum EffectIcon {
   Random = 'random',
   Decorative = 'decorative',
   Test = 'test',
+  CycleSignal = 'cycle-signal',
+  NoCycleSignal = 'no-cycle-signal',
+  Stateful = 'stateful',
+  Stateless = 'stateless',
+  Grouping = 'grouping',
+  NoGrouping = 'no-grouping',
+  AutoRotate = 'auto-rotate',
+  NoAutoRotate = 'no-auto-rotate',
+  Duration = 'duration',
 }
 
 interface FilterOption {
@@ -202,8 +211,16 @@ export const advancedEffectFilterFields: FilterField[] = [
     label: 'effectClassification.cycleEndSignal',
     description: 'effectClassification.cycleEndSignalHelp',
     options: {
-      true: { label: 'effectClassification.signalsCycleEnd', description: 'effectClassification.signalsCycleEndHelp' },
-      false: { label: 'effectClassification.noCycleSignal', description: 'effectClassification.noCycleSignalHelp' },
+      true: {
+        label: 'effectClassification.signalsCycleEnd',
+        icon: EffectIcon.CycleSignal,
+        description: 'effectClassification.signalsCycleEndHelp',
+      },
+      false: {
+        label: 'effectClassification.noCycleSignal',
+        icon: EffectIcon.NoCycleSignal,
+        description: 'effectClassification.noCycleSignalHelp',
+      },
     },
   },
   {
@@ -213,10 +230,12 @@ export const advancedEffectFilterFields: FilterField[] = [
     options: {
       true: {
         label: 'effectClassification.stateful',
+        icon: EffectIcon.Stateful,
         description: 'effectClassification.statefulHelp',
       },
       false: {
         label: 'effectClassification.stateless',
+        icon: EffectIcon.Stateless,
         description: 'effectClassification.statelessHelp',
       },
     },
@@ -228,9 +247,14 @@ export const advancedEffectFilterFields: FilterField[] = [
     options: {
       true: {
         label: 'effectClassification.groupingSupported',
+        icon: EffectIcon.Grouping,
         description: 'effectClassification.groupingSupportedHelp',
       },
-      false: { label: 'effectClassification.noGrouping', description: 'effectClassification.noGroupingHelp' },
+      false: {
+        label: 'effectClassification.noGrouping',
+        icon: EffectIcon.NoGrouping,
+        description: 'effectClassification.noGroupingHelp',
+      },
     },
   },
   {
@@ -238,9 +262,14 @@ export const advancedEffectFilterFields: FilterField[] = [
     label: 'effectClassification.autoRotate',
     description: 'effectClassification.autoRotateHelp',
     options: {
-      true: { label: 'effectClassification.inAutoRotate', description: 'effectClassification.inAutoRotateHelp' },
+      true: {
+        label: 'effectClassification.inAutoRotate',
+        icon: EffectIcon.AutoRotate,
+        description: 'effectClassification.inAutoRotateHelp',
+      },
       false: {
         label: 'effectClassification.excludedFromAutoRotate',
+        icon: EffectIcon.NoAutoRotate,
         description: 'effectClassification.excludedFromAutoRotateHelp',
       },
     },

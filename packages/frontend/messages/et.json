@@ -150,7 +150,7 @@
   "devices.id.backToDevices": "← Tagasi seadmete juurde",
   "devices.id.changesThePhysicalDeviceMode": "Muudab füüsilise seadme režiimi",
   "devices.id.clearFilter": "Tühjenda otsing",
-  "devices.id.clone": "Tee koopia",
+  "devices.id.clone": "Kopeeri",
   "devices.id.connectingTo": "Ühendan aadressiga {ip}…",
   "devices.id.delete": "Kustuta",
   "devices.id.deviceInformation": "Seadme teave",

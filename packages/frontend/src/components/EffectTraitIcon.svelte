@@ -22,6 +22,15 @@
     [EffectIcon.Random]: 'M3 6h4l10 12h4m-3-3 3 3-3 3M3 18h4l2.5-3m5-6L17 6h4m-3-3 3 3-3 3',
     [EffectIcon.Decorative]: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
     [EffectIcon.Test]: 'M12 3v4m0 10v4M3 12h4m10 0h4m-9-6a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z',
+    [EffectIcon.CycleSignal]: 'M5 21V4m0 1h14l-3 4 3 4H5',
+    [EffectIcon.NoCycleSignal]: 'M5 21V4m0 1h14l-3 4 3 4H5M3 3l18 18',
+    [EffectIcon.Stateful]: 'M8 3h8v4H8zM3 17h8v4H3zm10 0h8v4h-8zM7 17v-5h10v5m-5-5V7',
+    [EffectIcon.Stateless]: 'M8 3h8v4H8zM3 17h8v4H3zm10 0h8v4h-8z',
+    [EffectIcon.Grouping]: 'M3 7h18v10H3zM12 7v10M7.5 12h.1m9 0h.1',
+    [EffectIcon.NoGrouping]: 'M3 9h6v6H3zm12 0h6v6h-6z',
+    [EffectIcon.AutoRotate]: 'M20 8A8 8 0 0 0 6 5L3 8m0-4v4h4m-3 8a8 8 0 0 0 14 3l3-3m0 4v-4h-4',
+    [EffectIcon.NoAutoRotate]: 'M20 8a8 8 0 0 0-8-4m-8 12a8 8 0 0 0 8 4m7-16 1 4-4 1M5 20l-1-4 4-1M3 3l18 18',
+    [EffectIcon.Duration]: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4v4l3 2',
   };
 </script>
 

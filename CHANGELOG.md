@@ -13,6 +13,8 @@ Grouped by week, labeled with the Monday date.
 - Built-in effect and preset names now follow the selected language. Custom names and existing clone names stay as saved.
 - Browse effects in one searchable list. Combine filters for time behavior, space, pattern continuity, randomness, and purpose. Surface effects can be narrowed to XY, Curtain, or Graph layouts.
 - Effect rows show compact, color-coded labels, with tooltips and more detail for the active effect. The time filter distinguishes static patterns, fixed cycles, event-triggered restarts, and ongoing animations.
+- Active effect details use tighter rows for ID, name, and type, and show icons and colored backgrounds for classification values and cycle duration.
+- The Estonian effect copy button now reads “Kopeeri”.
 - Device and effect controls now use collapsible sections for related settings, including Palette, Color correction, and Fade behavior. Sparkly remembers which sections you open or close in your browser.
 - Movie settings are now a section under Device. Send Movie stays visible on supported devices, and Sequence length appears under Auto-rotate effects while movie-length rotation is active.
 - Fixed drag-to-reorder for HSL and RGB colors in effect settings.

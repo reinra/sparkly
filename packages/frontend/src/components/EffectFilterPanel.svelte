@@ -65,7 +65,7 @@
         <button
           type="button"
           class="chip"
-          data-effect-value={option.icon ? value : undefined}
+          data-effect-value={option.icon}
           aria-pressed={selected}
           aria-describedby={descriptionId}
           title={t(option.description)}
@@ -114,7 +114,7 @@
       <button
         type="button"
         class="chip"
-        data-effect-value={option.icon ? value : undefined}
+        data-effect-value={option.icon}
         aria-label={t('effectFilterPanel.removeFilter', { name: t(option.standalone ?? option.label) })}
         title={t(option.description)}
         onclick={() => toggle(field.key, value)}>{t(option.standalone ?? option.label)} ×</button

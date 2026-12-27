@@ -738,6 +738,10 @@
     margin-bottom: 1.5rem;
   }
 
+  .effect-info-section .info-list {
+    gap: 0.3rem;
+  }
+
   .info-item {
     display: flex;
     align-items: center;
