@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { page } from '$app/state';
   import type { LedGraph } from '@sparkly/common';
   import {
@@ -9,9 +11,15 @@
   } from '@sparkly/common/virtual-device';
   import { backendClient } from '../../../FrontendApiClient';
 
+  const { t } = useI18n();
+
   const FRAME_INTERVAL = 1000 / 30;
   const RETRY_INTERVAL = 1000;
-  const MODE_LABELS: Record<string, string> = { off: 'Off', rt: 'Real-time', movie: 'Movie' };
+  let modeLabels: Record<string, string> = $derived({
+    off: t('virtualDevices.id.off'),
+    rt: t('virtualDevices.id.realTime'),
+    movie: t('virtualDevices.id.movie'),
+  });
   type LineView = 'wiring' | 'graph' | 'hidden';
 
   let canvas = $state<HTMLCanvasElement>();
@@ -33,8 +41,12 @@
   let width = $state(0);
   let height = $state(0);
   let modeChange = 0;
-  let modeLabel = $derived(MODE_LABELS[mode] ?? 'Connecting…');
-  let modeAction = $derived(nextMode === 'off' ? 'Switch off' : `Switch to ${MODE_LABELS[nextMode] ?? 'next mode'}`);
+  let modeLabel = $derived(modeLabels[mode] ?? t('virtualDevices.id.connecting'));
+  let modeAction = $derived(
+    nextMode === 'off'
+      ? t('virtualDevices.id.switchOff')
+      : t('virtualDevices.id.switchMode', { mode: modeLabels[nextMode] ?? t('virtualDevices.id.nextMode') })
+  );
   let geometry = $derived(layout && width > 0 && height > 0 ? fitLayout(layout, width, height) : undefined);
   let graphGeometry = $derived(
     lineView === 'graph' && layout && geometry ? fitGraph(layout.graph, geometry.points) : undefined
@@ -79,7 +91,7 @@
       } catch {
         if (request.signal.aborted) return;
       }
-      layoutError = 'Could not load the layout. Retrying…';
+      layoutError = t('virtualDevices.id.layoutRetry');
       timer = setTimeout(loadLayout, RETRY_INTERVAL);
     }
 
@@ -124,10 +136,10 @@
             mode = '';
             nextMode = '';
           }
-          error = result.status === 404 ? 'Virtual device unavailable.' : 'Waiting for virtual device…';
+          error = result.status === 404 ? t('virtualDevices.id.unavailable') : t('virtualDevices.id.waiting');
         }
       } catch {
-        if (!request.signal.aborted) error = 'Waiting for virtual device…';
+        if (!request.signal.aborted) error = t('virtualDevices.id.waiting');
       } finally {
         if (!request.signal.aborted) {
           const delay = error ? RETRY_INTERVAL : Math.max(0, FRAME_INTERVAL - (performance.now() - start));
@@ -158,7 +170,7 @@
       if (target === 'off') frame = '\0'.repeat(frame.length);
       nextMode = '';
     } catch {
-      if (page.params.id === deviceId) modeError = 'Could not change mode.';
+      if (page.params.id === deviceId) modeError = t('virtualDevices.id.modeFailed');
     } finally {
       modeChange++;
       updating = false;
@@ -227,7 +239,7 @@
           layout = result.body;
         } catch {
           if (request.signal.aborted) return;
-          layoutError = 'Could not save the layout.';
+          layoutError = t('virtualDevices.id.saveFailed');
           if (draft && layout && sameLayoutSettings(draft, update)) draft = getLayoutUpdate(layout);
         }
       }
@@ -419,7 +431,7 @@
 </script>
 
 <svelte:head>
-  <title>Virtual Device · Sparkly</title>
+  <title>{t('virtualdevices.id.virtualDeviceSparkly')}</title>
 </svelte:head>
 
 <svelte:window onclick={closeLayoutOnOutsideClick} />
@@ -431,67 +443,67 @@
     {/if}
     {#if draft}
       <details bind:this={layoutPanel}>
-        <summary>Layout</summary>
-        <fieldset aria-label="Layout settings" onchange={saveLayout}>
-          <span>{outputLedCount} LEDs</span>
+        <summary>{t('virtualdevices.id.layout')}</summary>
+        <fieldset aria-label={t('virtualdevices.id.layoutSettings')} onchange={saveLayout}>
+          <span>{outputLedCount} {t('virtualdevices.id.leds')}</span>
           <label>
-            Show lines
+            {t('virtualdevices.id.showLines')}
             <select value={lineView} onchange={changeLineView}>
-              <option value="wiring">Physical wiring</option>
-              <option value="graph">Graph</option>
-              <option value="hidden">No lines</option>
+              <option value="wiring">{t('virtualdevices.id.physicalWiring')}</option>
+              <option value="graph">{t('virtualdevices.id.graph')}</option>
+              <option value="hidden">{t('virtualdevices.id.noLines')}</option>
             </select>
           </label>
           {#if 'curtain_settings' in draft}
             <label>
-              Layout mode
+              {t('virtualdevices.id.layoutMode')}
               <select bind:value={draft.curtain_settings.mode}>
-                <option value="ideal">Ideal</option>
-                <option value="natural">Natural</option>
+                <option value="ideal">{t('virtualdevices.id.ideal')}</option>
+                <option value="natural">{t('virtualdevices.id.natural')}</option>
               </select>
             </label>
             <label class="flip">
               <input type="checkbox" bind:checked={draft.curtain_settings.flip} />
-              Flip horizontally
+              {t('virtualdevices.id.flipHorizontally')}
             </label>
           {:else}
             {#if !getVirtualStringLayoutPreset(draft.settings.mode)}
               <label>
-                Aspect ratio
+                {t('virtualdevices.id.aspectRatio')}
                 <select bind:value={draft.settings.aspect_ratio}>
                   <option value="16:9">16:9</option>
-                  <option value="1:1">Square (1:1)</option>
+                  <option value="1:1">{t('virtualdevices.id.square11')}</option>
                   <option value="4:3">4:3</option>
                   <option value="2:1">2:1</option>
                 </select>
               </label>
             {/if}
             <label>
-              Wiring
+              {t('virtualdevices.id.wiring')}
               <select bind:value={draft.settings.mode}>
-                <option value="zig-zag">Zig-zag</option>
-                <option value="line-by-line">Line by line</option>
-                <option value="loop">Loop</option>
-                <option value="rectangle">Rectangle</option>
-                <option value="curved-spiral">Curved spiral</option>
-                <option value="right-angle-spiral">90° spiral</option>
+                <option value="zig-zag">{t('virtualdevices.id.zigZag')}</option>
+                <option value="line-by-line">{t('virtualdevices.id.lineByLine')}</option>
+                <option value="loop">{t('virtualdevices.id.loop')}</option>
+                <option value="rectangle">{t('virtualdevices.id.rectangle')}</option>
+                <option value="curved-spiral">{t('virtualdevices.id.curvedSpiral')}</option>
+                <option value="right-angle-spiral">{t('virtualdevices.id.90Spiral')}</option>
                 {#each availablePresets as preset (preset.mode)}
                   <option value={preset.mode}>{preset.name}</option>
                 {/each}
               </select>
             </label>
             <label>
-              Rotation
+              {t('virtualdevices.id.rotation')}
               <select bind:value={draft.settings.rotation}>
                 <option value={0}>0°</option>
-                <option value={90}>90° clockwise</option>
+                <option value={90}>{t('virtualdevices.id.90Clockwise')}</option>
                 <option value={180}>180°</option>
-                <option value={270}>270° clockwise</option>
+                <option value={270}>{t('virtualdevices.id.270Clockwise')}</option>
               </select>
             </label>
             <label class="flip">
               <input type="checkbox" bind:checked={draft.settings.flip} />
-              Flip horizontally
+              {t('virtualdevices.id.flipHorizontally')}
             </label>
           {/if}
         </fieldset>
@@ -500,7 +512,7 @@
     <button
       type="button"
       title={modeAction}
-      aria-label={`Mode: ${modeLabel}. ${modeAction}`}
+      aria-label={t('virtualDevices.id.modeAction', { mode: modeLabel, action: modeAction })}
       disabled={!nextMode || updating || Boolean(error)}
       onclick={cycleMode}
     >
@@ -513,10 +525,10 @@
     bind:clientHeight={height}
     role="img"
     aria-label={graphGeometry
-      ? `LED graph. LED ${graphGeometry.startIndex} is the green starting point. Orange lines connect groups.`
+      ? t('virtualDevices.id.graphDescription', { index: graphGeometry.startIndex })
       : lineView === 'wiring'
-        ? 'Virtual LED layout. The outlined first LED marks the start of the wiring path.'
-        : 'Virtual LED layout with lines hidden.'}
+        ? t('virtualDevices.id.wiringDescription')
+        : t('virtualDevices.id.hiddenDescription')}
   >
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
   </div>

@@ -1,19 +1,26 @@
 <script lang="ts">
   import { asset } from '$app/paths';
+  import { browser } from '$app/environment';
   import { page } from '$app/state';
+  import { Locale } from '@sparkly/common';
+  import { untrack } from 'svelte';
   import { backendClient } from '../FrontendApiClient';
-  import { deviceStore } from '../stores/DeviceStore.svelte';
+  import { deviceStore, initializeDeviceLocale } from '../stores/DeviceStore.svelte';
+  import { provideI18n } from '$lib/i18n/i18n.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
   import '../styles/global.css';
 
-  let { children } = $props();
+  let { children, data } = $props();
+  const i18n = provideI18n(untrack(() => data.locale));
+  const { t } = i18n;
+  if (browser) initializeDeviceLocale(i18n.locale);
   let buildDate = $state<string | undefined>(undefined);
   let standalone = $derived(page.route.id === '/virtual-devices/[id]');
 
-  async function loadSystemInfo() {
+  async function loadSystemInfo(locale: Locale) {
     try {
-      const { status, body } = await backendClient.getSystemInfo();
-      if (status === 200) {
+      const { status, body } = await backendClient.getSystemInfo({ query: { locale } });
+      if (status === 200 && locale === i18n.locale) {
         if (body.buildDate) {
           buildDate = new Date(body.buildDate).toISOString().replace('T', ' ').split('.')[0];
         }
@@ -26,8 +33,15 @@
   }
 
   $effect(() => {
-    if (!standalone) void loadSystemInfo();
+    if (!standalone) void loadSystemInfo(i18n.locale);
   });
+
+  function changeLanguage(event: Event) {
+    const selection = event.currentTarget as HTMLSelectElement;
+    const locale = selection.value === Locale.Estonian ? Locale.Estonian : Locale.English;
+    i18n.setLocale(locale);
+    void deviceStore.setLocale(locale);
+  }
 </script>
 
 {#if standalone}
@@ -40,25 +54,36 @@
           <h1 class="logo">
             <a href="/devices">
               <img src={asset('/favicon.svg')} alt="" width="28" height="28" />
-              <span>Sparkly <span class="app-description">LED controller for Twinkly devices</span></span>
+              <span>Sparkly <span class="app-description">{t('layout.ledControllerForTwinklyDevices')}</span></span>
             </a>
           </h1>
           {#if buildDate}
-            <div class="build-date">Build: {buildDate}</div>
+            <div class="build-date">{t('layout.build')} {buildDate}</div>
           {/if}
         </div>
         <ul class="menu">
           <li>
-            <a href="/devices" class:active={page.url.pathname === '/devices'}> Devices </a>
+            <a href="/devices" class:active={page.url.pathname === '/devices'}> {t('layout.devices')} </a>
           </li>
           <li>
-            <a href="/debug" class:active={page.url.pathname === '/debug'}> Debug </a>
+            <a href="/debug" class:active={page.url.pathname === '/debug'}> {t('layout.debug')} </a>
           </li>
           <li>
-            <a href="/about" class:active={page.url.pathname === '/about'}> About </a>
+            <a href="/about" class:active={page.url.pathname === '/about'}> {t('layout.about')} </a>
           </li>
           <li class="theme-toggle-item">
             <ThemeToggle />
+          </li>
+          <li>
+            <select
+              class="language-switcher"
+              aria-label={t('layout.language')}
+              value={i18n.locale}
+              onchange={changeLanguage}
+            >
+              <option value={Locale.English} lang="en">English</option>
+              <option value={Locale.Estonian} lang="et">Eesti</option>
+            </select>
           </li>
         </ul>
       </div>
@@ -159,6 +184,29 @@
   .theme-toggle-item {
     display: flex;
     align-items: center;
+  }
+
+  .language-switcher {
+    padding: 0.4rem;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: inherit;
+    background: var(--color-bg-nav);
+  }
+
+  @media (max-width: 700px) {
+    .nav-container {
+      flex-wrap: wrap;
+      padding-inline: 1rem;
+    }
+    .menu {
+      flex-wrap: wrap;
+      gap: 0 1rem;
+      padding: 0;
+    }
+    .menu a {
+      padding-block: 0.75rem;
+    }
   }
 
   main {

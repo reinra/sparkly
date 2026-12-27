@@ -1,9 +1,10 @@
-import { EffectContinuity, RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
+import { EffectContinuity, RangeTrack } from '@sparkly/common';
 import { ParameterType } from '../../ParameterTypes';
 import { type RgbFloat, lerp } from '../../color/ColorFloat';
 import { BLUE_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR } from '../../color/Hsl';
 import {
   EffectParameterStorage,
+  type EffectParameterLayoutEntry,
   type EffectParameterView,
   type ParameterValue,
   MultiParameterStorageView,
@@ -40,8 +41,8 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
   readonly customParams = new EffectParameterStorage();
   readonly numWaves = this.customParams.register({
     id: 'num_waves',
-    name: 'Number of waves',
-    description: 'How many waves are visible on the strip at once',
+    nameKey: 'effectParameters.wave.numWaves.label',
+    descriptionKey: 'effectParameters.wave.numWaves.description',
     type: ParameterType.RANGE,
     value: 3,
     min: 1,
@@ -51,21 +52,21 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
   readonly blendMode = this.customParams.register(
     {
       id: 'blend_mode',
-      name: 'Blend mode',
-      description: 'How colors transition: fade through black or blend between adjacent colors',
+      nameKey: 'effectParameters.wave.blendMode.label',
+      descriptionKey: 'effectParameters.wave.blendMode.description',
       type: ParameterType.OPTION,
       value: WaveBlendMode.FadeToBlack,
       options: [
         {
           value: WaveBlendMode.FadeToBlack,
-          label: 'Fade to black',
-          description: 'Each wave fades to black at the edges',
+          labelKey: 'effectParameters.wave.blendMode.options.fadeToBlack.label',
+          descriptionKey: 'effectParameters.wave.blendMode.options.fadeToBlack.description',
           icon: { type: 'gradient', viaBlack: true },
         },
         {
           value: WaveBlendMode.BlendColors,
-          label: 'Blend colors',
-          description: 'Smooth gradient between adjacent colors',
+          labelKey: 'effectParameters.wave.blendMode.options.blendColors.label',
+          descriptionKey: 'effectParameters.wave.blendMode.options.blendColors.description',
           icon: { type: 'gradient', viaBlack: false },
         },
       ],
@@ -83,7 +84,7 @@ export class WaveEffect implements EffectLoop<PixelPoint1D> {
       [EASING_PREFIX, this.easing.parameters],
     ])
   );
-  readonly parameterLayout: readonly ParameterLayoutEntry[] = [
+  readonly parameterLayout: readonly EffectParameterLayoutEntry[] = [
     ...prefixParameterLayout(CUSTOM_PREFIX, [{ parameter: this.numWaves.id }, { parameter: this.blendMode.id }]),
     ...prefixParameterLayout(PALETTE_PREFIX, [this.palette.parameterSection]),
     ...prefixParameterLayout(EASING_PREFIX, [this.easing.parameterSection]),

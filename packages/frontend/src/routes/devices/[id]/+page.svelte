@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { backendClient } from '../../../FrontendApiClient';
   import { handleApiUpdate } from '../../../utils/ApiHelper';
   import DeviceBufferViewer from '../../../components/DeviceBufferViewer.svelte';
@@ -23,6 +25,8 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { ParameterGroup } from '@sparkly/common';
+
+  const { t } = useI18n();
 
   let deviceId = $derived(page.params.id);
   let device = $derived(deviceStore.getDevice(deviceId));
@@ -397,21 +401,21 @@
 
 <div class="device-detail">
   {#if deviceStore.loading}
-    <p class="loading">Loading device...</p>
+    <p class="loading">{t('devices.id.loadingDevice')}</p>
   {:else if deviceStore.error}
-    <p class="error">{deviceStore.error}</p>
+    <p class="error">{t('devices.loadFailed')}</p>
   {:else if device}
     {#if !isOnline}
       <div class="offline-detail-banner">
         <span class="status-dot offline"></span>
         <span
           >{isConnecting
-            ? `Connecting to ${device.ip}...`
-            : `Device unreachable at ${device.ip}. The backend will retry automatically every 30 seconds.`}</span
+            ? t('devices.id.connectingTo', { ip: device.ip ?? '—' })
+            : t('devices.id.unreachable', { ip: device.ip ?? '—' })}</span
         >
         {#if !isConnecting}
           <button class="reconnect-button" onclick={reconnect} disabled={reconnecting}>
-            {reconnecting ? 'Reconnecting...' : 'Reconnect Now'}
+            {reconnecting ? t('deviceStatus.reconnecting') : t('devices.id.reconnect')}
           </button>
         {/if}
       </div>
@@ -420,26 +424,30 @@
     <div class="device-content" class:content-offline={!isOnline}>
       <div class="device-info-section">
         <div class="section-header">
-          <h3>Device Information</h3>
+          <h3>{t('devices.id.deviceInformation')}</h3>
           <button class="remove-device-button" onclick={() => (showRemoveDialog = true)} disabled={updating}>
-            Remove Device
+            {t('devices.id.removeDevice')}
           </button>
         </div>
         <div class="info-list">
           <div class="info-item">
-            <strong>Status:</strong>
+            <strong>{t('devices.id.status')}</strong>
             <span
               class="status-badge"
               class:online={isOnline}
               class:offline={isOffline}
               class:connecting={isConnecting}
             >
-              {isOnline ? 'Online' : isOffline ? 'Disconnected' : 'Connecting'}
+              {isOnline
+                ? t('deviceStatus.online')
+                : isOffline
+                  ? t('deviceStatus.offline')
+                  : t('deviceStatus.connecting')}
             </span>
           </div>
           {#if device.name}
             <div class="info-item">
-              <strong>Name:</strong>
+              <strong>{t('devices.id.name')}</strong>
               <span>{device.name}</span>
             </div>
           {/if}
@@ -451,16 +459,16 @@
           {/if}
           {#if device.led_count}
             <div class="info-item">
-              <strong>LED Count:</strong>
+              <strong>{t('devices.id.ledCount')}</strong>
               <span>{device.led_count}</span>
             </div>
           {/if}
           {#if device.mode && !device.capabilities.virtualOutput}
             <div class="info-item">
-              <strong>Device mode:</strong>
+              <strong>{t('devices.id.deviceMode')}</strong>
               <select
-                aria-label="Device mode"
-                title="Changes the physical device mode"
+                aria-label={t('devices.id.deviceMode2')}
+                title={t('devices.id.changesThePhysicalDeviceMode')}
                 value={device.mode}
                 onchange={updateMode}
                 disabled={updating || !isOnline}
@@ -498,31 +506,31 @@
               !isOnline ||
               (device.playback === 'paused' && !device.capabilities.virtualOutput)}
           >
-            Send Movie
+            {t('devices.id.sendMovie')}
           </button>
         {/if}
       </div>
 
       <div class="effect-info-section">
-        <h3>Effect Info</h3>
+        <h3>{t('devices.id.effectInfo')}</h3>
         <div class="effect-actions">
           <button class="clone-button" onclick={cloneEffect} disabled={updating || effects.length === 0}>
-            Clone
+            {t('devices.id.clone')}
           </button>
           <button class="reset-button" onclick={resetSelectedEffect} disabled={updating || effects.length === 0}>
-            Reset
+            {t('devices.id.reset')}
           </button>
           <button class="delete-button" onclick={deleteSelectedEffect} disabled={updating || !selectedEffectCanDelete}>
-            Delete
+            {t('devices.id.delete')}
           </button>
         </div>
         <div class="info-list">
           <div class="info-item">
             <strong>ID:</strong>
-            <span>{device.effect?.id ?? 'None'}</span>
+            <span>{device.effect?.id ?? t('devices.id.none')}</span>
           </div>
           <div class="info-item info-item-name">
-            <strong>Name:</strong>
+            <strong>{t('devices.id.name')}</strong>
             {#if editingEffectName}
               <textarea
                 class="rename-input"
@@ -535,18 +543,23 @@
               ></textarea>
             {:else}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <span class="effect-name-editable" ondblclick={startEditEffectName} title="Double-click to rename"
-                >{device.effect?.name ?? '—'}</span
+              <span
+                class="effect-name-editable"
+                ondblclick={startEditEffectName}
+                title={t('devices.id.doubleClickToRename')}>{device.effect?.name ?? '—'}</span
               >
               {#if device.effect}
-                <button class="rename-button" onclick={startEditEffectName} disabled={updating} title="Rename effect"
-                  >✏️</button
+                <button
+                  class="rename-button"
+                  onclick={startEditEffectName}
+                  disabled={updating}
+                  title={t('devices.id.renameEffect')}>✏️</button
                 >
               {/if}
             {/if}
           </div>
           <div class="info-item">
-            <strong>Type:</strong>
+            <strong>{t('devices.id.type')}</strong>
             <span>{device.effect?.type ?? '—'}</span>
           </div>
         </div>
@@ -572,18 +585,22 @@
       </div>
 
       <div class="effects-section">
-        <h3>Effects</h3>
+        <h3>{t('devices.id.effects')}</h3>
         <div class="effects-search">
           <input
             type="text"
             class="effects-search-input"
-            aria-label="Search effects"
-            placeholder="Search effects…"
+            aria-label={t('devices.id.searchEffects')}
+            placeholder={t('devices.id.searchEffects2')}
             bind:value={effectSearchQuery}
             onkeydown={handleSearchKeyDown}
           />
           {#if effectSearchQuery.trim()}
-            <button class="search-clear-button" onclick={() => (effectSearchQuery = '')} title="Clear filter">✕</button>
+            <button
+              class="search-clear-button"
+              onclick={() => (effectSearchQuery = '')}
+              title={t('devices.id.clearFilter')}>✕</button
+            >
           {/if}
           <span class="effects-count">{filteredEntries.length} / {resultScopeCount}</span>
         </div>
@@ -595,7 +612,7 @@
           bind:maxSeconds
           bind:showIncompatible
         />
-        <p class="hint">↑↓ navigate effects | ←→ adjust params | Escape clears filters</p>
+        <p class="hint">{t('devices.id.navigateEffectsAdjustParams')}</p>
         <div class="effects-list">
           {#each filteredEntries as { effect, index } (effect.id)}
             {@const active = device.effect?.id === effect.id}
@@ -603,7 +620,7 @@
               <span class="effect-summary">
                 <span class="effect-title">
                   <span class="effect-name">{effect.name}</span>
-                  {#if active}<span class="active-badge">Active</span>{/if}
+                  {#if active}<span class="active-badge">{t('devices.id.active')}</span>{/if}
                 </span>
                 <EffectTraits classification={effect.classification} />
               </span>
@@ -623,11 +640,11 @@
             {:else}
               <div class="effect-item unavailable">
                 {@render row()}
-                <span class="effect-requirement">{getEffectRequirement(effect)}</span>
+                <span class="effect-requirement">{t(getEffectRequirement(effect))}</span>
               </div>
             {/if}
           {:else}
-            <p class="no-results">No effects match these filters.</p>
+            <p class="no-results">{t('devices.id.noEffectsMatchTheseFilters')}</p>
           {/each}
         </div>
       </div>
@@ -661,8 +678,8 @@
       <DeleteEffectDialog effectName={effects[selectedEffectIndex].name} onclose={handleDeleteEffectDialogClose} />
     {/if}
   {:else}
-    <p class="error">Device not found</p>
-    <a href="/devices" class="back-button">← Back to Devices</a>
+    <p class="error">{t('devices.id.deviceNotFound')}</p>
+    <a href="/devices" class="back-button">{t('devices.id.backToDevices')}</a>
   {/if}
 </div>
 

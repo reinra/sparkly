@@ -21,13 +21,13 @@ abstract class BaseRainEffect implements EffectSequence<PixelPoint1D> {
   readonly parameters = new EffectParameterStorage();
   readonly probability = this.parameters.register({
     id: 'probability',
-    name: 'Chance of new particle',
-    description: 'Percentage chance of spawning a new raindrop on each frame',
+    nameKey: 'effectParameters.baseRain.probability.label',
+    descriptionKey: 'effectParameters.baseRain.probability.description',
     type: ParameterType.RANGE,
     value: 50,
     min: 0,
     max: 100,
-    unit: '%',
+    unitKey: 'units.percent',
     presentation: { endpointIcons: 'raindrop-chance' },
   });
   createLogic: () => EffectLogic<AnimationMode.Sequence, PixelPoint1D> = () => new RainEffectLogic(this);
@@ -40,8 +40,8 @@ export class SingleColorRainEffect extends BaseRainEffect {
   readonly effectName = 'Single-Color Rain';
   readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'Color value',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.common.color.description',
     type: ParameterType.COLOR,
     value: hslColorValue(BLUE_HSL_COLOR),
   });

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import '../styles/effect-value-colors.css';
   import { EffectPurpose, type EffectClassification } from '@sparkly/common';
   import EffectTraitIcon from './EffectTraitIcon.svelte';
@@ -8,6 +10,8 @@
     effectFilterFields,
     getEffectOption,
   } from '../utils/EffectFilters';
+
+  const { t } = useI18n();
 
   const iconOnlyFields = new Set(
     effectFilterFields.filter(({ options }) => Object.values(options).every(({ icon }) => icon)).map(({ key }) => key)
@@ -40,15 +44,15 @@
       {@const option = getEffectOption(field, classification)}
       {#if option}
         <div>
-          <dt title={field.description}>{field.label}</dt>
-          <dd title={option.description}>{option.label}</dd>
+          <dt title={t(field.description)}>{t(field.label)}</dt>
+          <dd title={t(option.description)}>{t(option.label)}</dd>
         </div>
       {/if}
     {/each}
     {#if cycleSeconds != null}
       <div>
-        <dt title={cycleDurationDescription}>Cycle duration</dt>
-        <dd title={cycleDurationDescription}>{cycleSeconds.toFixed(2)} s</dd>
+        <dt title={t(cycleDurationDescription)}>{t('effectTraits.cycleDuration')}</dt>
+        <dd title={t(cycleDurationDescription)}>{cycleSeconds.toFixed(2)} s</dd>
       </div>
     {/if}
   </dl>
@@ -57,8 +61,8 @@
     {#each visibleFields as field (field.key)}
       {@const option = getEffectOption(field, classification)}
       {#if option}
-        {@const name = option.standalone ?? option.label}
-        {@const tooltip = `${name}\n${option.description}`}
+        {@const name = t(option.standalone ?? option.label)}
+        {@const tooltip = `${name}\n${t(option.description)}`}
         {#if option.icon && iconOnlyFields.has(field.key)}
           <span
             class="value icon-only"
@@ -71,7 +75,7 @@
           </span>
         {:else}
           <span class="value" data-effect-value={classification[field.key]} title={tooltip}>
-            {option.label}
+            {t(option.label)}
           </span>
         {/if}
       {/if}

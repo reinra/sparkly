@@ -26,36 +26,36 @@ export class GridSnowEffect implements EffectSequence<PixelPoint2DGrid> {
   readonly parameters = new EffectParameterStorage();
   readonly spawnChance = this.parameters.register({
     id: 'spawn_chance',
-    name: 'Spawn chance',
-    description: 'Chance of a new flake every 100 ms.',
+    nameKey: 'effectParameters.gridSnow.spawnChance.label',
+    descriptionKey: 'effectParameters.gridSnow.spawnChance.description',
     type: ParameterType.RANGE,
     value: 60,
     min: 0,
     max: 100,
     step: 1,
-    unit: '%',
+    unitKey: 'units.percent',
   });
   private readonly minWeight = this.parameters.register({
     id: 'min_weight',
-    name: 'Minimum flake weight',
-    description: 'Minimum brightness and snow added when a flake lands.',
+    nameKey: 'effectParameters.gridSnow.minWeight.label',
+    descriptionKey: 'effectParameters.gridSnow.minWeight.description',
     type: ParameterType.RANGE,
     value: 25,
     min: 1,
     max: 100,
     step: 1,
-    unit: '%',
+    unitKey: 'units.percent',
   });
   private readonly maxWeight = this.parameters.register({
     id: 'max_weight',
-    name: 'Maximum flake weight',
-    description: 'Maximum brightness and snow added when a flake lands.',
+    nameKey: 'effectParameters.gridSnow.maxWeight.label',
+    descriptionKey: 'effectParameters.gridSnow.maxWeight.description',
     type: ParameterType.RANGE,
     value: 65,
     min: 1,
     max: 100,
     step: 1,
-    unit: '%',
+    unitKey: 'units.percent',
     presentation: { minimumParameterId: 'min_weight' },
   });
   readonly parameterLayout = [

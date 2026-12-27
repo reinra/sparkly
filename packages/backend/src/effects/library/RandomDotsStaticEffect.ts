@@ -42,13 +42,13 @@ export class RandomDotsStaticEffect implements EffectStatic<PixelPoint1D> {
   private readonly coverage = this.customParams.register(
     {
       id: 'coverage',
-      name: 'Coverage',
-      description: 'Approximate percentage of LEDs lit (0.0 - 100.0)%',
+      nameKey: 'effectParameters.common.coverage.label',
+      descriptionKey: 'effectParameters.common.approximateCoverage.description',
       type: ParameterType.RANGE,
       value: 50,
       min: 0,
       max: 100,
-      unit: '%',
+      unitKey: 'units.percent',
       presentation: { track: RangeTrack.DENSITY, minLabel: 'Sparse', maxLabel: 'Dense' },
     },
     this.invalidate

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
+  const { t } = useI18n();
   interface Props {
     effectName: string;
     /** Called when the dialog should be closed. `deleted` is true if the user confirmed deletion. */
@@ -22,15 +25,15 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
-    <h3>Delete Effect</h3>
+    <h3>{t('deleteEffectDialog.deleteEffect')}</h3>
     <p class="description">
-      Are you sure you want to delete <strong>{effectName}</strong>?
+      {t('deleteEffectDialog.confirm', { name: effectName })}
     </p>
-    <p class="warning">This action cannot be undone.</p>
+    <p class="warning">{t('deleteEffectDialog.thisActionCannotBeUndone')}</p>
 
     <div class="button-row">
-      <button class="cancel-button" onclick={() => onclose(false)}>Cancel</button>
-      <button class="delete-button" onclick={() => onclose(true)}>Delete</button>
+      <button class="cancel-button" onclick={() => onclose(false)}>{t('deleteEffectDialog.cancel')}</button>
+      <button class="delete-button" onclick={() => onclose(true)}>{t('deleteEffectDialog.delete')}</button>
     </div>
   </div>
 </div>

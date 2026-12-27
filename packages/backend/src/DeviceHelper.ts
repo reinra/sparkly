@@ -1,4 +1,5 @@
-import { ParameterGroup, RangeTrack, type ParameterLayouts } from '@sparkly/common';
+import { ParameterGroup, RangeTrack } from '@sparkly/common';
+import type { TranslationKey } from './i18n/Metadata';
 import {
   BooleanEffectParameter,
   EffectParameter,
@@ -15,6 +16,7 @@ import {
   emptyParameterStorageView,
   MultiParameterStorageView,
   prefixParameterLayout,
+  type EffectParameterLayouts,
 } from './EffectParameters';
 import {
   adjustColorTemperatureNormalized,
@@ -109,13 +111,13 @@ export class DeviceHelper {
   private readonly brightness: RangeEffectParameter = this.deviceParams.register(
     {
       id: 'brightness',
-      name: 'Brightness',
-      description: 'Current brightness of LEDs regardless of mode, not shown in previews',
+      nameKey: 'deviceParameters.brightness.label',
+      descriptionKey: 'deviceParameters.brightness.description',
       type: ParameterType.RANGE,
       value: 100,
       min: 0,
       max: 100,
-      unit: '%',
+      unitKey: 'units.percent',
       step: 1,
       presentation: { track: RangeTrack.BRIGHTNESS },
       transient: true,
@@ -127,13 +129,13 @@ export class DeviceHelper {
   private readonly saturation: RangeEffectParameter = this.deviceParams.register(
     {
       id: 'saturation',
-      name: 'Saturation',
-      description: 'Current saturation of LEDs regardless of mode, not shown in previews',
+      nameKey: 'deviceParameters.saturation.label',
+      descriptionKey: 'deviceParameters.saturation.description',
       type: ParameterType.RANGE,
       value: 100,
       min: 0,
       max: 100,
-      unit: '%',
+      unitKey: 'units.percent',
       step: 1,
       presentation: { track: RangeTrack.SATURATION },
       transient: true,
@@ -144,19 +146,19 @@ export class DeviceHelper {
   );
   private readonly maxFps: RangeEffectParameter = this.deviceParams.register({
     id: 'fps',
-    name: 'Max rendering frequency',
-    description: 'Maximum frames per second for effect rendering',
+    nameKey: 'deviceParameters.fps.label',
+    descriptionKey: 'deviceParameters.fps.description',
     type: ParameterType.RANGE,
     value: DeviceHelper.DEFAULT_MAX_FPS,
     min: 1,
     max: 60,
-    unit: 'fps',
+    unitKey: 'units.framesPerSecond',
     presentation: { endpointIcons: 'frame-rate' },
   });
   private readonly gamma: RangeEffectParameter = this.deviceParams.register({
     id: 'gamma',
-    name: 'Gamma correction',
-    description: 'Lower gamma values lighten midtones and higher values darken them.',
+    nameKey: 'deviceParameters.gamma.label',
+    descriptionKey: 'deviceParameters.gamma.description',
     type: ParameterType.RANGE,
     value: DeviceHelper.DEFAULT_GAMMA,
     min: 0.1,
@@ -166,8 +168,8 @@ export class DeviceHelper {
   });
   private readonly temperature: RangeEffectParameter = this.deviceParams.register({
     id: 'temperature',
-    name: 'Color Temperature',
-    description: 'Color temperature adjustment for effects, where -1 is cool/blue, 0 is neutral, and 1 is warm/orange',
+    nameKey: 'deviceParameters.temperature.label',
+    descriptionKey: 'deviceParameters.temperature.description',
     type: ParameterType.RANGE,
     value: 0, // No adjustment by default
     min: -1,
@@ -177,16 +179,16 @@ export class DeviceHelper {
   });
   private readonly mirror: BooleanEffectParameter = this.deviceParams.register({
     id: 'mirror',
-    name: 'Mirror LEDs',
-    description: 'Reverse LED order for the entire device (e.g. for strips mounted in opposite orientation)',
+    nameKey: 'deviceParameters.mirror.label',
+    descriptionKey: 'deviceParameters.mirror.description',
     type: ParameterType.BOOLEAN,
     value: false,
     icon: 'reverse-led-order',
   });
   private readonly reverseSequencePreview: BooleanEffectParameter = this.deviceParams.register({
     id: 'reverseSequencePreview',
-    name: 'Reverse Sequence preview',
-    description: 'Show the LEDs from last to first in the Sequence preview for this device',
+    nameKey: 'deviceParameters.reverseSequencePreview.label',
+    descriptionKey: 'deviceParameters.reverseSequencePreview.description',
     type: ParameterType.BOOLEAN,
     group: ParameterGroup.SEQUENCE_PREVIEW,
     value: false,
@@ -194,8 +196,8 @@ export class DeviceHelper {
   });
   private readonly reverseFirstLedString: BooleanEffectParameter = this.deviceParams.register({
     id: 'reverseFirstLedString',
-    name: 'Reverse first LED string',
-    description: 'Reverse LED order within the first string on this two-string device',
+    nameKey: 'deviceParameters.reverseFirstLedString.label',
+    descriptionKey: 'deviceParameters.reverseFirstLedString.description',
     type: ParameterType.BOOLEAN,
     value: false,
     hidden: true,
@@ -203,45 +205,45 @@ export class DeviceHelper {
   });
   private readonly gainRed: RangeEffectParameter = this.deviceParams.register({
     id: 'gainRed',
-    name: 'Gain Red',
-    description: 'Red channel gain adjustment',
+    nameKey: 'deviceParameters.gainRed.label',
+    descriptionKey: 'deviceParameters.gainRed.description',
     type: ParameterType.RANGE,
     value: 0,
     min: -100,
     max: 100,
-    unit: '%',
+    unitKey: 'units.percent',
     step: 1,
     presentation: { track: RangeTrack.GAIN_RED, referenceValue: 0 },
   });
   private readonly gainGreen: RangeEffectParameter = this.deviceParams.register({
     id: 'gainGreen',
-    name: 'Gain Green',
-    description: 'Green channel gain adjustment',
+    nameKey: 'deviceParameters.gainGreen.label',
+    descriptionKey: 'deviceParameters.gainGreen.description',
     type: ParameterType.RANGE,
     value: 0,
     min: -100,
     max: 100,
-    unit: '%',
+    unitKey: 'units.percent',
     step: 1,
     presentation: { track: RangeTrack.GAIN_GREEN, referenceValue: 0 },
   });
   private readonly gainBlue: RangeEffectParameter = this.deviceParams.register({
     id: 'gainBlue',
-    name: 'Gain Blue',
-    description: 'Blue channel gain adjustment',
+    nameKey: 'deviceParameters.gainBlue.label',
+    descriptionKey: 'deviceParameters.gainBlue.description',
     type: ParameterType.RANGE,
     value: 0,
     min: -100,
     max: 100,
-    unit: '%',
+    unitKey: 'units.percent',
     step: 1,
     presentation: { track: RangeTrack.GAIN_BLUE, referenceValue: 0 },
   });
   private readonly autoRotate: BooleanEffectParameter = this.deviceParams.register(
     {
       id: 'autoRotate',
-      name: 'Auto-rotate effects',
-      description: 'Automatically cycle through eligible effects',
+      nameKey: 'deviceParameters.autoRotate.label',
+      descriptionKey: 'deviceParameters.autoRotate.description',
       type: ParameterType.BOOLEAN,
       value: false,
       icon: 'cycle-effects',
@@ -254,16 +256,20 @@ export class DeviceHelper {
   private readonly autoRotateMode: OptionEffectParameter = this.deviceParams.register(
     {
       id: 'autoRotateMode',
-      name: 'Rotation timing',
-      description: 'How long each effect plays before auto-rotate advances',
+      nameKey: 'deviceParameters.autoRotateMode.label',
+      descriptionKey: 'deviceParameters.autoRotateMode.description',
       type: ParameterType.OPTION,
       value: 'fixed-interval',
       options: [
-        { value: 'fixed-interval', label: 'Fixed interval', icon: { type: 'timing', design: 'clock' } },
+        {
+          value: 'fixed-interval',
+          labelKey: 'deviceParameters.autoRotateMode.options.fixedInterval.label',
+          icon: { type: 'timing', design: 'clock' },
+        },
         {
           value: 'movie-length',
-          label: 'Movie length',
-          description: 'Run each effect live using movie timing',
+          labelKey: 'deviceParameters.autoRotateMode.options.movieLength.label',
+          descriptionKey: 'deviceParameters.autoRotateMode.options.movieLength.description',
           icon: { type: 'timing', design: 'film' },
         },
       ],
@@ -276,14 +282,14 @@ export class DeviceHelper {
   private readonly autoRotateInterval: RangeEffectParameter = this.deviceParams.register(
     {
       id: 'autoRotateInterval',
-      name: 'Auto-rotate interval',
-      description: 'Seconds between automatic effect switches',
+      nameKey: 'deviceParameters.autoRotateInterval.label',
+      descriptionKey: 'deviceParameters.autoRotateInterval.description',
       type: ParameterType.RANGE,
       value: 30,
       min: 5,
       max: 600,
       step: 5,
-      unit: 's',
+      unitKey: 'units.seconds',
       presentation: { track: RangeTrack.DURATION, endpointIcons: 'switch-interval' },
     },
     () => {
@@ -294,27 +300,26 @@ export class DeviceHelper {
   );
   private readonly autoRotateStaticHold: RangeEffectParameter = this.deviceParams.register({
     id: 'autoRotateStaticHold',
-    name: 'Static hold',
-    description: 'How long auto-rotate displays a static effect in Movie length mode',
+    nameKey: 'deviceParameters.autoRotateStaticHold.label',
+    descriptionKey: 'deviceParameters.autoRotateStaticHold.description',
     type: ParameterType.RANGE,
     value: 5,
     min: 1,
     max: 600,
     step: 1,
-    unit: 's',
+    unitKey: 'units.seconds',
     presentation: { track: RangeTrack.DURATION, endpointIcons: 'static-hold' },
   });
   private readonly autoRotateSequenceLength: RangeEffectParameter = this.deviceParams.register({
     id: 'sequenceLength',
-    name: 'Sequence length',
-    description:
-      'Animation seconds for sequences without their own end, before applying effect speed. Used by Send Movie and Movie length rotation.',
+    nameKey: 'deviceParameters.sequenceLength.label',
+    descriptionKey: 'deviceParameters.sequenceLength.description',
     type: ParameterType.RANGE,
     value: 30,
     min: 1,
     max: 600,
     step: 1,
-    unit: 's',
+    unitKey: 'units.seconds',
     presentation: { track: RangeTrack.DURATION, endpointIcons: 'sequence-length' },
   });
 
@@ -569,7 +574,7 @@ export class DeviceHelper {
     return this.allParams;
   }
 
-  public getParameterLayouts(): ParameterLayouts {
+  public getParameterLayouts(): EffectParameterLayouts {
     const movieRotation = this.isMovieLengthRotationEnabled();
     const sequenceLength = this.autoRotateSequenceLength.id;
     return {
@@ -579,7 +584,7 @@ export class DeviceHelper {
         { parameter: this.maxFps.id },
         {
           id: 'color-calibration',
-          label: 'Color calibration',
+          labelKey: 'deviceParameters.sections.colorCalibration',
           icon: 'sliders',
           defaultExpanded: false,
           parameters: [this.gamma.id, this.temperature.id, this.gainRed.id, this.gainGreen.id, this.gainBlue.id],
@@ -588,7 +593,7 @@ export class DeviceHelper {
         { parameter: this.reverseFirstLedString.id },
         {
           id: 'auto-rotate',
-          label: 'Auto-rotate effects',
+          labelKey: 'deviceParameters.autoRotate.label',
           icon: 'repeat',
           defaultExpanded: true,
           parameters: [
@@ -601,7 +606,7 @@ export class DeviceHelper {
         },
         {
           id: 'movie-settings',
-          label: 'Movie settings',
+          labelKey: 'deviceParameters.sections.movieSettings',
           icon: 'film',
           defaultExpanded: true,
           parameters: movieRotation ? [] : [sequenceLength],
@@ -803,10 +808,10 @@ export class DeviceHelper {
     effect?.addMappingModeChangeListener(this.onMappingModeChange);
   }
 
-  public async getDebugInfo(): Promise<{ title: string; content: any }[]> {
+  public async getDebugInfo(): Promise<{ titleKey: TranslationKey; content: any }[]> {
     return [
       {
-        title: 'Local',
+        titleKey: 'deviceDebug.local.label',
         content: {
           connectionStatus: this.connectionStatus,
           currentMode: this.currentMode,
@@ -814,21 +819,21 @@ export class DeviceHelper {
         },
       },
       {
-        title: 'Gestalt',
+        titleKey: 'deviceDebug.deviceDetails.label',
         content: await this.driver.gestalt(),
       },
       {
-        title: 'Summary',
+        titleKey: 'deviceDebug.summary.label',
         content: await this.driver.getSummary(),
       },
       {
-        title: 'LED Config',
+        titleKey: 'deviceDebug.ledConfiguration.label',
         content: await this.driver.getLedConfig(),
       },
       ...(this.driver.getLedMovieConfig
         ? [
             {
-              title: 'Movie Config',
+              titleKey: 'deviceDebug.movieConfiguration.label' as const,
               content: await this.driver.getLedMovieConfig(),
             },
           ]
@@ -836,7 +841,7 @@ export class DeviceHelper {
       ...(this.driver.getLedEffects
         ? [
             {
-              title: 'Effects',
+              titleKey: 'deviceDebug.effects.label' as const,
               content: await this.driver.getLedEffects(),
             },
           ]

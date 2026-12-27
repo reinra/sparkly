@@ -1,8 +1,14 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
+  import type { Locale } from '@sparkly/common';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { backendClient, type DeviceDebugResponse } from '../../../FrontendApiClient';
   import { handleApiCall } from '../../../utils/ApiHelper';
+
+  const i18n = useI18n();
+  const { t } = i18n;
 
   let sections = $state<DeviceDebugResponse['sections']>([]);
   let loading = $state(false);
@@ -10,9 +16,9 @@
   let deviceId = $state('');
   let deviceLabel = $state('');
 
-  async function fetchDeviceDebug(id: string) {
+  async function fetchDeviceDebug(id: string, locale: Locale) {
     if (!id) {
-      error = 'Missing device id.';
+      error = t('debug.deviceId.missingDevice');
       return;
     }
 
@@ -20,21 +26,24 @@
     error = '';
     try {
       const data = await handleApiCall<DeviceDebugResponse>(
-        () => backendClient.debugDevice({ query: { device_id: id } }),
-        'Failed to load device debug info.'
+        () => backendClient.debugDevice({ query: { device_id: id, locale } }),
+        t('debug.deviceId.loadFailed')
       );
-      sections = data.sections;
+      if (id === deviceId && locale === i18n.locale) sections = data.sections;
     } catch (e) {
-      error = (e as Error).message;
-      sections = [];
+      console.error(e);
+      if (id === deviceId && locale === i18n.locale) {
+        error = t('debug.deviceId.loadFailed');
+        sections = [];
+      }
     } finally {
-      loading = false;
+      if (id === deviceId && locale === i18n.locale) loading = false;
     }
   }
 
   function refreshDebugInfo() {
     if (deviceId) {
-      fetchDeviceDebug(deviceId);
+      void fetchDeviceDebug(deviceId, i18n.locale);
     }
   }
 
@@ -45,26 +54,23 @@
   $effect(() => {
     const nextId = $page.params.deviceId;
     if (!nextId) {
-      error = 'Device id missing in route.';
+      error = t('debug.deviceId.missingRouteDevice');
       return;
     }
 
-    if (nextId !== deviceId) {
-      deviceId = nextId;
-      const alias = $page.url.searchParams.get('alias');
-      deviceLabel = alias ?? nextId;
-      fetchDeviceDebug(nextId);
-    }
+    deviceId = nextId;
+    deviceLabel = $page.url.searchParams.get('alias') ?? nextId;
+    void fetchDeviceDebug(nextId, i18n.locale);
   });
 </script>
 
 <div class="device-debug-page">
-  <button class="back-button" type="button" onclick={goBack}>Back to Debug Overview</button>
-  <h2>Debug: {deviceLabel}</h2>
-  <p class="device-meta">Device ID: {deviceId}</p>
+  <button class="back-button" type="button" onclick={goBack}>{t('debug.deviceId.backToDebugOverview')}</button>
+  <h2>{t('debug.deviceId.debug')} {deviceLabel}</h2>
+  <p class="device-meta">{t('debug.deviceId.deviceId')} {deviceId}</p>
 
   {#if loading}
-    <p class="loading">Loading device debug info...</p>
+    <p class="loading">{t('debug.deviceId.loadingDeviceDebugInfo')}</p>
   {:else if error}
     <p class="error">{error}</p>
   {:else if sections.length}
@@ -77,11 +83,11 @@
       {/each}
     </div>
   {:else}
-    <p class="empty-state">No debug data returned for this device.</p>
+    <p class="empty-state">{t('debug.deviceId.noDebugDataReturnedForThisDevice')}</p>
   {/if}
 
   <div class="actions">
-    <button type="button" onclick={refreshDebugInfo} disabled={loading}>Refresh</button>
+    <button type="button" onclick={refreshDebugInfo} disabled={loading}>{t('debug.deviceId.refresh')}</button>
   </div>
 </div>
 

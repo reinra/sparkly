@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
   import DeviceBufferViewer from './DeviceBufferViewer.svelte';
@@ -8,6 +10,8 @@
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
   import { isEffectAvailable, sortEffectsForDisplay } from '../utils/EffectFilters';
+
+  const { t } = useI18n();
 
   interface Props {
     device: GetInfoResponse['devices'][0];
@@ -143,7 +147,7 @@
   <div class="device-header">
     <div class="device-header-top">
       <h3 class="device-title"><a href="/devices/{device.id}">{device.alias}</a></h3>
-      <button class="remove-icon-button" onclick={() => (showRemoveDialog = true)} title="Remove device">
+      <button class="remove-icon-button" onclick={() => (showRemoveDialog = true)} title={t('deviceCard.removeDevice')}>
         &#10005;
       </button>
     </div>
@@ -153,12 +157,16 @@
         class:online={isOnline}
         class:offline={isOffline}
         class:connecting={isConnecting}
-        title={device.connectionStatus}
+        title={isOnline
+          ? t('deviceStatus.online')
+          : isOffline
+            ? t('deviceStatus.offline')
+            : t('deviceStatus.connecting')}
       ></span>
       <span class="status-label" class:online={isOnline} class:offline={isOffline} class:connecting={isConnecting}>
-        {isOnline ? 'Online' : isOffline ? 'Disconnected' : 'Connecting'}
+        {isOnline ? t('deviceStatus.online') : isOffline ? t('deviceStatus.offline') : t('deviceStatus.connecting')}
       </span>
-      <a href="/devices/{device.id}" class="details-button">Details</a>
+      <a href="/devices/{device.id}" class="details-button">{t('deviceCard.details')}</a>
       {#if device.capabilities.virtualOutput}
         <OpenVirtualDeviceLink deviceId={device.id} />
       {/if}
@@ -167,12 +175,12 @@
   {#if !isOnline}
     <div class="offline-banner">
       {#if device.led_count}
-        <p><strong>LED Count:</strong> {device.led_count}</p>
+        <p><strong>{t('deviceCard.ledCount')}</strong> {device.led_count}</p>
       {/if}
       <p>{isConnecting ? `Connecting to ${device.ip}...` : `Device unreachable at ${device.ip}`}</p>
       {#if !isConnecting}
         <button class="reconnect-button" onclick={reconnect} disabled={reconnecting}>
-          {reconnecting ? 'Reconnecting...' : 'Reconnect'}
+          {reconnecting ? t('deviceStatus.reconnecting') : t('deviceCard.reconnect')}
         </button>
       {/if}
     </div>
@@ -183,16 +191,16 @@
         <p><strong>IP:</strong> {device.ip}</p>
       {/if}
       {#if device.led_count}
-        <p><strong>LED Count:</strong> {device.led_count}</p>
+        <p><strong>{t('deviceCard.ledCount')}</strong> {device.led_count}</p>
       {/if}
-      <p><strong>Brightness:</strong> {brightness}%</p>
+      <p><strong>{t('deviceCard.brightness')}</strong> {brightness}%</p>
       <input type="range" min="0" max="100" value={brightness} onchange={updateBrightness} disabled={updating} />
       {#if device.mode && !device.capabilities.virtualOutput}
         <p>
-          <strong>Device mode:</strong>
+          <strong>{t('deviceCard.deviceMode')}</strong>
           <select
-            aria-label="Device mode"
-            title="Changes the physical device mode"
+            aria-label={t('deviceCard.deviceMode2')}
+            title={t('deviceCard.changesThePhysicalDeviceMode')}
             value={mode}
             onchange={updateMode}
             disabled={updating}
@@ -205,8 +213,13 @@
       {/if}
       <DevicePlaybackControl {device} bind:updating>
         {#snippet effectPicker()}
-          <select aria-label="Sparkly effect" value={effect?.id ?? ''} onchange={updateEffect} disabled={updating}>
-            <option value="">(None)</option>
+          <select
+            aria-label={t('deviceCard.sparklyEffect')}
+            value={effect?.id ?? ''}
+            onchange={updateEffect}
+            disabled={updating}
+          >
+            <option value="">{t('deviceCard.none')}</option>
             {#each availableEffects as eff (eff.id)}
               <option value={eff.id}>{eff.name}</option>
             {/each}
@@ -215,12 +228,12 @@
       </DevicePlaybackControl>
       {#if effect}
         <div class="effect-info">
-          <h4>Effect Info</h4>
+          <h4>{t('deviceCard.effectInfo')}</h4>
           <p><strong>ID:</strong> {effect.id}</p>
-          <p><strong>Type:</strong> {effect.type}</p>
-          <p><strong>Point Type:</strong> {effect.pointType}</p>
+          <p><strong>{t('deviceCard.type')}</strong> {effect.type}</p>
+          <p><strong>{t('deviceCard.pointType')}</strong> {effect.pointType}</p>
           {#if effect.loop_duration_seconds != null}
-            <p><strong>Loop Duration:</strong> {effect.loop_duration_seconds.toFixed(2)}s</p>
+            <p><strong>{t('deviceCard.loopDuration')}</strong> {effect.loop_duration_seconds.toFixed(2)}s</p>
           {/if}
         </div>
       {/if}
@@ -229,7 +242,7 @@
           onclick={sendMovie}
           disabled={updating || !effect || (device.playback === 'paused' && !device.capabilities.virtualOutput)}
         >
-          Send movie
+          {t('deviceCard.sendMovie')}
         </button>
       {/if}
       <DeviceBufferViewer

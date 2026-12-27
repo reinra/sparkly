@@ -1,27 +1,28 @@
+import type { TranslationKey } from '$lib/i18n/translations.generated';
 import type { Hsl } from '@sparkly/common';
 
 export interface ColorPreset {
-  name: string;
+  name: TranslationKey;
   hsl: Hsl;
 }
 
 /** Common color presets for quick selection in color pickers. */
 export const COLOR_PRESETS: ColorPreset[] = [
-  { name: 'Red', hsl: { hue: 0, saturation: 1, lightness: 0.5 } },
-  { name: 'Orange', hsl: { hue: 0.083, saturation: 1, lightness: 0.5 } },
-  { name: 'Yellow', hsl: { hue: 0.167, saturation: 1, lightness: 0.5 } },
-  { name: 'Lime', hsl: { hue: 0.25, saturation: 1, lightness: 0.5 } },
-  { name: 'Green', hsl: { hue: 0.333, saturation: 1, lightness: 0.5 } },
-  { name: 'Teal', hsl: { hue: 0.472, saturation: 1, lightness: 0.4 } },
-  { name: 'Cyan', hsl: { hue: 0.5, saturation: 1, lightness: 0.5 } },
-  { name: 'Blue', hsl: { hue: 0.667, saturation: 1, lightness: 0.5 } },
-  { name: 'Purple', hsl: { hue: 0.75, saturation: 1, lightness: 0.5 } },
-  { name: 'Magenta', hsl: { hue: 0.833, saturation: 1, lightness: 0.5 } },
-  { name: 'Pink', hsl: { hue: 0.917, saturation: 1, lightness: 0.7 } },
-  { name: 'Warm White', hsl: { hue: 0.1, saturation: 0.3, lightness: 0.9 } },
-  { name: 'White', hsl: { hue: 0, saturation: 0, lightness: 1 } },
-  { name: 'Gray', hsl: { hue: 0, saturation: 0, lightness: 0.5 } },
-  { name: 'Black', hsl: { hue: 0, saturation: 0, lightness: 0 } },
+  { name: 'colorPreset.red', hsl: { hue: 0, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.orange', hsl: { hue: 0.083, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.yellow', hsl: { hue: 0.167, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.lime', hsl: { hue: 0.25, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.green', hsl: { hue: 0.333, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.teal', hsl: { hue: 0.472, saturation: 1, lightness: 0.4 } },
+  { name: 'colorPreset.cyan', hsl: { hue: 0.5, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.blue', hsl: { hue: 0.667, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.purple', hsl: { hue: 0.75, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.magenta', hsl: { hue: 0.833, saturation: 1, lightness: 0.5 } },
+  { name: 'colorPreset.pink', hsl: { hue: 0.917, saturation: 1, lightness: 0.7 } },
+  { name: 'colorPreset.warmWhite', hsl: { hue: 0.1, saturation: 0.3, lightness: 0.9 } },
+  { name: 'colorPreset.white', hsl: { hue: 0, saturation: 0, lightness: 1 } },
+  { name: 'colorPreset.gray', hsl: { hue: 0, saturation: 0, lightness: 0.5 } },
+  { name: 'colorPreset.black', hsl: { hue: 0, saturation: 0, lightness: 0 } },
 ];
 
 /**

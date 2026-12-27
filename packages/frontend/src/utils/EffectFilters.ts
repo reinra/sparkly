@@ -1,3 +1,4 @@
+import type { TranslationKey } from '$lib/i18n/translations.generated';
 import {
   EffectAreaLayout,
   EffectContinuity,
@@ -36,167 +37,160 @@ export enum EffectIcon {
 }
 
 interface FilterOption {
-  label: string;
-  description: string;
-  standalone?: string;
+  label: TranslationKey;
+  description: TranslationKey;
+  standalone?: TranslationKey;
   icon?: EffectIcon;
 }
 
 interface FilterField {
   key: EffectFilterKey;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
   options: Record<string, FilterOption>;
 }
 
 export const effectFilterFields: FilterField[] = [
   {
     key: 'space',
-    label: 'Space',
-    description: 'How the effect uses pixel positions to create the pattern.',
+    label: 'effectClassification.space',
+    description: 'effectClassification.spaceHelp',
     options: {
       [EffectSpace.Uniform]: {
-        label: 'Uniform',
-        standalone: 'Uniform color',
+        label: 'effectClassification.uniform',
+        standalone: 'effectClassification.uniformStandalone',
         icon: EffectIcon.Uniform,
-        description: 'All pixels show the same color at any given moment. That color can change over time.',
+        description: 'effectClassification.uniformHelp',
       },
       [EffectSpace.String]: {
-        label: 'String',
-        standalone: 'String pattern',
+        label: 'effectClassification.string',
+        standalone: 'effectClassification.stringStandalone',
         icon: EffectIcon.String,
-        description: 'The pattern follows the order of the pixels or their position along one axis.',
+        description: 'effectClassification.stringHelp',
       },
       [EffectSpace.Area]: {
-        label: 'Surface',
+        label: 'effectClassification.surface',
         icon: EffectIcon.Area,
-        description:
-          'The pattern uses a two-dimensional LED layout, such as a set of points, a curtain, or connected pixels.',
+        description: 'effectClassification.surfaceHelp',
       },
     },
   },
   {
     key: 'areaLayout',
-    label: 'Surface layout',
-    description: 'How the effect uses the mapped arrangement of the LEDs.',
+    label: 'effectClassification.surfaceLayout',
+    description: 'effectClassification.surfaceLayoutHelp',
     options: {
       [EffectAreaLayout.XY]: {
-        label: 'XY',
-        standalone: 'XY layout',
+        label: 'effectClassification.xy',
+        standalone: 'effectClassification.xyStandalone',
         icon: EffectIcon.XY,
-        description: 'The effect uses the horizontal and vertical positions of individual LEDs.',
+        description: 'effectClassification.xyHelp',
       },
       [EffectAreaLayout.Curtain]: {
-        label: 'Curtain',
-        standalone: 'Curtain layout',
+        label: 'effectClassification.curtain',
+        standalone: 'effectClassification.curtainStandalone',
         icon: EffectIcon.Curtain,
-        description:
-          'The effect uses row and column indices for hanging LED strings. LEDs in the same row can sit at different heights.',
+        description: 'effectClassification.curtainHelp',
       },
       [EffectAreaLayout.Graph]: {
-        label: 'Graph',
-        standalone: 'Neighbor graph',
+        label: 'effectClassification.graph',
+        standalone: 'effectClassification.graphStandalone',
         icon: EffectIcon.Graph,
-        description: 'The effect uses connections between neighboring pixels to build or move the pattern.',
+        description: 'effectClassification.graphHelp',
       },
     },
   },
   {
     key: 'time',
-    label: 'Time',
-    description: 'How the effect changes over time while its settings stay the same.',
+    label: 'effectClassification.time',
+    description: 'effectClassification.timeHelp',
     options: {
       [EffectTime.Static]: {
-        label: 'Static',
+        label: 'effectClassification.static',
         icon: EffectIcon.Static,
-        description: 'The pattern stays in place until its settings change.',
+        description: 'effectClassification.staticHelp',
       },
       [EffectTime.Cyclic]: {
-        label: 'Fixed cycle',
+        label: 'effectClassification.fixedCycle',
         icon: EffectIcon.Cyclic,
-        description: 'Each cycle lasts the same amount of time while the settings and layout stay the same.',
+        description: 'effectClassification.fixedCycleHelp',
       },
       [EffectTime.Restarting]: {
-        label: 'Restarts on event',
+        label: 'effectClassification.restartsOnEvent',
         icon: EffectIcon.Restarting,
-        description:
-          'The pattern starts over when an event occurs, such as the display filling up. The time between restarts can vary.',
+        description: 'effectClassification.restartsOnEventHelp',
       },
       [EffectTime.Ongoing]: {
-        label: 'Ongoing',
-        standalone: 'Ongoing animation',
+        label: 'effectClassification.ongoing',
+        standalone: 'effectClassification.ongoingStandalone',
         icon: EffectIcon.Ongoing,
-        description: 'The pattern keeps changing without a built-in cycle or a reset to its starting state.',
+        description: 'effectClassification.ongoingHelp',
       },
     },
   },
   {
     key: 'continuity',
-    label: 'Continuity',
-    description:
-      'Whether the pattern is continuous, uses separate positions, alternates colors at regular intervals, or mixes these approaches. Uniform effects have no spatial continuity value.',
+    label: 'effectClassification.continuity',
+    description: 'effectClassification.continuityHelp',
     options: {
       [EffectContinuity.Continuous]: {
-        label: 'Continuous',
-        standalone: 'Continuous pattern',
+        label: 'effectClassification.continuous',
+        standalone: 'effectClassification.continuousStandalone',
         icon: EffectIcon.Continuous,
-        description:
-          'The effect evaluates a pattern defined across space at each pixel position, as with a smooth gradient.',
+        description: 'effectClassification.continuousHelp',
       },
       [EffectContinuity.Discrete]: {
-        label: 'Discrete',
-        standalone: 'Discrete pattern',
+        label: 'effectClassification.discrete',
+        standalone: 'effectClassification.discreteStandalone',
         icon: EffectIcon.Discrete,
-        description: 'The pattern addresses individual pixels or groups, as with dots.',
+        description: 'effectClassification.discreteHelp',
       },
       [EffectContinuity.Alternating]: {
-        label: 'Alternating',
-        standalone: 'Alternating colors',
+        label: 'effectClassification.alternating',
+        standalone: 'effectClassification.alternatingStandalone',
         icon: EffectIcon.Alternating,
-        description:
-          'A sequence of colors repeats at regular intervals, such as every few LEDs or across curtain columns. The color groups can also fade in and out.',
+        description: 'effectClassification.alternatingHelp',
       },
       [EffectContinuity.Mixed]: {
-        label: 'Mixed',
-        standalone: 'Mixed pattern',
+        label: 'effectClassification.mixed',
+        standalone: 'effectClassification.mixedStandalone',
         icon: EffectIcon.Mixed,
-        description:
-          'The pattern combines continuous and discrete elements, such as a smooth gradient with single-pixel sparkles.',
+        description: 'effectClassification.mixedHelp',
       },
     },
   },
   {
     key: 'randomness',
-    label: 'Randomness',
-    description: 'Whether the effect makes random choices when creating or updating the pattern.',
+    label: 'effectClassification.randomness',
+    description: 'effectClassification.randomnessHelp',
     options: {
       [EffectRandomness.Deterministic]: {
-        label: 'Deterministic',
+        label: 'effectClassification.deterministic',
         icon: EffectIcon.Deterministic,
-        description: 'The same initial state, settings, layout, and timing produce the same result.',
+        description: 'effectClassification.deterministicHelp',
       },
       [EffectRandomness.Random]: {
-        label: 'Random',
+        label: 'effectClassification.random',
         icon: EffectIcon.Random,
-        description: 'The effect makes random choices when it starts, as it runs, or both.',
+        description: 'effectClassification.randomHelp',
       },
     },
   },
   {
     key: 'purpose',
-    label: 'Purpose',
-    description: 'What the effect is designed to be used for.',
+    label: 'effectClassification.purpose',
+    description: 'effectClassification.purposeHelp',
     options: {
       [EffectPurpose.Decorative]: {
-        label: 'Decorative',
+        label: 'effectClassification.decorative',
         icon: EffectIcon.Decorative,
-        description: 'Designed for display as a lighting effect.',
+        description: 'effectClassification.decorativeHelp',
       },
       [EffectPurpose.Test]: {
-        label: 'Test',
-        standalone: 'Test effect',
+        label: 'effectClassification.test',
+        standalone: 'effectClassification.testStandalone',
         icon: EffectIcon.Test,
-        description: 'Designed to check LEDs, colors, wiring order, or mapping.',
+        description: 'effectClassification.testHelp',
       },
     },
   },
@@ -205,51 +199,56 @@ export const effectFilterFields: FilterField[] = [
 export const advancedEffectFilterFields: FilterField[] = [
   {
     key: 'cycleReset',
-    label: 'Cycle end signal',
-    description: 'Whether the effect can tell the renderer that a cycle has completed.',
+    label: 'effectClassification.cycleEndSignal',
+    description: 'effectClassification.cycleEndSignalHelp',
     options: {
-      true: { label: 'Signals cycle end', description: 'The effect reports when its own cycle completes.' },
-      false: { label: 'No cycle signal', description: 'The effect does not report its own cycle completion.' },
+      true: { label: 'effectClassification.signalsCycleEnd', description: 'effectClassification.signalsCycleEndHelp' },
+      false: { label: 'effectClassification.noCycleSignal', description: 'effectClassification.noCycleSignalHelp' },
     },
   },
   {
     key: 'stateful',
-    label: 'Frame state',
-    description: 'Whether the effect keeps internal data across frames.',
+    label: 'effectClassification.frameState',
+    description: 'effectClassification.frameStateHelp',
     options: {
       true: {
-        label: 'Stateful',
-        description: 'The effect keeps internal data between frames, such as particles or cached pixels.',
+        label: 'effectClassification.stateful',
+        description: 'effectClassification.statefulHelp',
       },
       false: {
-        label: 'Stateless',
-        description: 'The effect renders from the inputs it receives for the current frame.',
+        label: 'effectClassification.stateless',
+        description: 'effectClassification.statelessHelp',
       },
     },
   },
   {
     key: 'pixelGrouping',
-    label: 'Pixel grouping',
-    description: 'Whether multiple LEDs can be controlled as one virtual pixel.',
+    label: 'effectClassification.pixelGrouping',
+    description: 'effectClassification.pixelGroupingHelp',
     options: {
-      true: { label: 'Grouping supported', description: 'The LEDs per pixel setting can group LEDs for this effect.' },
-      false: { label: 'No grouping', description: 'The LEDs per pixel setting does not apply to this effect.' },
+      true: {
+        label: 'effectClassification.groupingSupported',
+        description: 'effectClassification.groupingSupportedHelp',
+      },
+      false: { label: 'effectClassification.noGrouping', description: 'effectClassification.noGroupingHelp' },
     },
   },
   {
     key: 'autoRotate',
-    label: 'Auto-rotate',
-    description: 'Whether the effect is eligible for automatic effect rotation.',
+    label: 'effectClassification.autoRotate',
+    description: 'effectClassification.autoRotateHelp',
     options: {
-      true: { label: 'In auto-rotate', description: 'Auto-rotate can choose this effect on a compatible device.' },
-      false: { label: 'Excluded from auto-rotate', description: 'Auto-rotate skips this effect.' },
+      true: { label: 'effectClassification.inAutoRotate', description: 'effectClassification.inAutoRotateHelp' },
+      false: {
+        label: 'effectClassification.excludedFromAutoRotate',
+        description: 'effectClassification.excludedFromAutoRotateHelp',
+      },
     },
   },
 ];
 
 export const allEffectFilterFields = [...effectFilterFields, ...advancedEffectFilterFields];
-export const cycleDurationDescription =
-  'Cycle length in seconds, using this device’s LED count and the current effect settings. Applies when Sparkly can calculate a duration.';
+export const cycleDurationDescription = 'effectClassification.cycleDurationHelp';
 
 export function getEffectOption(field: FilterField, classification: EffectClassification) {
   return field.options[String(classification[field.key])];
@@ -283,8 +282,10 @@ export function sortEffectsForDisplay(effects: readonly EffectEntry[]): EffectEn
   });
 }
 
-export function getEffectRequirement(effect: EffectEntry): string {
-  return effect.pointType === '2D-grid' ? 'Requires a mapped Curtain' : 'Requires a device with 2D mapping';
+export function getEffectRequirement(effect: EffectEntry): TranslationKey {
+  return effect.pointType === '2D-grid'
+    ? 'effectClassification.requiresCurtain'
+    : 'effectClassification.requiresMapping';
 }
 
 export function toggleEffectSelection(

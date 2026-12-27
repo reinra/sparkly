@@ -1,0 +1,906 @@
+{
+  "deviceDebug.deviceDetails.label": {
+    "text": "Gestalt",
+    "context": "Heading above the Gestalt diagnostic payload for one device."
+  },
+  "deviceDebug.effects.label": {
+    "text": "Effects",
+    "context": "Heading above the Effects diagnostic payload for one device."
+  },
+  "deviceDebug.ledConfiguration.label": {
+    "text": "LED Config",
+    "context": "Heading above the LED Config diagnostic payload for one device."
+  },
+  "deviceDebug.local.label": {
+    "text": "Local",
+    "context": "Heading above the Local diagnostic payload for one device."
+  },
+  "deviceDebug.movieConfiguration.label": {
+    "text": "Movie Config",
+    "context": "Heading above the Movie Config diagnostic payload for one device."
+  },
+  "deviceDebug.summary.label": {
+    "text": "Summary",
+    "context": "Heading above the Summary diagnostic payload for one device."
+  },
+  "deviceModes.color.description": {
+    "text": "Lights show a static color",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for color."
+  },
+  "deviceModes.color.label": {
+    "text": "Color",
+    "context": "Label in the physical device mode menu. Lights show a static color."
+  },
+  "deviceModes.demo.description": {
+    "text": "Demo mode, cycles through pre-defined effects",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for demo."
+  },
+  "deviceModes.demo.label": {
+    "text": "Demo",
+    "context": "Label in the physical device mode menu. Demo mode, cycles through pre-defined effects."
+  },
+  "deviceModes.effect.description": {
+    "text": "Plays a predefined effect",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for effect."
+  },
+  "deviceModes.effect.label": {
+    "text": "Effect",
+    "context": "Label in the physical device mode menu. Plays a predefined effect."
+  },
+  "deviceModes.movie.description": {
+    "text": "Plays an uploaded movie",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for movie."
+  },
+  "deviceModes.movie.label": {
+    "text": "Movie",
+    "context": "Label in the physical device mode menu. Plays an uploaded movie."
+  },
+  "deviceModes.off.description": {
+    "text": "Lights are turned off",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for off."
+  },
+  "deviceModes.off.label": {
+    "text": "Off",
+    "context": "Label in the physical device mode menu. Lights are turned off."
+  },
+  "deviceModes.playlist.description": {
+    "text": "Plays a playlist of movies and effects",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for playlist."
+  },
+  "deviceModes.playlist.label": {
+    "text": "Playlist",
+    "context": "Label in the physical device mode menu. Plays a playlist of movies and effects."
+  },
+  "deviceModes.rt.description": {
+    "text": "Receive effect in real time",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceModes, for rt."
+  },
+  "deviceModes.rt.label": {
+    "text": "Real-time",
+    "context": "Label in the physical device mode menu. Receive effect in real time."
+  },
+  "deviceParameters.autoRotate.description": {
+    "text": "Automatically cycle through eligible effects",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for autoRotate."
+  },
+  "deviceParameters.autoRotate.label": {
+    "text": "Auto-rotate effects",
+    "context": "Heading for automatic rotation settings and label of the switch that enables it."
+  },
+  "deviceParameters.autoRotateInterval.description": {
+    "text": "Seconds between automatic effect switches",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for autoRotateInterval."
+  },
+  "deviceParameters.autoRotateInterval.label": {
+    "text": "Auto-rotate interval",
+    "context": "Label of an editable parameter. Seconds between automatic effect switches."
+  },
+  "deviceParameters.autoRotateMode.description": {
+    "text": "How long each effect plays before auto-rotate advances",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for autoRotateMode."
+  },
+  "deviceParameters.autoRotateMode.label": {
+    "text": "Rotation timing",
+    "context": "Label of an editable parameter. How long each effect plays before auto-rotate advances."
+  },
+  "deviceParameters.autoRotateMode.options.fixedInterval.label": {
+    "text": "Fixed interval",
+    "context": "Visible option, section or diagnostic heading in DeviceHelper, for fixed-interval."
+  },
+  "deviceParameters.autoRotateMode.options.movieLength.description": {
+    "text": "Run each effect live using movie timing",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for movie-length."
+  },
+  "deviceParameters.autoRotateMode.options.movieLength.label": {
+    "text": "Movie length",
+    "context": "Label of an option in an effect or device setting. Run each effect live using movie timing."
+  },
+  "deviceParameters.autoRotateStaticHold.description": {
+    "text": "How long auto-rotate displays a static effect in Movie length mode",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for autoRotateStaticHold."
+  },
+  "deviceParameters.autoRotateStaticHold.label": {
+    "text": "Static hold",
+    "context": "Label of an editable parameter. How long auto-rotate displays a static effect in Movie length mode."
+  },
+  "deviceParameters.brightness.description": {
+    "text": "Current brightness of LEDs regardless of mode, not shown in previews",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for brightness."
+  },
+  "deviceParameters.brightness.label": {
+    "text": "Brightness",
+    "context": "Label of an editable parameter. Current brightness of LEDs regardless of mode, not shown in previews."
+  },
+  "deviceParameters.fps.description": {
+    "text": "Maximum frames per second for effect rendering",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for fps."
+  },
+  "deviceParameters.fps.label": {
+    "text": "Max rendering frequency",
+    "context": "Label of an editable parameter. Maximum frames per second for effect rendering."
+  },
+  "deviceParameters.gainBlue.description": {
+    "text": "Blue channel gain adjustment",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for gainBlue."
+  },
+  "deviceParameters.gainBlue.label": {
+    "text": "Gain Blue",
+    "context": "Label of an editable parameter. Blue channel gain adjustment."
+  },
+  "deviceParameters.gainGreen.description": {
+    "text": "Green channel gain adjustment",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for gainGreen."
+  },
+  "deviceParameters.gainGreen.label": {
+    "text": "Gain Green",
+    "context": "Label of an editable parameter. Green channel gain adjustment."
+  },
+  "deviceParameters.gainRed.description": {
+    "text": "Red channel gain adjustment",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for gainRed."
+  },
+  "deviceParameters.gainRed.label": {
+    "text": "Gain Red",
+    "context": "Label of an editable parameter. Red channel gain adjustment."
+  },
+  "deviceParameters.gamma.description": {
+    "text": "Lower gamma values lighten midtones and higher values darken them.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for gamma."
+  },
+  "deviceParameters.gamma.label": {
+    "text": "Gamma correction",
+    "context": "Label of an editable parameter. Lower gamma values lighten midtones and higher values darken them."
+  },
+  "deviceParameters.mirror.description": {
+    "text": "Reverse LED order for the entire device (e.g. for strips mounted in opposite orientation)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for mirror."
+  },
+  "deviceParameters.mirror.label": {
+    "text": "Mirror LEDs",
+    "context": "Label of an editable parameter. Reverse LED order for the entire device (e.g. for strips mounted in opposite orientation)."
+  },
+  "deviceParameters.reverseFirstLedString.description": {
+    "text": "Reverse LED order within the first string on this two-string device",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for reverseFirstLedString."
+  },
+  "deviceParameters.reverseFirstLedString.label": {
+    "text": "Reverse first LED string",
+    "context": "Label of an editable parameter. Reverse LED order within the first string on this two-string device."
+  },
+  "deviceParameters.reverseSequencePreview.description": {
+    "text": "Show the LEDs from last to first in the Sequence preview for this device",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for reverseSequencePreview."
+  },
+  "deviceParameters.reverseSequencePreview.label": {
+    "text": "Reverse Sequence preview",
+    "context": "Label of an editable parameter. Show the LEDs from last to first in the Sequence preview for this device."
+  },
+  "deviceParameters.saturation.description": {
+    "text": "Current saturation of LEDs regardless of mode, not shown in previews",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for saturation."
+  },
+  "deviceParameters.saturation.label": {
+    "text": "Saturation",
+    "context": "Label of an editable parameter. Current saturation of LEDs regardless of mode, not shown in previews."
+  },
+  "deviceParameters.sections.colorCalibration": {
+    "text": "Color calibration",
+    "context": "Visible option, section or diagnostic heading in DeviceHelper, for color-calibration."
+  },
+  "deviceParameters.sections.movieSettings": {
+    "text": "Movie settings",
+    "context": "Visible option, section or diagnostic heading in DeviceHelper, for movie-settings."
+  },
+  "deviceParameters.sequenceLength.description": {
+    "text": "Animation seconds for sequences without their own end, before applying effect speed. Used by Send Movie and Movie length rotation.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for sequenceLength."
+  },
+  "deviceParameters.sequenceLength.label": {
+    "text": "Sequence length",
+    "context": "Label of an editable parameter. Animation seconds for sequences without their own end, before applying effect speed. Used by Send Movie and Movie length rotation."
+  },
+  "deviceParameters.temperature.description": {
+    "text": "Color temperature adjustment for effects, where -1 is cool/blue, 0 is neutral, and 1 is warm/orange",
+    "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for temperature."
+  },
+  "deviceParameters.temperature.label": {
+    "text": "Color Temperature",
+    "context": "Label of an editable parameter. Color temperature adjustment for effects, where -1 is cool/blue, 0 is neutral, and 1 is warm/orange."
+  },
+  "effectParameters.alternatingColorFading.colorBg.description": {
+    "text": "Color value for the background color",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for colorBg."
+  },
+  "effectParameters.alternatingColorFading.colorBg.label": {
+    "text": "Background Color",
+    "context": "Label of an editable parameter. Color value for the background color."
+  },
+  "effectParameters.alternatingColorFading.colors.description": {
+    "text": "Color values for the alternating colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for colors."
+  },
+  "effectParameters.baseRain.probability.description": {
+    "text": "Percentage chance of spawning a new raindrop on each frame",
+    "context": "Help text explaining what the corresponding setting, option or mode does in RainEffect, for probability."
+  },
+  "effectParameters.baseRain.probability.label": {
+    "text": "Chance of new particle",
+    "context": "Label of an editable parameter. Percentage chance of spawning a new raindrop on each frame."
+  },
+  "effectParameters.blocks.maxBlockLength.description": {
+    "text": "Maximum number of pixels in a block",
+    "context": "Help text explaining what the corresponding setting, option or mode does in BlocksEffect, for max_block_length."
+  },
+  "effectParameters.blocks.maxBlockLength.label": {
+    "text": "Max block length",
+    "context": "Label of an editable parameter. Maximum number of pixels in a block."
+  },
+  "effectParameters.blocks.minBlockLength.description": {
+    "text": "Minimum number of pixels in a block",
+    "context": "Help text explaining what the corresponding setting, option or mode does in BlocksEffect, for min_block_length."
+  },
+  "effectParameters.blocks.minBlockLength.label": {
+    "text": "Min block length",
+    "context": "Label of an editable parameter. Minimum number of pixels in a block."
+  },
+  "effectParameters.blocks.sections.blockLength": {
+    "text": "Block length",
+    "context": "Visible option, section or diagnostic heading in BlocksEffect, for block-length."
+  },
+  "effectParameters.clouds.color.description": {
+    "text": "Color value for the clouds",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects2D, for color."
+  },
+  "effectParameters.common.approximateCoverage.description": {
+    "text": "Approximate percentage of LEDs lit (0.0 - 100.0)%",
+    "context": "Tooltip for the target percentage of lit LEDs in a random-dot effect."
+  },
+  "effectParameters.common.color.description": {
+    "text": "Color value",
+    "context": "Tooltip for a control that selects the current effect color."
+  },
+  "effectParameters.common.color.label": {
+    "text": "Color",
+    "context": "Label of a control that selects one color for an effect or palette."
+  },
+  "effectParameters.common.colors.label": {
+    "text": "Colors",
+    "context": "Label of an editable list of colors used by an effect or palette."
+  },
+  "effectParameters.common.coverage.label": {
+    "text": "Coverage",
+    "context": "Label for the percentage of LEDs lit by an effect."
+  },
+  "effectParameters.common.easing.label": {
+    "text": "Easing",
+    "context": "Label for the choice of transition curve used by an animation."
+  },
+  "effectParameters.common.firstColor.description": {
+    "text": "Color value for the first color",
+    "context": "Tooltip for the first of two colors used by the effect."
+  },
+  "effectParameters.common.gradientColors.description": {
+    "text": "Color values for the gradient",
+    "context": "Tooltip for the list of color stops used to form an effect gradient."
+  },
+  "effectParameters.common.hueShift.label": {
+    "text": "Hue Shift",
+    "context": "Label of a slider that shifts the hues of an effect."
+  },
+  "effectParameters.common.hueShift.reference": {
+    "text": "Original colors",
+    "context": "Reference marker at zero hue shift, where the effect keeps its original colors."
+  },
+  "effectParameters.common.palette.label": {
+    "text": "Palette",
+    "context": "Heading for related color settings or label of the control that selects the palette type."
+  },
+  "effectParameters.common.randomOption.label": {
+    "text": "Random",
+    "context": "Label for a setting option that makes a random choice, such as a color or a column."
+  },
+  "effectParameters.common.secondColor.description": {
+    "text": "Color value for the second color",
+    "context": "Tooltip for the second of two colors used by the effect."
+  },
+  "effectParameters.easingMode.options.circular.description": {
+    "text": "Circle arc, smooth start",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Circular."
+  },
+  "effectParameters.easingMode.options.circular.label": {
+    "text": "Circular",
+    "context": "Label of an option in an effect or device setting. Circle arc, smooth start."
+  },
+  "effectParameters.easingMode.options.cubic.description": {
+    "text": "Cubic easing",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Cubic."
+  },
+  "effectParameters.easingMode.options.cubic.label": {
+    "text": "Cubic",
+    "context": "Label of an option in an effect or device setting. Cubic easing."
+  },
+  "effectParameters.easingMode.options.exponential.description": {
+    "text": "Dramatic, starts slow then snaps",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Exponential."
+  },
+  "effectParameters.easingMode.options.exponential.label": {
+    "text": "Exponential",
+    "context": "Label of an option in an effect or device setting. Dramatic, starts slow then snaps."
+  },
+  "effectParameters.easingMode.options.in.description": {
+    "text": "Fade in (0 to 1)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for Direction.In."
+  },
+  "effectParameters.easingMode.options.in.label": {
+    "text": "In",
+    "context": "Label of an option in an effect or device setting. Fade in (0 to 1)."
+  },
+  "effectParameters.easingMode.options.inOut.description": {
+    "text": "Wave (0 to 1 to 0)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for Direction.InOut."
+  },
+  "effectParameters.easingMode.options.inOut.label": {
+    "text": "In+Out",
+    "context": "Label of an option in an effect or device setting. Wave (0 to 1 to 0)."
+  },
+  "effectParameters.easingMode.options.linear.description": {
+    "text": "Linear easing",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Linear."
+  },
+  "effectParameters.easingMode.options.linear.label": {
+    "text": "Linear",
+    "context": "Label of an option in an effect or device setting. Linear easing."
+  },
+  "effectParameters.easingMode.options.noop.description": {
+    "text": "No easing (instant)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Noop."
+  },
+  "effectParameters.easingMode.options.noop.label": {
+    "text": "Noop",
+    "context": "Label of an option in an effect or device setting. No easing (instant)."
+  },
+  "effectParameters.easingMode.options.out.description": {
+    "text": "Fade out (1 to 0)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for Direction.Out."
+  },
+  "effectParameters.easingMode.options.out.label": {
+    "text": "Out",
+    "context": "Label of an option in an effect or device setting. Fade out (1 to 0)."
+  },
+  "effectParameters.easingMode.options.quadratic.description": {
+    "text": "Gentle acceleration",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Quadratic."
+  },
+  "effectParameters.easingMode.options.quadratic.label": {
+    "text": "Quadratic",
+    "context": "Label of an option in an effect or device setting. Gentle acceleration."
+  },
+  "effectParameters.easingMode.options.quartic.description": {
+    "text": "Strong acceleration",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Quartic."
+  },
+  "effectParameters.easingMode.options.quartic.label": {
+    "text": "Quartic",
+    "context": "Label of an option in an effect or device setting. Strong acceleration."
+  },
+  "effectParameters.easingMode.options.sine.description": {
+    "text": "Smooth, natural feel",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for EasingMode.Sine."
+  },
+  "effectParameters.easingMode.options.sine.label": {
+    "text": "Sine",
+    "context": "Label of an option in an effect or device setting. Smooth, natural feel."
+  },
+  "effectParameters.easingParameters.type.description": {
+    "text": "Easing function to use for fade-in and fade-out",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for type."
+  },
+  "effectParameters.effectWrapper.gamma.description": {
+    "text": "Multiplies device gamma for this effect. Values below 1× lighten midtones and values above 1× darken them.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for gamma."
+  },
+  "effectParameters.effectWrapper.gamma.label": {
+    "text": "Extra gamma correction",
+    "context": "Label of an editable parameter. Multiplies device gamma for this effect. Values below 1× lighten midtones and values above 1× darken them."
+  },
+  "effectParameters.effectWrapper.gamma.reference": {
+    "text": "No additional gamma correction",
+    "context": "Tooltip for the reference marker on the slider in EffectWrapper."
+  },
+  "effectParameters.effectWrapper.invertColors.description": {
+    "text": "Invert the RGB color output of this effect",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for invertColors."
+  },
+  "effectParameters.effectWrapper.invertColors.label": {
+    "text": "Invert colors",
+    "context": "Label of an editable parameter. Invert the RGB color output of this effect."
+  },
+  "effectParameters.effectWrapper.ledsPerPixel.description": {
+    "text": "Number of consecutive LEDs that share one virtual pixel and its color",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for ledsPerPixel."
+  },
+  "effectParameters.effectWrapper.ledsPerPixel.label": {
+    "text": "LEDs per pixel",
+    "context": "Label of an editable parameter. Number of consecutive LEDs that share one virtual pixel and its color."
+  },
+  "effectParameters.effectWrapper.loopCycles.description": {
+    "text": "Number of loop cycles to include when sending effect as a movie",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for loopCycles."
+  },
+  "effectParameters.effectWrapper.loopCycles.label": {
+    "text": "Movie loops",
+    "context": "Label of an editable parameter. Number of loop cycles to include when sending effect as a movie."
+  },
+  "effectParameters.effectWrapper.mirror.description": {
+    "text": "Reverse the effect direction for this effect",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for mirror."
+  },
+  "effectParameters.effectWrapper.mirror.label": {
+    "text": "Mirror effect",
+    "context": "Label of an editable parameter. Reverse the effect direction for this effect."
+  },
+  "effectParameters.effectWrapper.mode.description": {
+    "text": "Mode for mapping 1D effect to 2D",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for mode."
+  },
+  "effectParameters.effectWrapper.mode.label": {
+    "text": "Mapping Mode",
+    "context": "Label of an editable parameter. Mode for mapping 1D effect to 2D."
+  },
+  "effectParameters.effectWrapper.mode.options.useDistanceAsPosition.description": {
+    "text": "Follow the LEDs in sequence order",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for MappingMode.UseDistanceAsPosition."
+  },
+  "effectParameters.effectWrapper.mode.options.useDistanceAsPosition.label": {
+    "text": "Sequence",
+    "context": "Label of an option in an effect or device setting. Follow the LEDs in sequence order."
+  },
+  "effectParameters.effectWrapper.mode.options.useXAsPosition.description": {
+    "text": "Map the X coordinate (0-1) to the 1D effect position",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for MappingMode.UseXAsPosition."
+  },
+  "effectParameters.effectWrapper.mode.options.useXAsPosition.label": {
+    "text": "Horizontal",
+    "context": "Label of an option in an effect or device setting. Map the X coordinate (0-1) to the 1D effect position."
+  },
+  "effectParameters.effectWrapper.mode.options.useYAsPosition.description": {
+    "text": "Map the Y coordinate (0-1) to the 1D effect position",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for MappingMode.UseYAsPosition."
+  },
+  "effectParameters.effectWrapper.mode.options.useYAsPosition.label": {
+    "text": "Vertical",
+    "context": "Label of an option in an effect or device setting. Map the Y coordinate (0-1) to the 1D effect position."
+  },
+  "effectParameters.effectWrapper.rotation.description": {
+    "text": "Rotate the 2D effect by a fixed angle",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for rotation."
+  },
+  "effectParameters.effectWrapper.rotation.label": {
+    "text": "Rotation",
+    "context": "Label of an editable parameter. Rotate the 2D effect by a fixed angle."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg0.description": {
+    "text": "No rotation",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for Rotation.Deg0."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg0.label": {
+    "text": "0°",
+    "context": "Label of an option in an effect or device setting. No rotation."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg180.description": {
+    "text": "Rotate 180 degrees",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for Rotation.Deg180."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg180.label": {
+    "text": "180°",
+    "context": "Label of an option in an effect or device setting. Rotate 180 degrees."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg270.description": {
+    "text": "Rotate 270 degrees clockwise",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for Rotation.Deg270."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg270.label": {
+    "text": "270°",
+    "context": "Label of an option in an effect or device setting. Rotate 270 degrees clockwise."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg90.description": {
+    "text": "Rotate 90 degrees clockwise",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for Rotation.Deg90."
+  },
+  "effectParameters.effectWrapper.rotation.options.deg90.label": {
+    "text": "90°",
+    "context": "Label of an option in an effect or device setting. Rotate 90 degrees clockwise."
+  },
+  "effectParameters.effectWrapper.sections.colorCorrection": {
+    "text": "Color correction",
+    "context": "Visible option, section or diagnostic heading in EffectWrapper, for color-correction."
+  },
+  "effectParameters.effectWrapper.speed.description": {
+    "text": "Playback speed multiplier. 1× plays at the original speed.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EffectWrapper, for speed."
+  },
+  "effectParameters.effectWrapper.speed.label": {
+    "text": "Speed",
+    "context": "Label of an editable parameter. Playback speed multiplier. 1× plays at the original speed."
+  },
+  "effectParameters.effectWrapper.speed.reference": {
+    "text": "Normal speed",
+    "context": "Tooltip for the reference marker on the slider in EffectWrapper."
+  },
+  "effectParameters.fullEasingParameters.direction.description": {
+    "text": "Easing direction",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for direction."
+  },
+  "effectParameters.fullEasingParameters.direction.label": {
+    "text": "Direction",
+    "context": "Label of an editable parameter. Easing direction."
+  },
+  "effectParameters.fullEasingParameters.sections.fadeBehavior": {
+    "text": "Fade behavior",
+    "context": "Visible option, section or diagnostic heading in EasingMode, for fade-behavior."
+  },
+  "effectParameters.fullEasingParameters.type.description": {
+    "text": "Easing function",
+    "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for type."
+  },
+  "effectParameters.graphWorm.collision.description": {
+    "text": "Choose whether worm heads pass through or turn around when they meet.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for collision."
+  },
+  "effectParameters.graphWorm.collision.label": {
+    "text": "Collision mode",
+    "context": "Label of an editable parameter. Choose whether worm heads pass through or turn around when they meet."
+  },
+  "effectParameters.graphWorm.collision.options.bounce.label": {
+    "text": "Bounce",
+    "context": "Visible option, section or diagnostic heading in GraphWormEffect, for CollisionMode.Bounce."
+  },
+  "effectParameters.graphWorm.collision.options.passThrough.label": {
+    "text": "Pass through",
+    "context": "Visible option, section or diagnostic heading in GraphWormEffect, for CollisionMode.PassThrough."
+  },
+  "effectParameters.graphWorm.movement.description": {
+    "text": "Choose how the worm’s head moves between LEDs. Both styles use the same speed.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for movement."
+  },
+  "effectParameters.graphWorm.movement.label": {
+    "text": "Movement",
+    "context": "Label of an editable parameter. Choose how the worm’s head moves between LEDs. Both styles use the same speed."
+  },
+  "effectParameters.graphWorm.movement.options.smooth.description": {
+    "text": "Fade between the two LEDs during each step.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for MovementStyle.Smooth."
+  },
+  "effectParameters.graphWorm.movement.options.smooth.label": {
+    "text": "Smooth",
+    "context": "Label of an option in an effect or device setting. Fade between the two LEDs during each step."
+  },
+  "effectParameters.graphWorm.movement.options.stepped.description": {
+    "text": "Light the next LED when the head reaches it.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for MovementStyle.Stepped."
+  },
+  "effectParameters.graphWorm.movement.options.stepped.label": {
+    "text": "Stepped",
+    "context": "Label of an option in an effect or device setting. Light the next LED when the head reaches it."
+  },
+  "effectParameters.graphWorm.trailLength.description": {
+    "text": "How long the trail fades, measured in typical edge traversal times.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for trail_length."
+  },
+  "effectParameters.graphWorm.trailLength.label": {
+    "text": "Trail length",
+    "context": "Label of an editable parameter. How long the trail fades, measured in typical edge traversal times."
+  },
+  "effectParameters.graphWorm.wormColor.description": {
+    "text": "Color of this worm’s head and fading trail.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for index === 0 ? 'color' : `color_${index + 1}`."
+  },
+  "effectParameters.graphWorm.wormColor.label": {
+    "text": "Worm {number}",
+    "context": "Label for an individual worm’s color control. {number} is the one-based worm number."
+  },
+  "effectParameters.graphWorm.wormCount.description": {
+    "text": "Number of worms moving at the same time.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for worm_count."
+  },
+  "effectParameters.graphWorm.wormCount.label": {
+    "text": "Worm count",
+    "context": "Label of an editable parameter. Number of worms moving at the same time."
+  },
+  "effectParameters.gridAlternatingColumns.colors.description": {
+    "text": "Colors repeat across the columns in list order.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GridAlternatingColumnsEffect, for colors."
+  },
+  "effectParameters.gridBouncingBall.columnMode.description": {
+    "text": "Step to the adjacent column or move across the top row to a random column.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GridBouncingBallEffect, for column_mode."
+  },
+  "effectParameters.gridBouncingBall.columnMode.label": {
+    "text": "Next column",
+    "context": "Label of an editable parameter. Step to the adjacent column or move across the top row to a random column."
+  },
+  "effectParameters.gridBouncingBall.columnMode.options.incremental.label": {
+    "text": "Incremental",
+    "context": "Visible option, section or diagnostic heading in GridBouncingBallEffect, for ColumnMode.Incremental."
+  },
+  "effectParameters.gridSnow.maxWeight.description": {
+    "text": "Maximum brightness and snow added when a flake lands.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GridSnowEffect, for max_weight."
+  },
+  "effectParameters.gridSnow.maxWeight.label": {
+    "text": "Maximum flake weight",
+    "context": "Label of an editable parameter. Maximum brightness and snow added when a flake lands."
+  },
+  "effectParameters.gridSnow.minWeight.description": {
+    "text": "Minimum brightness and snow added when a flake lands.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GridSnowEffect, for min_weight."
+  },
+  "effectParameters.gridSnow.minWeight.label": {
+    "text": "Minimum flake weight",
+    "context": "Label of an editable parameter. Minimum brightness and snow added when a flake lands."
+  },
+  "effectParameters.gridSnow.spawnChance.description": {
+    "text": "Chance of a new flake every 100 ms.",
+    "context": "Help text explaining what the corresponding setting, option or mode does in GridSnowEffect, for spawn_chance."
+  },
+  "effectParameters.gridSnow.spawnChance.label": {
+    "text": "Spawn chance",
+    "context": "Label of an editable parameter. Chance of a new flake every 100 ms."
+  },
+  "effectParameters.meteor.fadeFactor.description": {
+    "text": "How quickly the meteor trail fades (higher = faster fade)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for fade_factor."
+  },
+  "effectParameters.meteor.fadeFactor.label": {
+    "text": "Fade Speed",
+    "context": "Label of an editable parameter. How quickly the meteor trail fades (higher = faster fade)."
+  },
+  "effectParameters.paletteParameters.color.description": {
+    "text": "HSL color value",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for color."
+  },
+  "effectParameters.paletteParameters.colorRateOfChange.description": {
+    "text": "Percentage of a full hue rotation per palette step",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for colorRateOfChange."
+  },
+  "effectParameters.paletteParameters.colorRateOfChange.label": {
+    "text": "Hue change per step",
+    "context": "Label of an editable parameter. Percentage of a full hue rotation per palette step."
+  },
+  "effectParameters.paletteParameters.colors.description": {
+    "text": "List of colors to pick from",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for colors."
+  },
+  "effectParameters.paletteParameters.multipleOrder.description": {
+    "text": "How to pick the next color from the list",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for multipleOrder."
+  },
+  "effectParameters.paletteParameters.multipleOrder.label": {
+    "text": "Order",
+    "context": "Label of an editable parameter. How to pick the next color from the list."
+  },
+  "effectParameters.paletteParameters.multipleOrder.options.random.description": {
+    "text": "Pick a random color from the list",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for MultipleMode.Random."
+  },
+  "effectParameters.paletteParameters.multipleOrder.options.roundRobin.description": {
+    "text": "Cycle through colors in order",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for MultipleMode.RoundRobin."
+  },
+  "effectParameters.paletteParameters.multipleOrder.options.roundRobin.label": {
+    "text": "Round-robin",
+    "context": "Label of an option in an effect or device setting. Cycle through colors in order."
+  },
+  "effectParameters.paletteParameters.rainbowMode.description": {
+    "text": "How to generate rainbow colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for rainbowMode."
+  },
+  "effectParameters.paletteParameters.rainbowMode.label": {
+    "text": "Mode",
+    "context": "Label of an editable parameter. How to generate rainbow colors."
+  },
+  "effectParameters.paletteParameters.rainbowMode.options.random.description": {
+    "text": "Pick random saturated colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for RainbowMode.Random."
+  },
+  "effectParameters.paletteParameters.rainbowMode.options.rotate.description": {
+    "text": "Smoothly rotate through the color wheel",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for RainbowMode.Rotate."
+  },
+  "effectParameters.paletteParameters.rainbowMode.options.rotate.label": {
+    "text": "Rotate",
+    "context": "Label of an option in an effect or device setting. Smoothly rotate through the color wheel."
+  },
+  "effectParameters.paletteParameters.type.description": {
+    "text": "Type of color palette to use",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for type."
+  },
+  "effectParameters.paletteParameters.type.options.multiple.description": {
+    "text": "Use colors from a custom list",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for PaletteType.Multiple."
+  },
+  "effectParameters.paletteParameters.type.options.multiple.label": {
+    "text": "Multiple",
+    "context": "Label of an option in an effect or device setting. Use colors from a custom list."
+  },
+  "effectParameters.paletteParameters.type.options.randomColorRgb.description": {
+    "text": "Generate random colors in entire RGB space",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for PaletteType.RandomColorRgb."
+  },
+  "effectParameters.paletteParameters.type.options.randomColorRgb.label": {
+    "text": "Any color",
+    "context": "Label of an option in an effect or device setting. Generate random colors in entire RGB space."
+  },
+  "effectParameters.paletteParameters.type.options.randomSaturatedHsl.description": {
+    "text": "Fully saturated rainbow colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for PaletteType.RandomSaturatedHsl."
+  },
+  "effectParameters.paletteParameters.type.options.randomSaturatedHsl.label": {
+    "text": "Rainbow",
+    "context": "Label of an option in an effect or device setting. Fully saturated rainbow colors."
+  },
+  "effectParameters.paletteParameters.type.options.static.description": {
+    "text": "Use a single static color",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Palette, for PaletteType.Static."
+  },
+  "effectParameters.paletteParameters.type.options.static.label": {
+    "text": "Static",
+    "context": "Label of an option in an effect or device setting. Use a single static color."
+  },
+  "effectParameters.pingPong.color1.label": {
+    "text": "Forward color",
+    "context": "Label of an editable parameter. Color value for the first color."
+  },
+  "effectParameters.pingPong.color2.label": {
+    "text": "Backward color",
+    "context": "Label of an editable parameter. Color value for the second color."
+  },
+  "effectParameters.plasma.hueShift.description": {
+    "text": "Shifts the hue of the plasma colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects2D, for hueShift."
+  },
+  "effectParameters.randomDotsClear.coverage.description": {
+    "text": "Approximate percentage of LEDs lit at once (0.0 - 100.0)%",
+    "context": "Help text explaining what the corresponding setting, option or mode does in RandomDotsClearEffect, for coverage."
+  },
+  "effectParameters.slime.hueShift.description": {
+    "text": "Shifts the hue of the slime colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects2D, for hueShift."
+  },
+  "effectParameters.stars.coverage.description": {
+    "text": "Percentage of LEDs active as stars (0.0 - 100.0)%",
+    "context": "Help text explaining what the corresponding setting, option or mode does in StarsEffect, for coverage."
+  },
+  "effectParameters.stars.maxDuration.description": {
+    "text": "Maximum duration of a star in seconds",
+    "context": "Help text explaining what the corresponding setting, option or mode does in StarsEffect, for max_duration."
+  },
+  "effectParameters.stars.maxDuration.label": {
+    "text": "Max Star Duration",
+    "context": "Label of an editable parameter. Maximum duration of a star in seconds."
+  },
+  "effectParameters.stars.minDuration.description": {
+    "text": "Minimum duration of a star in seconds",
+    "context": "Help text explaining what the corresponding setting, option or mode does in StarsEffect, for min_duration."
+  },
+  "effectParameters.stars.minDuration.label": {
+    "text": "Min Star Duration",
+    "context": "Label of an editable parameter. Minimum duration of a star in seconds."
+  },
+  "effectParameters.stars.sections.starLifetime": {
+    "text": "Star lifetime",
+    "context": "Visible option, section or diagnostic heading in StarsEffect, for star-lifetime."
+  },
+  "effectParameters.staticAlternatingColor.colors.description": {
+    "text": "Color values",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for colors."
+  },
+  "effectParameters.staticCustomColorGradient.color1.label": {
+    "text": "Color 1",
+    "context": "Label of an editable parameter. Color value for the first color."
+  },
+  "effectParameters.staticCustomColorGradient.color2.label": {
+    "text": "Color 2",
+    "context": "Label of an editable parameter. Color value for the second color."
+  },
+  "effectParameters.testColorPicker.color.description": {
+    "text": "Color value (switch between HSL and RGB)",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for color."
+  },
+  "effectParameters.testRgbPicker.color.description": {
+    "text": "RGB color value",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for color."
+  },
+  "effectParameters.twinkle.twinkleProbability.description": {
+    "text": "Percentage chance that each LED twinkles on each frame",
+    "context": "Help text explaining what the corresponding setting, option or mode does in Effects1D, for twinkle_probability."
+  },
+  "effectParameters.twinkle.twinkleProbability.label": {
+    "text": "Twinkle Probability",
+    "context": "Label of an editable parameter. Percentage chance that each LED twinkles on each frame."
+  },
+  "effectParameters.wave.blendMode.description": {
+    "text": "How colors transition: fade through black or blend between adjacent colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in WaveEffect, for blend_mode."
+  },
+  "effectParameters.wave.blendMode.label": {
+    "text": "Blend mode",
+    "context": "Label of an editable parameter. How colors transition: fade through black or blend between adjacent colors."
+  },
+  "effectParameters.wave.blendMode.options.blendColors.description": {
+    "text": "Smooth gradient between adjacent colors",
+    "context": "Help text explaining what the corresponding setting, option or mode does in WaveEffect, for WaveBlendMode.BlendColors."
+  },
+  "effectParameters.wave.blendMode.options.blendColors.label": {
+    "text": "Blend colors",
+    "context": "Label of an option in an effect or device setting. Smooth gradient between adjacent colors."
+  },
+  "effectParameters.wave.blendMode.options.fadeToBlack.description": {
+    "text": "Each wave fades to black at the edges",
+    "context": "Help text explaining what the corresponding setting, option or mode does in WaveEffect, for WaveBlendMode.FadeToBlack."
+  },
+  "effectParameters.wave.blendMode.options.fadeToBlack.label": {
+    "text": "Fade to black",
+    "context": "Label of an option in an effect or device setting. Each wave fades to black at the edges."
+  },
+  "effectParameters.wave.numWaves.description": {
+    "text": "How many waves are visible on the strip at once",
+    "context": "Help text explaining what the corresponding setting, option or mode does in WaveEffect, for num_waves."
+  },
+  "effectParameters.wave.numWaves.label": {
+    "text": "Number of waves",
+    "context": "Label of an editable parameter. How many waves are visible on the strip at once."
+  },
+  "units.cycles": {
+    "text": "cycles",
+    "context": "Unit after the number of effect cycles to render into a movie."
+  },
+  "units.framesPerSecond": {
+    "text": "fps",
+    "context": "Frames per second, shown after the device’s maximum effect rendering frequency."
+  },
+  "units.leds": {
+    "text": "LEDs",
+    "context": "Unit after the number of physical LEDs grouped into one virtual pixel."
+  },
+  "units.multiplier": {
+    "text": "×",
+    "context": "Multiplication sign after the speed or gamma multiplier value."
+  },
+  "units.percent": {
+    "text": "%",
+    "context": "Percent sign after a value expressed as a percentage."
+  },
+  "units.pixels": {
+    "text": "pixels",
+    "context": "Unit after the minimum or maximum block length in the Blocks effect."
+  },
+  "units.seconds": {
+    "text": "s",
+    "context": "Unit after a duration measured in seconds."
+  },
+  "units.steps": {
+    "text": "steps",
+    "context": "Unit for the Graph Worm trail duration. One step is the typical time to move between neighboring LEDs."
+  }
+}

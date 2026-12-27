@@ -14,7 +14,18 @@ import {
   getVirtualDevice,
 } from './DeviceList';
 import type { EffectWrapper } from './EffectWrapper';
-import type { DeviceInfo, DiscoveredDevice, EffectClassification } from '@sparkly/common';
+import {
+  DEFAULT_LOCALE,
+  DeviceErrorCode,
+  type AddDeviceResponse,
+  type DeviceInfo,
+  type DiscoveredDevice,
+  type EffectClassification,
+  type Locale,
+  type RemoveDeviceResponse,
+  type SystemInfoResponse,
+} from '@sparkly/common';
+import { createMetadataTranslator, localizeLayouts, localizeParameter } from './i18n/Metadata';
 import { CURTAIN_210, type VirtualDeviceKind, type VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
 import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
 import { logger, logError } from './logger';
@@ -82,13 +93,6 @@ function loadChangelog(): string | undefined {
 }
 
 // ── Result types ──────────────────────────────────────────────────────
-
-export interface SystemInfo {
-  buildDate: string;
-  version: string;
-  deviceModes: typeof DEVICE_MODES;
-  changelog?: string;
-}
 
 export interface EffectSummary {
   id: string;
@@ -237,17 +241,23 @@ export class DeviceService {
     return 'idle';
   }
 
-  getSystemInfo(): SystemInfo {
+  getSystemInfo(locale: Locale = DEFAULT_LOCALE): SystemInfoResponse {
+    const translate = createMetadataTranslator(locale);
     return {
       // @ts-ignore – Injected by Bun at build time
       buildDate: typeof BUILD_DATE !== 'undefined' ? BUILD_DATE : process.env.BUILD_DATE || new Date().toISOString(),
       version: process.env.npm_package_version || '1.0.0',
-      deviceModes: DEVICE_MODES,
+      deviceModes: DEVICE_MODES.map(({ key, titleKey, descriptionKey }) => ({
+        key,
+        title: translate(titleKey),
+        description: translate(descriptionKey),
+      })),
       changelog: loadChangelog(),
     };
   }
 
-  async getInfo(deviceId?: string): Promise<InfoResult> {
+  async getInfo(deviceId?: string, locale: Locale = DEFAULT_LOCALE): Promise<InfoResult> {
+    const translate = createMetadataTranslator(locale);
     const devicesToQuery = deviceId ? (devices[deviceId] ? [devices[deviceId]] : []) : Object.values(devices);
 
     const deviceList: DeviceInfo[] = [];
@@ -320,11 +330,8 @@ export class DeviceService {
         parameters: (await device.getParameters())
           .list()
           .filter((p) => !p.hidden && device.supportsParameter(p.id))
-          .map((p) => ({
-            ...p,
-            group: getEffectGroup(p),
-          })),
-        parameterLayouts: device.getParameterLayouts(),
+          .map((p) => localizeParameter(p, getEffectGroup(p), translate)),
+        parameterLayouts: localizeLayouts(device.getParameterLayouts(), translate),
       });
     }
 
@@ -373,11 +380,12 @@ export class DeviceService {
     };
   }
 
-  async debugDevice(deviceId: string): Promise<DebugSection[]> {
+  async debugDevice(deviceId: string, locale: Locale = DEFAULT_LOCALE): Promise<DebugSection[]> {
+    const translate = createMetadataTranslator(locale);
     const device = this.getOnlineDevice(deviceId);
     const debugInfo = await device.getDebugInfo();
     return debugInfo.map((section) => ({
-      title: section.title,
+      title: translate(section.titleKey),
       content: JSON.stringify(section.content, null, 2),
     }));
   }
@@ -724,7 +732,7 @@ export class DeviceService {
    * Remove a device by ID.
    * Stops running tasks, clears state, removes from in-memory list and config.toml.
    */
-  removeDevice(deviceId: string): { success: true } | { success: false; error: string } {
+  removeDevice(deviceId: string): RemoveDeviceResponse {
     try {
       removeDevice(deviceId);
       clearMovieTask(deviceId);
@@ -736,7 +744,7 @@ export class DeviceService {
       return { success: true };
     } catch (error) {
       if (error instanceof RemoveDeviceError) {
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: DeviceErrorCode.NotFound };
       }
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }
@@ -770,19 +778,24 @@ export class DeviceService {
     return { devices: found };
   }
 
-  async tryVirtualDevice(
-    kind: VirtualDeviceKind,
-    ledCount?: number
-  ): Promise<{ success: true; deviceId: string; deviceName: string } | { success: false; error: string }> {
+  async tryVirtualDevice(kind: VirtualDeviceKind, ledCount?: number): Promise<AddDeviceResponse> {
     const existing = getVirtualDevice();
     if (existing && this.getVirtualDriver(existing.id).kind !== kind) {
-      return { success: false, error: 'Remove the current virtual device before choosing a different type.' };
+      return {
+        success: false,
+        error: 'Remove the current virtual device before choosing a different type.',
+        code: DeviceErrorCode.VirtualDeviceExists,
+      };
     }
     const requestedCount = kind === 'curtain' ? CURTAIN_210.ledCount : ledCount;
     const device = addVirtualDevice(kind, requestedCount);
     if (!existing) this.initAutoRotateForDevice(device);
     if (requestedCount !== undefined && (await device.getLedCount()) !== requestedCount) {
-      return { success: false, error: 'Remove the current virtual device before choosing a different LED count.' };
+      return {
+        success: false,
+        error: 'Remove the current virtual device before choosing a different LED count.',
+        code: DeviceErrorCode.VirtualDeviceExists,
+      };
     }
     return { success: true, deviceId: device.id, deviceName: device.alias };
   }
@@ -792,9 +805,7 @@ export class DeviceService {
    * Probes the device, adds to in-memory list, persists to config.toml.
    * Returns success result or error result with descriptive message.
    */
-  async addDevice(
-    ip: string
-  ): Promise<{ success: true; deviceId: string; deviceName: string } | { success: false; error: string }> {
+  async addDevice(ip: string): Promise<AddDeviceResponse> {
     try {
       const result = await probeAndAddDevice(ip);
       // Initialize auto-rotate callback for the new device
@@ -805,7 +816,7 @@ export class DeviceService {
       return result;
     } catch (error) {
       if (error instanceof AddDeviceError) {
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, code: error.code };
       }
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }

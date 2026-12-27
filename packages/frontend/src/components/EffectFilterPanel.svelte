@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import '../styles/effect-value-colors.css';
   import { EffectSpace } from '@sparkly/common';
   import EffectTraitIcon from './EffectTraitIcon.svelte';
@@ -10,6 +12,8 @@
     type EffectFilterKey,
     type EffectSelections,
   } from '../utils/EffectFilters';
+
+  const { t } = useI18n();
 
   interface Props {
     selections: EffectSelections;
@@ -42,15 +46,15 @@
 </script>
 
 {#snippet facet(field: (typeof allEffectFilterFields)[number])}
-  <div class="facet" role="group" aria-label={field.label}>
+  <div class="facet" role="group" aria-label={t(field.label)}>
     <div class="field-name">
-      <span title={field.description}>{field.label}</span>
+      <span title={t(field.description)}>{t(field.label)}</span>
       <button
         type="button"
         class="help"
-        aria-label={`Help for ${field.label}`}
+        aria-label={t('effectFilterPanel.helpFor', { name: t(field.label) })}
         aria-expanded={helpField === field.key}
-        title={field.description}
+        title={t(field.description)}
         onclick={() => (helpField = helpField === field.key ? null : field.key)}>ⓘ</button
       >
     </div>
@@ -64,23 +68,23 @@
           data-effect-value={option.icon ? value : undefined}
           aria-pressed={selected}
           aria-describedby={descriptionId}
-          title={option.description}
+          title={t(option.description)}
           onclick={() => toggle(field.key, value)}
         >
           {#if option.icon}<EffectTraitIcon icon={option.icon} />{/if}
-          {option.label}
+          {t(option.label)}
           {#if selected}<span aria-hidden="true">✓</span>{/if}
         </button>
-        <span id={descriptionId} hidden>{option.description}</span>
+        <span id={descriptionId} hidden>{t(option.description)}</span>
       {/each}
     </div>
     {#if helpField === field.key}
       <div class="facet-help">
-        <p>{field.description}</p>
+        <p>{t(field.description)}</p>
         <dl>
           {#each Object.values(field.options) as option (option.label)}
-            <dt>{option.label}</dt>
-            <dd>{option.description}</dd>
+            <dt>{t(option.label)}</dt>
+            <dd>{t(option.description)}</dd>
           {/each}
         </dl>
       </div>
@@ -103,7 +107,7 @@
     >
       <path d="M4 7h16M7 12h10m-7 5h4" />
     </svg>
-    Filters{activeCount ? ` (${activeCount})` : ''}
+    {t('effectFilterPanel.filters')}{activeCount ? ` (${activeCount})` : ''}
   </button>
   {#if !expanded}
     {#each activeOptions as { field, value, option } (`${field.key}-${value}`)}
@@ -111,39 +115,41 @@
         type="button"
         class="chip"
         data-effect-value={option.icon ? value : undefined}
-        aria-label={`Remove ${option.standalone ?? option.label} filter`}
-        title={option.description}
-        onclick={() => toggle(field.key, value)}>{option.standalone ?? option.label} ×</button
+        aria-label={t('effectFilterPanel.removeFilter', { name: t(option.standalone ?? option.label) })}
+        title={t(option.description)}
+        onclick={() => toggle(field.key, value)}>{t(option.standalone ?? option.label)} ×</button
       >
     {/each}
     {#if hasDuration}
       <button
         type="button"
         class="chip"
-        aria-label="Remove cycle duration filter"
-        title={cycleDurationDescription}
+        aria-label={t('effectFilterPanel.removeCycleDurationFilter')}
+        title={t(cycleDurationDescription)}
         onclick={() => {
           minSeconds = undefined;
           maxSeconds = undefined;
         }}
       >
-        Cycle duration{minSeconds != null ? ` ≥ ${minSeconds}s` : ''}{maxSeconds != null ? ` ≤ ${maxSeconds}s` : ''} ×
+        {t('effectFilterPanel.cycleDuration')}{minSeconds != null ? ` ≥ ${minSeconds}s` : ''}{maxSeconds != null
+          ? ` ≤ ${maxSeconds}s`
+          : ''} ×
       </button>
     {/if}
     {#if showIncompatible}
       <button
         type="button"
         class="chip"
-        aria-label="Hide incompatible effects"
-        title="Include effects that require a different layout or device capability."
+        aria-label={t('effectFilterPanel.hideIncompatibleEffects')}
+        title={t('effectFilterPanel.includeEffectsThatRequireADifferentLayout')}
         onclick={() => (showIncompatible = false)}
       >
-        Including incompatible ×
+        {t('effectFilterPanel.includingIncompatible')}
       </button>
     {/if}
   {/if}
   {#if activeCount}
-    <button class="chip clear" type="button" onclick={reset}>Clear filters</button>
+    <button class="chip clear" type="button" onclick={reset}>{t('effectFilterPanel.clearFilters')}</button>
   {/if}
 </div>
 
@@ -154,27 +160,27 @@
         {@render facet(field)}
       {/if}
     {/each}
-    <label class="compatibility" title="Include effects that require a different layout or device capability.">
+    <label class="compatibility" title={t('effectFilterPanel.includeEffectsThatRequireADifferentLayout')}>
       <input type="checkbox" bind:checked={showIncompatible} />
-      Show incompatible effects
+      {t('effectFilterPanel.showIncompatibleEffects')}
     </label>
     <details>
-      <summary>Advanced filters</summary>
+      <summary>{t('effectFilterPanel.advancedFilters')}</summary>
       {#each advancedEffectFilterFields as field (field.key)}
         {@render facet(field)}
       {/each}
-      <div class="facet" role="group" aria-label="Cycle duration">
-        <div class="field-name" title={cycleDurationDescription}>Cycle duration</div>
+      <div class="facet" role="group" aria-label={t('effectFilterPanel.cycleDuration')}>
+        <div class="field-name" title={t(cycleDurationDescription)}>{t('effectFilterPanel.cycleDuration')}</div>
         <div class="options">
-          <label title="The shortest cycle to include, in seconds.">
-            Min (s) <input type="number" min="0" step="any" bind:value={minSeconds} />
+          <label title={t('effectFilterPanel.theShortestCycleToIncludeInSeconds')}>
+            {t('effectFilterPanel.minS')} <input type="number" min="0" step="any" bind:value={minSeconds} />
           </label>
-          <label title="The longest cycle to include, in seconds.">
-            Max (s) <input type="number" min="0" step="any" bind:value={maxSeconds} />
+          <label title={t('effectFilterPanel.theLongestCycleToIncludeInSeconds')}>
+            {t('effectFilterPanel.maxS')} <input type="number" min="0" step="any" bind:value={maxSeconds} />
           </label>
         </div>
         {#if minSeconds != null && maxSeconds != null && minSeconds > maxSeconds}
-          <p class="facet-help" role="status">Minimum duration must be less than or equal to maximum duration.</p>
+          <p class="facet-help" role="status">{t('effectFilterPanel.minimumDurationMustBeLessThanOr')}</p>
         {/if}
       </div>
     </details>

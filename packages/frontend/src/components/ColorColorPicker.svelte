@@ -4,10 +4,14 @@
 </script>
 
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { createEventDispatcher, onMount, onDestroy } from 'svelte';
   import { ColorMode, type ColorValue, type Hsl, type RgbFloat } from '@sparkly/common';
   import { hslToRgbFloat, rgbFloatToHsl } from '../utils/ColorConvert';
   import { COLOR_PRESETS, handlePresetGridKeydown, type ColorPreset } from '../utils/ColorPresets';
+
+  const { t } = useI18n();
 
   interface Props {
     value: ColorValue;
@@ -252,7 +256,7 @@
     id={triggerId}
     aria-haspopup="dialog"
     aria-expanded={isOpen}
-    aria-label="Select color"
+    aria-label={t('colorColorPicker.selectColor')}
     {disabled}
     onclick={toggleOpen}
     bind:this={swatchButton}
@@ -264,16 +268,16 @@
   </button>
 
   {#if isOpen}
-    <div class="picker-panel" role="dialog" aria-label="Color picker">
+    <div class="picker-panel" role="dialog" aria-label={t('colorColorPicker.colorPicker')}>
       <!-- Preset swatches -->
-      <div class="preset-grid" role="toolbar" aria-label="Preset colors">
+      <div class="preset-grid" role="toolbar" aria-label={t('colorColorPicker.presetColors')}>
         {#each COLOR_PRESETS as preset, i}
           <button
             type="button"
             class="preset-swatch"
             class:active={isPresetActive(preset)}
-            title={preset.name}
-            aria-label={preset.name}
+            title={t(preset.name)}
+            aria-label={t(preset.name)}
             tabindex={focusedPresetIndex === i || (focusedPresetIndex === -1 && i === 0) ? 0 : -1}
             style="background: {toCssHsl(preset.hsl)};{preset.hsl.lightness >= 0.95 ? ' border-color: #bbb;' : ''}"
             onclick={() => selectPreset(preset)}
@@ -309,9 +313,9 @@
 
       <!-- HSL sliders -->
       {#if activeTab === ColorMode.HSL}
-        <div class="sliders" role="tabpanel" aria-label="HSL sliders">
+        <div class="sliders" role="tabpanel" aria-label={t('colorColorPicker.hslSliders')}>
           <div class="slider-group">
-            <label for="hue-slider-{triggerId}">Hue</label>
+            <label for="hue-slider-{triggerId}">{t('colorColorPicker.hue')}</label>
             <div class="slider-row">
               <input
                 id="hue-slider-{triggerId}"
@@ -327,7 +331,7 @@
           </div>
 
           <div class="slider-group">
-            <label for="sat-slider-{triggerId}">Saturation</label>
+            <label for="sat-slider-{triggerId}">{t('colorColorPicker.saturation')}</label>
             <div class="slider-row">
               <input
                 id="sat-slider-{triggerId}"
@@ -343,7 +347,7 @@
           </div>
 
           <div class="slider-group">
-            <label for="lit-slider-{triggerId}">Lightness</label>
+            <label for="lit-slider-{triggerId}">{t('colorColorPicker.lightness')}</label>
             <div class="slider-row">
               <input
                 id="lit-slider-{triggerId}"
@@ -362,9 +366,9 @@
 
       <!-- RGB sliders -->
       {#if activeTab === ColorMode.RGB}
-        <div class="sliders" role="tabpanel" aria-label="RGB sliders">
+        <div class="sliders" role="tabpanel" aria-label={t('colorColorPicker.rgbSliders')}>
           <div class="slider-group">
-            <label for="red-slider-{triggerId}">Red</label>
+            <label for="red-slider-{triggerId}">{t('colorColorPicker.red')}</label>
             <div class="slider-row">
               <input
                 id="red-slider-{triggerId}"
@@ -380,7 +384,7 @@
           </div>
 
           <div class="slider-group">
-            <label for="green-slider-{triggerId}">Green</label>
+            <label for="green-slider-{triggerId}">{t('colorColorPicker.green')}</label>
             <div class="slider-row">
               <input
                 id="green-slider-{triggerId}"
@@ -396,7 +400,7 @@
           </div>
 
           <div class="slider-group">
-            <label for="blue-slider-{triggerId}">Blue</label>
+            <label for="blue-slider-{triggerId}">{t('colorColorPicker.blue')}</label>
             <div class="slider-row">
               <input
                 id="blue-slider-{triggerId}"

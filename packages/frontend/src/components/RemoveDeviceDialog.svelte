@@ -1,5 +1,11 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+  import { deviceErrorMessage } from '$lib/i18n/deviceErrors';
+
   import { backendClient } from '../FrontendApiClient';
+
+  const i18n = useI18n();
+  const { t } = i18n;
 
   interface Props {
     deviceId: string;
@@ -28,14 +34,14 @@
         if (response.body.success) {
           onclose(true);
         } else {
-          errorMessage = response.body.error;
+          errorMessage = deviceErrorMessage(i18n, response.body, 'removeDeviceDialog.removeFailed');
         }
       } else {
         const errorBody = response.body as { error: string };
-        errorMessage = errorBody.error || 'Unexpected error from server.';
+        errorMessage = deviceErrorMessage(i18n, errorBody, 'removeDeviceDialog.serverError');
       }
     } catch {
-      errorMessage = 'Failed to connect to backend. Make sure the server is running.';
+      errorMessage = t('removeDeviceDialog.checkServer');
     } finally {
       submitting = false;
     }
@@ -56,11 +62,11 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
-    <h3>Remove Device</h3>
+    <h3>{t('removeDeviceDialog.removeDevice')}</h3>
     <p class="description">
-      Are you sure you want to remove <strong>{deviceAlias}</strong>{deviceIp ? ` (${deviceIp})` : ''}?
+      {t('removeDeviceDialog.confirm', { name: deviceIp ? `${deviceAlias} (${deviceIp})` : deviceAlias })}
     </p>
-    <p class="warning">This will stop any running effects and remove the device from the configuration.</p>
+    <p class="warning">{t('removeDeviceDialog.thisWillStopAnyRunningEffectsAnd')}</p>
 
     {#if errorMessage}
       <div class="error-message">
@@ -72,14 +78,16 @@
     {#if submitting}
       <div class="status-row">
         <span class="status-icon spinning">&#9881;</span>
-        <span class="status-label">Removing...</span>
+        <span class="status-label">{t('removeDeviceDialog.removing')}</span>
       </div>
     {/if}
 
     <div class="button-row">
-      <button class="cancel-button" onclick={() => onclose(false)} disabled={submitting}>Cancel</button>
+      <button class="cancel-button" onclick={() => onclose(false)} disabled={submitting}
+        >{t('removeDeviceDialog.cancel')}</button
+      >
       <button class="remove-button" onclick={handleRemove} disabled={submitting}>
-        {submitting ? 'Removing...' : 'Remove'}
+        {submitting ? t('removeDeviceDialog.removing') : t('removeDeviceDialog.remove')}
       </button>
     </div>
   </div>

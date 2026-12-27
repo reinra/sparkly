@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { createEventDispatcher, onMount, onDestroy } from 'svelte';
   import type { Hsl, RgbFloat } from '@sparkly/common';
   import { hslToRgbFloat } from '../utils/ColorConvert';
   import { COLOR_PRESETS, handlePresetGridKeydown, type ColorPreset } from '../utils/ColorPresets';
+
+  const { t } = useI18n();
 
   interface Props {
     value: RgbFloat;
@@ -153,7 +157,7 @@
     id={triggerId}
     aria-haspopup="dialog"
     aria-expanded={isOpen}
-    aria-label="Select color"
+    aria-label={t('rgbColorPicker.selectColor')}
     {disabled}
     onclick={toggleOpen}
     bind:this={swatchButton}
@@ -165,15 +169,15 @@
   </button>
 
   {#if isOpen}
-    <div class="picker-panel" role="dialog" aria-label="RGB color picker">
-      <div class="preset-grid" role="toolbar" aria-label="Preset colors">
+    <div class="picker-panel" role="dialog" aria-label={t('rgbColorPicker.rgbColorPicker')}>
+      <div class="preset-grid" role="toolbar" aria-label={t('rgbColorPicker.presetColors')}>
         {#each COLOR_PRESETS as preset, i}
           <button
             type="button"
             class="preset-swatch"
             class:active={isPresetActive(preset)}
-            title={preset.name}
-            aria-label={preset.name}
+            title={t(preset.name)}
+            aria-label={t(preset.name)}
             tabindex={focusedPresetIndex === i || (focusedPresetIndex === -1 && i === 0) ? 0 : -1}
             style="background: {toCssHsl(preset.hsl)};{preset.hsl.lightness >= 0.95 ? ' border-color: #bbb;' : ''}"
             onclick={() => selectPreset(preset)}
@@ -184,7 +188,7 @@
       </div>
 
       <div class="slider-group">
-        <label for="red-slider">Red</label>
+        <label for="red-slider">{t('rgbColorPicker.red')}</label>
         <div class="slider-row">
           <input
             id="red-slider"
@@ -200,7 +204,7 @@
       </div>
 
       <div class="slider-group">
-        <label for="green-slider">Green</label>
+        <label for="green-slider">{t('rgbColorPicker.green')}</label>
         <div class="slider-row">
           <input
             id="green-slider"
@@ -216,7 +220,7 @@
       </div>
 
       <div class="slider-group">
-        <label for="blue-slider">Blue</label>
+        <label for="blue-slider">{t('rgbColorPicker.blue')}</label>
         <div class="slider-row">
           <input
             id="blue-slider"

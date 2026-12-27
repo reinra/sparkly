@@ -563,6 +563,21 @@ const GenericSuccessResponseSchema = z.object({
   success: z.boolean(),
 });
 
+export enum DeviceErrorCode {
+  InvalidAddress = 'invalid_address',
+  AlreadyConfigured = 'already_configured',
+  ConnectionTimedOut = 'connection_timed_out',
+  ConnectionFailed = 'connection_failed',
+  NotFound = 'device_not_found',
+  VirtualDeviceExists = 'virtual_device_exists',
+}
+
+const DeviceFailureSchema = z.object({
+  success: z.literal(false),
+  error: z.string(),
+  code: z.nativeEnum(DeviceErrorCode).optional(),
+});
+
 const ErrorResponseSchema = z.object({
   error: z.string(),
 });
@@ -577,10 +592,7 @@ const AddDeviceResponseSchema = z.discriminatedUnion('success', [
     deviceId: z.string(),
     deviceName: z.string(),
   }),
-  z.object({
-    success: z.literal(false),
-    error: z.string(),
-  }),
+  DeviceFailureSchema,
 ]);
 
 // Export types
@@ -589,7 +601,7 @@ export type AddDeviceResponse = z.infer<typeof AddDeviceResponseSchema>;
 
 const RemoveDeviceResponseSchema = z.discriminatedUnion('success', [
   z.object({ success: z.literal(true) }),
-  z.object({ success: z.literal(false), error: z.string() }),
+  DeviceFailureSchema,
 ]);
 
 export type RemoveDeviceResponse = z.infer<typeof RemoveDeviceResponseSchema>;
@@ -682,6 +694,8 @@ export const backendApiContract = c.router({
     path: '/api/info',
     query: z.object({
       device_id: z.string().optional(),
+      // Preferred display language, as a short locale code such as en or et.
+      locale: z.string().optional(),
     }),
     responses: {
       200: GetInfoResponseSchema,
@@ -691,7 +705,10 @@ export const backendApiContract = c.router({
   debugDevice: {
     method: 'GET',
     path: '/api/debug/device',
-    query: DeviceRequestBaseSchema,
+    query: DeviceRequestBaseSchema.extend({
+      // Preferred display language, as a short locale code such as en or et.
+      locale: z.string().optional(),
+    }),
     responses: {
       200: DeviceDebugResponseSchema,
       500: ErrorResponseSchema,
@@ -865,6 +882,10 @@ export const backendApiContract = c.router({
   getSystemInfo: {
     method: 'GET',
     path: '/api/system-info',
+    query: z.object({
+      // Preferred display language, as a short locale code such as en or et.
+      locale: z.string().optional(),
+    }),
     responses: {
       200: SystemInfoResponseSchema,
       500: ErrorResponseSchema,

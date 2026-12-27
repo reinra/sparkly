@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { ColorMode, type MultiColorEffectParameter, type ColorValue } from '@sparkly/common';
   import ColorColorPicker from '../ColorColorPicker.svelte';
   import { formatHslDisplay } from '../../utils/HslUtils';
   import { formatRgbDisplay } from '../../utils/RgbUtils';
+
+  const { t } = useI18n();
 
   interface Props {
     param: MultiColorEffectParameter;
@@ -180,7 +184,7 @@
       >
         <span
           class="drag-handle"
-          title="Drag to reorder"
+          title={t('multiColorParameter.dragToReorder')}
           aria-hidden="true"
           onpointerdown={(e) => startDrag(e, colorIndex)}
           onpointermove={updateDrag}
@@ -204,8 +208,8 @@
         {#if value.length > 1}
           <button
             class="multi-color-remove"
-            title="Remove color"
-            aria-label={`Remove color ${colorIndex + 1}`}
+            title={t('multiColorParameter.removeColor')}
+            aria-label={t('colorParameter.removeIndexed', { index: colorIndex + 1 })}
             onclick={() => removeColor(colorIndex)}>✕</button
           >
         {:else}
@@ -214,7 +218,7 @@
       </div>
     {/each}
   </div>
-  <button class="multi-color-add" onclick={addColor}>+ Add Color</button>
+  <button class="multi-color-add" onclick={addColor}>{t('multiColorParameter.addColor')}</button>
 </div>
 
 <style>

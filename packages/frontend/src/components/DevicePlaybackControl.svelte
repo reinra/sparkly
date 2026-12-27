@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import type { Snippet } from 'svelte';
   import type { DeviceInfo } from '@sparkly/common';
   import { backendClient } from '../FrontendApiClient';
   import { deviceStore } from '../stores/DeviceStore.svelte';
   import { handleApiUpdate } from '../utils/ApiHelper';
+
+  const { t } = useI18n();
 
   interface Props {
     device: DeviceInfo;
@@ -13,12 +17,12 @@
 
   let { device, updating = $bindable(), effectPicker }: Props = $props();
   let error = $state('');
-  const statusLabels = {
-    idle: 'Idle',
-    streaming: 'Streaming here',
-    paused: 'Paused here',
-    movie: 'Playing movie',
-  };
+  const statusLabels = $derived({
+    idle: t('devicePlaybackControl.idle'),
+    streaming: t('devicePlaybackControl.streaming'),
+    paused: t('devicePlaybackControl.paused'),
+    movie: t('devicePlaybackControl.movie'),
+  });
 
   async function setPlayback(enabled: boolean) {
     if (updating) return;
@@ -27,13 +31,13 @@
     error = '';
     const success = await handleApiUpdate(() => backendClient.setPlayback({ body: { device_id: deviceId, enabled } }));
     if (success) await deviceStore.fetchDevice(deviceId);
-    else error = 'Could not change Sparkly playback.';
+    else error = t('devicePlaybackControl.changeFailed');
     updating = false;
   }
 </script>
 
-<div class="playback-row" role="group" aria-label="Sparkly playback">
-  <strong>Sparkly playback</strong>
+<div class="playback-row" role="group" aria-label={t('devicePlaybackControl.sparklyPlayback')}>
+  <strong>{t('devicePlaybackControl.sparklyPlayback')}</strong>
   {#if effectPicker}
     {@render effectPicker()}
   {/if}
@@ -42,29 +46,29 @@
     <button
       type="button"
       class="primary"
-      title="Resume output from this Sparkly instance"
+      title={t('devicePlaybackControl.resumeOutputFromThisSparklyInstance')}
       onclick={() => setPlayback(true)}
-      disabled={updating || !deviceStore.isOnline(device)}>Resume</button
+      disabled={updating || !deviceStore.isOnline(device)}>{t('devicePlaybackControl.resume')}</button
     >
   {:else}
     {#if device.playback === 'idle' && device.effect && deviceStore.isOnline(device)}
       <button
         type="button"
         class="primary"
-        title="Stream the selected effect"
+        title={t('devicePlaybackControl.streamTheSelectedEffect')}
         onclick={() => setPlayback(true)}
         disabled={updating}
       >
-        Play
+        {t('devicePlaybackControl.play')}
       </button>
     {/if}
     <button
       type="button"
-      title="Pause live output from this Sparkly instance"
+      title={t('devicePlaybackControl.pauseLiveOutputFromThisSparklyInstance')}
       onclick={() => setPlayback(false)}
       disabled={updating}
     >
-      Pause
+      {t('devicePlaybackControl.pause')}
     </button>
   {/if}
 </div>

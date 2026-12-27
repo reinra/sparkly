@@ -1,5 +1,5 @@
 import type { TypedHandlers } from './TypedHandler';
-import { backendApiContract } from '@sparkly/common';
+import { backendApiContract, resolveLocale } from '@sparkly/common';
 import { deviceService } from './DeviceService';
 import { isMovieTaskActive } from './MovieTaskTracker';
 import type { ParameterValue } from './EffectParameters';
@@ -15,19 +15,20 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json({ message: 'Hello from Sparkly Backend!' });
   },
 
-  getSystemInfo: (_req, res) => {
-    const info = deviceService.getSystemInfo();
-    res.json(info);
+  getSystemInfo: (req, res) => {
+    const locale = resolveLocale(req.query.locale);
+    res.set('Content-Language', locale).json(deviceService.getSystemInfo(locale));
   },
 
   getInfo: async (req, res) => {
-    const result = await deviceService.getInfo(req.query.device_id);
-    res.json(result);
+    const locale = resolveLocale(req.query.locale);
+    res.set('Content-Language', locale).json(await deviceService.getInfo(req.query.device_id, locale));
   },
 
   debugDevice: async (req, res) => {
-    const sections = await deviceService.debugDevice(req.query.device_id);
-    res.json({ sections });
+    const locale = resolveLocale(req.query.locale);
+    const sections = await deviceService.debugDevice(req.query.device_id, locale);
+    res.set('Content-Language', locale).json({ sections });
   },
 
   debugEffects: (_req, res) => {

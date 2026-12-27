@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+  import { deviceErrorMessage } from '$lib/i18n/deviceErrors';
+
   import DeviceCard from '../../components/DeviceCard.svelte';
   import AddDeviceDialog from '../../components/AddDeviceDialog.svelte';
   import RemoveDeviceDialog from '../../components/RemoveDeviceDialog.svelte';
@@ -6,6 +9,9 @@
   import { deviceStore } from '../../stores/DeviceStore.svelte';
   import { backendClient } from '../../FrontendApiClient';
   import { goto } from '$app/navigation';
+
+  const i18n = useI18n();
+  const { t } = i18n;
 
   let showAddDialog = $state(false);
   const LED_COUNT_PRESETS = [60, 100, VIRTUAL_DEVICE_LED_COUNT.default, 250, 400, 500, 600, 750];
@@ -34,14 +40,14 @@
           await deviceStore.fetchDevice(result.body.deviceId);
           await goto(`/devices/${result.body.deviceId}`);
         } else {
-          virtualDeviceError = result.body.error;
+          virtualDeviceError = deviceErrorMessage(i18n, result.body, 'devices.createFailed');
           await deviceStore.fetchAllDevices();
         }
       } else {
-        virtualDeviceError = 'Could not create the virtual device.';
+        virtualDeviceError = t('devices.createFailed');
       }
     } catch {
-      virtualDeviceError = 'Could not create the virtual device.';
+      virtualDeviceError = t('devices.createFailed');
     } finally {
       creatingVirtualDevice = false;
     }
@@ -73,12 +79,12 @@
 </script>
 
 <div class="devices-page">
-  <h2>Devices</h2>
+  <h2>{t('devices.devices')}</h2>
 
   {#if deviceStore.loading}
-    <p class="loading">Loading devices...</p>
+    <p class="loading">{t('devices.loadingDevices')}</p>
   {:else if deviceStore.error}
-    <p class="error">{deviceStore.error}</p>
+    <p class="error">{t('devices.loadFailed')}</p>
   {:else if deviceStore.devices.length > 0}
     <div class="devices-grid">
       {#each deviceStore.devices as device (device.id)}
@@ -86,37 +92,44 @@
       {/each}
     </div>
   {:else}
-    <p class="no-devices">No devices configured</p>
+    <p class="no-devices">{t('devices.noDevicesConfigured')}</p>
   {/if}
 
   {#if virtualDevice}
-    <button class="remove-virtual-button" onclick={() => (showRemoveVirtualDialog = true)}>Remove virtual device</button
+    <button class="remove-virtual-button" onclick={() => (showRemoveVirtualDialog = true)}
+      >{t('devices.removeVirtualDevice')}</button
     >
   {:else if deviceStore.initialLoadDone && !deviceStore.error}
     <form class="virtual-device-form" onsubmit={createVirtualDevice}>
       <label>
-        Virtual device type
+        {t('devices.virtualDeviceType')}
         <select bind:value={virtualDeviceKind} disabled={creatingVirtualDevice}>
-          <option value="string">String</option>
-          <option value="curtain">Curtain</option>
+          <option value="string">{t('devices.string')}</option>
+          <option value="curtain">{t('devices.curtain')}</option>
         </select>
       </label>
       {#if virtualDeviceKind === 'curtain'}
-        <span>{CURTAIN_210.columns} × {CURTAIN_210.rows} ({CURTAIN_210.ledCount} LEDs)</span>
+        <span
+          >{t('devices.curtainDimensions', {
+            columns: CURTAIN_210.columns,
+            rows: CURTAIN_210.rows,
+            count: CURTAIN_210.ledCount,
+          })}</span
+        >
       {:else}
         <label>
-          Virtual device LEDs
+          {t('devices.virtualDeviceLeds')}
           <select bind:value={selectedCount} disabled={creatingVirtualDevice}>
             {#each LED_COUNT_PRESETS as count (count)}
               <option value={count}>{count}</option>
             {/each}
-            <option value="custom">Custom</option>
+            <option value="custom">{t('devices.custom')}</option>
           </select>
         </label>
       {/if}
       {#if virtualDeviceKind === 'string' && selectedCount === 'custom'}
         <label>
-          Custom LED count
+          {t('devices.customLedCount')}
           <input
             type="number"
             min={VIRTUAL_DEVICE_LED_COUNT.min}
@@ -129,13 +142,15 @@
         </label>
       {/if}
       <button type="submit" disabled={creatingVirtualDevice}>
-        {creatingVirtualDevice ? 'Creating virtual device…' : 'Create virtual device'}
+        {creatingVirtualDevice ? t('devices.creating') : t('devices.create')}
       </button>
     </form>
   {/if}
   <div class="actions">
-    <button onclick={() => deviceStore.fetchAllDevices()} disabled={deviceStore.loading}> Refresh Devices </button>
-    <button class="add-button" onclick={() => (showAddDialog = true)}> + Add Device </button>
+    <button onclick={() => deviceStore.fetchAllDevices()} disabled={deviceStore.loading}>
+      {t('devices.refreshDevices')}
+    </button>
+    <button class="add-button" onclick={() => (showAddDialog = true)}> {t('devices.addDevice')} </button>
   </div>
   {#if virtualDeviceError}
     <p class="error" role="alert">{virtualDeviceError}</p>

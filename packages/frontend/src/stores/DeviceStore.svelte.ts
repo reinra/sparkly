@@ -1,5 +1,5 @@
 import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
-import { ConnectionStatus, type DeviceMode } from '@sparkly/common';
+import { ConnectionStatus, DEFAULT_LOCALE, type DeviceMode, type Locale } from '@sparkly/common';
 
 // Shared device state
 let devices = $state<GetInfoResponse['devices']>([]);
@@ -8,7 +8,13 @@ let deviceModes = $state<DeviceMode[]>([]);
 let changelog = $state<string | undefined>(undefined);
 let loading = $state(false);
 let initialLoadDone = $state(false);
-let error = $state('');
+let error = $state(false);
+let locale = DEFAULT_LOCALE;
+let localeRevision = 0;
+
+export function initializeDeviceLocale(value: Locale) {
+  locale = value;
+}
 
 // Polling
 let pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -27,11 +33,13 @@ function hasOfflineDevices(): boolean {
 }
 
 async function pollDevices(): Promise<void> {
+  const revision = localeRevision;
   try {
-    const response = await backendClient.getInfo();
-    if (response.status === 200) {
+    const response = await backendClient.getInfo({ query: { locale } });
+    if (revision === localeRevision && response.status === 200) {
       devices = response.body.devices;
       effects = response.body.effects;
+      error = false;
       updatePolling();
     }
   } catch (e) {
@@ -89,15 +97,10 @@ export const deviceStore = {
     return changelog;
   },
 
-  async fetchSystemInfo() {
-    try {
-      const response = await backendClient.getSystemInfo();
-      if (response.status === 200) {
-        deviceModes = response.body.deviceModes;
-      }
-    } catch (e) {
-      console.error('Failed to fetch system info:', e);
-    }
+  setLocale(value: Locale) {
+    initializeDeviceLocale(value);
+    localeRevision++;
+    if (initialLoadDone || loading || devices.length > 0) return pollDevices();
   },
 
   setDeviceModes(modes: DeviceMode[]) {
@@ -109,21 +112,23 @@ export const deviceStore = {
   },
 
   async fetchAllDevices() {
+    const revision = localeRevision;
     loading = true;
-    error = '';
+    error = false;
     try {
-      const response = await backendClient.getInfo();
+      const response = await backendClient.getInfo({ query: { locale } });
+      if (revision !== localeRevision) return;
       if (response.status === 200) {
         devices = response.body.devices;
         effects = response.body.effects;
         updatePolling();
       } else {
-        error = import.meta.env.DEV
-          ? `Failed to get device info (HTTP ${response.status}). Check the dev backend console.`
-          : 'Failed to get device info from the server.';
+        console.error('Failed to get device info:', response.status);
+        error = true;
       }
     } catch (e) {
-      error = (e as Error).message;
+      console.error('Failed to get device info:', e);
+      if (revision === localeRevision) error = true;
     } finally {
       loading = false;
       initialLoadDone = true;
@@ -131,8 +136,10 @@ export const deviceStore = {
   },
 
   async fetchDevice(deviceId: string) {
+    const revision = localeRevision;
     try {
-      const response = await backendClient.getInfo({ query: { device_id: deviceId } });
+      const response = await backendClient.getInfo({ query: { device_id: deviceId, locale } });
+      if (revision !== localeRevision) return;
       if (response.status === 200 && response.body.devices.length > 0) {
         const updatedDevice = response.body.devices[0];
         const index = devices.findIndex((d) => d.id === deviceId);

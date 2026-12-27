@@ -35,13 +35,16 @@ export class GridBouncingBallEffect implements EffectSequence<PixelPoint2DGrid> 
   readonly parameters = new EffectParameterStorage();
   private readonly columnMode: OptionEffectParameter = this.parameters.register({
     id: 'column_mode',
-    name: 'Next column',
-    description: 'Step to the adjacent column or move across the top row to a random column.',
+    nameKey: 'effectParameters.gridBouncingBall.columnMode.label',
+    descriptionKey: 'effectParameters.gridBouncingBall.columnMode.description',
     type: ParameterType.OPTION,
     value: ColumnMode.Incremental,
     options: [
-      { value: ColumnMode.Incremental, label: 'Incremental' },
-      { value: ColumnMode.Random, label: 'Random' },
+      {
+        value: ColumnMode.Incremental,
+        labelKey: 'effectParameters.gridBouncingBall.columnMode.options.incremental.label',
+      },
+      { value: ColumnMode.Random, labelKey: 'effectParameters.common.randomOption.label' },
     ],
   });
   readonly parameterLayout = [{ parameter: this.columnMode.id }];

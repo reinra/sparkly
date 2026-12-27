@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { backendClient } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
   import { deviceStore } from '../stores/DeviceStore.svelte';
@@ -28,6 +30,8 @@
   import ColorParameter from './params/ColorParameter.svelte';
   import MultiColorParameter from './params/MultiColorParameter.svelte';
   import ParameterSection from './params/ParameterSection.svelte';
+
+  const { t } = useI18n();
 
   interface Props {
     deviceId: string;
@@ -226,7 +230,7 @@
       minimum?.type === ParameterType.RANGE &&
       Number(getEffectiveValue(minimum)) > Number(getEffectiveValue(param))
     ) {
-      return 'Min exceeds max. Using min for both.';
+      return t('effectParameters.minExceedsMax');
     }
   }
 
@@ -403,7 +407,7 @@
       {/if}
     {/each}
     {#if saveFailed}
-      <p role="status">Could not save the setting.</p>
+      <p role="status">{t('effectParameters.couldNotSaveTheSetting')}</p>
     {/if}
   </div>
 {/if}

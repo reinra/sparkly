@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { createEventDispatcher, onMount, onDestroy } from 'svelte';
   import type { Hsl } from '@sparkly/common';
   import { COLOR_PRESETS, handlePresetGridKeydown, type ColorPreset } from '../utils/ColorPresets';
+
+  const { t } = useI18n();
 
   interface Props {
     value: Hsl;
@@ -143,7 +147,7 @@
     id={triggerId}
     aria-haspopup="dialog"
     aria-expanded={isOpen}
-    aria-label="Select color"
+    aria-label={t('hslColorPicker.selectColor')}
     {disabled}
     onclick={toggleOpen}
     bind:this={swatchButton}
@@ -155,15 +159,15 @@
   </button>
 
   {#if isOpen}
-    <div class="picker-panel" role="dialog" aria-label="HSL color picker">
-      <div class="preset-grid" role="toolbar" aria-label="Preset colors">
+    <div class="picker-panel" role="dialog" aria-label={t('hslColorPicker.hslColorPicker')}>
+      <div class="preset-grid" role="toolbar" aria-label={t('hslColorPicker.presetColors')}>
         {#each COLOR_PRESETS as preset, i}
           <button
             type="button"
             class="preset-swatch"
             class:active={isPresetActive(preset)}
-            title={preset.name}
-            aria-label={preset.name}
+            title={t(preset.name)}
+            aria-label={t(preset.name)}
             tabindex={focusedPresetIndex === i || (focusedPresetIndex === -1 && i === 0) ? 0 : -1}
             style="background: {toCssHsl(preset.hsl)};{preset.hsl.lightness >= 0.95 ? ' border-color: #bbb;' : ''}"
             onclick={() => selectPreset(preset)}
@@ -174,7 +178,7 @@
       </div>
 
       <div class="slider-group">
-        <label for="hue-slider">Hue</label>
+        <label for="hue-slider">{t('hslColorPicker.hue')}</label>
         <div class="slider-row">
           <input
             id="hue-slider"
@@ -190,7 +194,7 @@
       </div>
 
       <div class="slider-group">
-        <label for="saturation-slider">Saturation</label>
+        <label for="saturation-slider">{t('hslColorPicker.saturation')}</label>
         <div class="slider-row">
           <input
             id="saturation-slider"
@@ -206,7 +210,7 @@
       </div>
 
       <div class="slider-group">
-        <label for="lightness-slider">Lightness</label>
+        <label for="lightness-slider">{t('hslColorPicker.lightness')}</label>
         <div class="slider-row">
           <input
             id="lightness-slider"

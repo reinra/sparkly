@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { ParameterGroup } from '@sparkly/common';
   import { onMount, tick } from 'svelte';
   import { backendClient } from '../FrontendApiClient';
   import { deviceStore } from '../stores/DeviceStore.svelte';
   import EffectParameters from './EffectParameters.svelte';
+
+  const { t } = useI18n();
 
   interface Props {
     deviceId: string;
@@ -379,10 +383,10 @@
 <div class="buffer-section">
   <div class="button-group">
     <button onclick={fetchBuffer} disabled={fetchingBuffer || isLiveEnabled} class="fetch-buffer-btn">
-      Fetch Device Buffer
+      {t('deviceBufferViewer.fetchDeviceBuffer')}
     </button>
     <button onclick={toggleLiveMode} class="live-toggle-btn" class:active={isLiveEnabled} disabled={disableLive}>
-      {isLiveEnabled ? 'Disable Live' : 'Enable Live'}
+      {isLiveEnabled ? t('deviceBufferViewer.disableLive') : t('deviceBufferViewer.enableLive')}
     </button>
     {#if isLiveEnabled && liveFps !== null}
       <span class="fps-indicator">{liveFps.toFixed(1)} FPS</span>
@@ -392,7 +396,7 @@
   {#if supportsMapping}
     <div class="mode-toggle">
       <button onclick={() => switchDisplayMode('sequence')} class="mode-btn" class:active={displayMode === 'sequence'}>
-        Sequence
+        {t('deviceBufferViewer.sequence')}
       </button>
       <button
         onclick={() => switchDisplayMode('2d-mapping')}
@@ -400,7 +404,7 @@
         class:active={displayMode === '2d-mapping'}
         disabled={fetchingMapping}
       >
-        {fetchingMapping ? 'Loading...' : '2D Mapping'}
+        {fetchingMapping ? t('deviceBufferViewer.loading') : t('deviceBufferViewer.mapping')}
       </button>
     </div>
   {/if}
@@ -419,7 +423,7 @@
 
   {#if bufferMatchesView && phase != null}
     <div class="phase-bar">
-      <strong>Phase:</strong>
+      <strong>{t('deviceBufferViewer.phase')}</strong>
       <div class="phase-track">
         <div class="phase-fill" style="width: {(phase * 100).toFixed(1)}%"></div>
       </div>
@@ -429,7 +433,7 @@
 
   {#if bufferMatchesView && colorCount > 0}
     <div class="buffer-data">
-      <strong>Buffer Colors ({colorCount} LEDs):</strong>
+      <strong>{t('deviceBufferViewer.colorCount', { count: colorCount })}</strong>
 
       {#if displayMode === 'sequence'}
         <div class="canvas-container" bind:this={canvasContainerEl}>
@@ -438,11 +442,11 @@
       {:else if displayMode === '2d-mapping'}
         <div class="canvas-container">
           {#if fetchingMapping}
-            <p>Loading LED mapping...</p>
+            <p>{t('deviceBufferViewer.loadingLedMapping')}</p>
           {:else if ledMapping === null}
-            <p>LED mapping not loaded yet</p>
+            <p>{t('deviceBufferViewer.ledMappingNotLoadedYet')}</p>
           {:else if ledMapping.length === 0}
-            <p>Failed to load LED mapping. Check console for errors.</p>
+            <p>{t('deviceBufferViewer.failedToLoadLedMappingCheckConsole')}</p>
           {:else}
             <canvas bind:this={canvas} class="mapping-canvas" width="600" height="600"></canvas>
           {/if}

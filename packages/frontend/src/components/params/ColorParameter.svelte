@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { ColorMode, type ColorEffectParameter, type ColorValue, type Hsl, type RgbFloat } from '@sparkly/common';
   import ColorColorPicker from '../ColorColorPicker.svelte';
   import { formatHslDisplay } from '../../utils/HslUtils';
   import { formatRgbDisplay } from '../../utils/RgbUtils';
+
+  const { t } = useI18n();
 
   interface Props {
     param: ColorEffectParameter;
@@ -62,7 +66,7 @@
       class="color-name color-trigger"
       role="button"
       tabindex="0"
-      aria-label={`Edit ${param.name} color`}
+      aria-label={t('colorParameter.editColor', { name: param.name })}
       onclick={activatePicker}
       onkeydown={handleTriggerKey}
     >
@@ -73,7 +77,7 @@
       class="color-readout color-trigger"
       role="button"
       tabindex="0"
-      aria-label={`Edit ${param.name} color value`}
+      aria-label={t('colorParameter.editValue', { name: param.name })}
       onclick={activatePicker}
       onkeydown={handleTriggerKey}
     >

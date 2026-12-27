@@ -5,7 +5,7 @@ import { logger, logError } from './logger';
 import { DeviceHelper, ConnectionStatus } from './DeviceHelper';
 import { discoverDevicesOnNetwork } from './deviceClient/Discovery';
 import { VIRTUAL_DEVICE_LED_COUNT, type VirtualDeviceKind } from '@sparkly/common/virtual-device';
-import type { DiscoveredDevice } from '@sparkly/common';
+import { DeviceErrorCode, type DiscoveredDevice } from '@sparkly/common';
 
 const config = loadConfig();
 
@@ -138,13 +138,16 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
 
   // 1. Validate IP format
   if (!isValidIp(trimmedIp)) {
-    throw new AddDeviceError('Invalid IP address format.');
+    throw new AddDeviceError(DeviceErrorCode.InvalidAddress, 'Invalid IP address format.');
   }
 
   // 2. Check for duplicate IP
   for (const device of Object.values(devices)) {
     if (device.driver.getIp() === trimmedIp) {
-      throw new AddDeviceError(`A device with IP ${trimmedIp} is already configured (${device.alias}).`);
+      throw new AddDeviceError(
+        DeviceErrorCode.AlreadyConfigured,
+        `A device with IP ${trimmedIp} is already configured (${device.alias}).`
+      );
     }
   }
 
@@ -157,10 +160,14 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
   } catch (error) {
     if (error instanceof DeviceUnreachableError) {
       throw new AddDeviceError(
+        DeviceErrorCode.ConnectionTimedOut,
         'Connection timed out. Verify the device is powered on and reachable from this network.'
       );
     }
-    throw new AddDeviceError(`Failed to connect: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new AddDeviceError(
+      DeviceErrorCode.ConnectionFailed,
+      `Failed to connect: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 
   // 4. Assign next ID and register the device
@@ -190,7 +197,10 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
 }
 
 export class AddDeviceError extends Error {
-  constructor(message: string) {
+  constructor(
+    readonly code: DeviceErrorCode,
+    message: string
+  ) {
     super(message);
     this.name = 'AddDeviceError';
   }

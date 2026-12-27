@@ -1,6 +1,6 @@
-import type { Hsl, ParameterSection } from '@sparkly/common';
+import type { Hsl } from '@sparkly/common';
 import { Color, HslColor, RgbColor } from '../../color/Color';
-import { EffectParameterStorage } from '../../EffectParameters';
+import { EffectParameterStorage, type EffectParameterSection } from '../../EffectParameters';
 import {
   MultiColorEffectParameter,
   OptionEffectParameter,
@@ -15,10 +15,10 @@ export interface Palette {
 }
 
 /** Build a Palette section from local parameter IDs in display order. */
-export function createPaletteSection(...parameterIds: string[]): ParameterSection {
+export function createPaletteSection(...parameterIds: string[]): EffectParameterSection {
   return {
     id: 'palette',
-    label: 'Palette',
+    labelKey: 'effectParameters.common.palette.label',
     icon: 'palette',
     defaultExpanded: true,
     parameters: parameterIds,
@@ -115,33 +115,33 @@ export class PaletteParameters {
   private readonly type: OptionEffectParameter = this.parameters.register(
     {
       id: 'type',
-      name: 'Palette',
-      description: 'Type of color palette to use',
+      nameKey: 'effectParameters.common.palette.label',
+      descriptionKey: 'effectParameters.paletteParameters.type.description',
       type: ParameterType.OPTION,
       value: PaletteType.RandomSaturatedHsl,
       options: [
         {
           value: PaletteType.Static,
-          label: 'Static',
-          description: 'Use a single static color',
+          labelKey: 'effectParameters.paletteParameters.type.options.static.label',
+          descriptionKey: 'effectParameters.paletteParameters.type.options.static.description',
           icon: { type: 'palette', design: 'solid' },
         },
         {
           value: PaletteType.Multiple,
-          label: 'Multiple',
-          description: 'Use colors from a custom list',
+          labelKey: 'effectParameters.paletteParameters.type.options.multiple.label',
+          descriptionKey: 'effectParameters.paletteParameters.type.options.multiple.description',
           icon: { type: 'palette', design: 'multiple' },
         },
         {
           value: PaletteType.RandomSaturatedHsl,
-          label: 'Rainbow',
-          description: 'Fully saturated rainbow colors',
+          labelKey: 'effectParameters.paletteParameters.type.options.randomSaturatedHsl.label',
+          descriptionKey: 'effectParameters.paletteParameters.type.options.randomSaturatedHsl.description',
           icon: { type: 'palette', design: 'rainbow' },
         },
         {
           value: PaletteType.RandomColorRgb,
-          label: 'Any color',
-          description: 'Generate random colors in entire RGB space',
+          labelKey: 'effectParameters.paletteParameters.type.options.randomColorRgb.label',
+          descriptionKey: 'effectParameters.paletteParameters.type.options.randomColorRgb.description',
           icon: { type: 'palette', design: 'spectrum' },
         },
       ],
@@ -151,21 +151,21 @@ export class PaletteParameters {
   private readonly rainbowMode: OptionEffectParameter = this.parameters.register(
     {
       id: 'rainbowMode',
-      name: 'Mode',
-      description: 'How to generate rainbow colors',
+      nameKey: 'effectParameters.paletteParameters.rainbowMode.label',
+      descriptionKey: 'effectParameters.paletteParameters.rainbowMode.description',
       type: ParameterType.OPTION,
       value: RainbowMode.Random,
       options: [
         {
           value: RainbowMode.Rotate,
-          label: 'Rotate',
-          description: 'Smoothly rotate through the color wheel',
+          labelKey: 'effectParameters.paletteParameters.rainbowMode.options.rotate.label',
+          descriptionKey: 'effectParameters.paletteParameters.rainbowMode.options.rotate.description',
           icon: { type: 'palette', design: 'rotate' },
         },
         {
           value: RainbowMode.Random,
-          label: 'Random',
-          description: 'Pick random saturated colors',
+          labelKey: 'effectParameters.common.randomOption.label',
+          descriptionKey: 'effectParameters.paletteParameters.rainbowMode.options.random.description',
           icon: { type: 'palette', design: 'random' },
         },
       ],
@@ -176,14 +176,14 @@ export class PaletteParameters {
   private readonly colorRateOfChange: RangeEffectParameter = this.parameters.register(
     {
       id: 'colorRateOfChange',
-      name: 'Hue change per step',
-      description: 'Percentage of a full hue rotation per palette step',
+      nameKey: 'effectParameters.paletteParameters.colorRateOfChange.label',
+      descriptionKey: 'effectParameters.paletteParameters.colorRateOfChange.description',
       type: ParameterType.RANGE,
       value: 1,
       min: 0.1,
       max: 50,
       step: 0.1,
-      unit: '%',
+      unitKey: 'units.percent',
       presentation: { endpointIcons: 'hue-step' },
       hidden: this.shouldHideColorRateOfChange(),
     },
@@ -192,21 +192,21 @@ export class PaletteParameters {
   private readonly multipleOrder: OptionEffectParameter = this.parameters.register(
     {
       id: 'multipleOrder',
-      name: 'Order',
-      description: 'How to pick the next color from the list',
+      nameKey: 'effectParameters.paletteParameters.multipleOrder.label',
+      descriptionKey: 'effectParameters.paletteParameters.multipleOrder.description',
       type: ParameterType.OPTION,
       value: MultipleMode.RoundRobin,
       options: [
         {
           value: MultipleMode.RoundRobin,
-          label: 'Round-robin',
-          description: 'Cycle through colors in order',
+          labelKey: 'effectParameters.paletteParameters.multipleOrder.options.roundRobin.label',
+          descriptionKey: 'effectParameters.paletteParameters.multipleOrder.options.roundRobin.description',
           icon: { type: 'palette', design: 'round-robin' },
         },
         {
           value: MultipleMode.Random,
-          label: 'Random',
-          description: 'Pick a random color from the list',
+          labelKey: 'effectParameters.common.randomOption.label',
+          descriptionKey: 'effectParameters.paletteParameters.multipleOrder.options.random.description',
           icon: { type: 'palette', design: 'random' },
         },
       ],
@@ -217,8 +217,8 @@ export class PaletteParameters {
   private readonly color = this.parameters.register(
     {
       id: 'color',
-      name: 'Color',
-      description: 'HSL color value',
+      nameKey: 'effectParameters.common.color.label',
+      descriptionKey: 'effectParameters.paletteParameters.color.description',
       type: ParameterType.HSL,
       value: DEFAULT_HSL_COLOR,
       hidden: this.shouldHideColorParameter(),
@@ -228,8 +228,8 @@ export class PaletteParameters {
   private readonly colors: MultiColorEffectParameter = this.parameters.register(
     {
       id: 'colors',
-      name: 'Colors',
-      description: 'List of colors to pick from',
+      nameKey: 'effectParameters.common.colors.label',
+      descriptionKey: 'effectParameters.paletteParameters.colors.description',
       type: ParameterType.MULTI_COLOR,
       value: [hslColorValue(RED_HSL_COLOR), hslColorValue(GREEN_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)],
       hidden: this.shouldHideColorsParameter(),

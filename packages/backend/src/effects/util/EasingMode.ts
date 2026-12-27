@@ -1,5 +1,8 @@
-import type { ParameterLayoutEntry, ParameterSection } from '@sparkly/common';
-import { EffectParameterStorage } from '../../EffectParameters';
+import {
+  EffectParameterStorage,
+  type EffectParameterLayoutEntry,
+  type EffectParameterSection,
+} from '../../EffectParameters';
 import { type Option, OptionEffectParameter, ParameterType } from '../../ParameterTypes';
 import {
   circularEasing,
@@ -55,15 +58,47 @@ function curveIcon(fn: EasingFunction): NonNullable<Option['icon']> {
   };
 }
 
-const easingChoices: { value: EasingMode; label: string; description: string }[] = [
-  { value: EasingMode.Noop, label: 'Noop', description: 'No easing (instant)' },
-  { value: EasingMode.Linear, label: 'Linear', description: 'Linear easing' },
-  { value: EasingMode.Quadratic, label: 'Quadratic', description: 'Gentle acceleration' },
-  { value: EasingMode.Cubic, label: 'Cubic', description: 'Cubic easing' },
-  { value: EasingMode.Quartic, label: 'Quartic', description: 'Strong acceleration' },
-  { value: EasingMode.Sine, label: 'Sine', description: 'Smooth, natural feel' },
-  { value: EasingMode.Exponential, label: 'Exponential', description: 'Dramatic, starts slow then snaps' },
-  { value: EasingMode.Circular, label: 'Circular', description: 'Circle arc, smooth start' },
+const easingChoices: (Option & { value: EasingMode })[] = [
+  {
+    value: EasingMode.Noop,
+    labelKey: 'effectParameters.easingMode.options.noop.label',
+    descriptionKey: 'effectParameters.easingMode.options.noop.description',
+  },
+  {
+    value: EasingMode.Linear,
+    labelKey: 'effectParameters.easingMode.options.linear.label',
+    descriptionKey: 'effectParameters.easingMode.options.linear.description',
+  },
+  {
+    value: EasingMode.Quadratic,
+    labelKey: 'effectParameters.easingMode.options.quadratic.label',
+    descriptionKey: 'effectParameters.easingMode.options.quadratic.description',
+  },
+  {
+    value: EasingMode.Cubic,
+    labelKey: 'effectParameters.easingMode.options.cubic.label',
+    descriptionKey: 'effectParameters.easingMode.options.cubic.description',
+  },
+  {
+    value: EasingMode.Quartic,
+    labelKey: 'effectParameters.easingMode.options.quartic.label',
+    descriptionKey: 'effectParameters.easingMode.options.quartic.description',
+  },
+  {
+    value: EasingMode.Sine,
+    labelKey: 'effectParameters.easingMode.options.sine.label',
+    descriptionKey: 'effectParameters.easingMode.options.sine.description',
+  },
+  {
+    value: EasingMode.Exponential,
+    labelKey: 'effectParameters.easingMode.options.exponential.label',
+    descriptionKey: 'effectParameters.easingMode.options.exponential.description',
+  },
+  {
+    value: EasingMode.Circular,
+    labelKey: 'effectParameters.easingMode.options.circular.label',
+    descriptionKey: 'effectParameters.easingMode.options.circular.description',
+  },
 ];
 
 const easingOptions = easingChoices.map((choice) => ({
@@ -71,10 +106,22 @@ const easingOptions = easingChoices.map((choice) => ({
   icon: curveIcon(getBaseEasingFunction(choice.value)),
 }));
 
-const directionChoices: { value: Direction; label: string; description: string }[] = [
-  { value: Direction.In, label: 'In', description: 'Fade in (0 to 1)' },
-  { value: Direction.Out, label: 'Out', description: 'Fade out (1 to 0)' },
-  { value: Direction.InOut, label: 'In+Out', description: 'Wave (0 to 1 to 0)' },
+const directionChoices: (Option & { value: Direction })[] = [
+  {
+    value: Direction.In,
+    labelKey: 'effectParameters.easingMode.options.in.label',
+    descriptionKey: 'effectParameters.easingMode.options.in.description',
+  },
+  {
+    value: Direction.Out,
+    labelKey: 'effectParameters.easingMode.options.out.label',
+    descriptionKey: 'effectParameters.easingMode.options.out.description',
+  },
+  {
+    value: Direction.InOut,
+    labelKey: 'effectParameters.easingMode.options.inOut.label',
+    descriptionKey: 'effectParameters.easingMode.options.inOut.description',
+  },
 ];
 
 const directionOptions = directionChoices.map((choice) => ({
@@ -91,14 +138,14 @@ export class EasingParameters {
   public readonly parameters = new EffectParameterStorage();
   private readonly type: OptionEffectParameter = this.parameters.register({
     id: 'type',
-    name: 'Easing',
-    description: 'Easing function to use for fade-in and fade-out',
+    nameKey: 'effectParameters.common.easing.label',
+    descriptionKey: 'effectParameters.easingParameters.type.description',
     type: ParameterType.OPTION,
     value: EasingMode.Linear,
     options: easingOptions,
   });
 
-  public readonly parameterLayout: readonly ParameterLayoutEntry[] = [{ parameter: this.type.id }];
+  public readonly parameterLayout: readonly EffectParameterLayoutEntry[] = [{ parameter: this.type.id }];
 
   public getInEasingFunction(): EasingFunction {
     return wrapWithDirection(getBaseEasingFunction(this.type.value as EasingMode), Direction.In);
@@ -118,24 +165,24 @@ export class FullEasingParameters {
   public readonly parameters = new EffectParameterStorage();
   public readonly direction: OptionEffectParameter = this.parameters.register({
     id: 'direction',
-    name: 'Direction',
-    description: 'Easing direction',
+    nameKey: 'effectParameters.fullEasingParameters.direction.label',
+    descriptionKey: 'effectParameters.fullEasingParameters.direction.description',
     type: ParameterType.OPTION,
     value: Direction.InOut,
     options: directionOptions,
   });
   private readonly type: OptionEffectParameter = this.parameters.register({
     id: 'type',
-    name: 'Easing',
-    description: 'Easing function',
+    nameKey: 'effectParameters.common.easing.label',
+    descriptionKey: 'effectParameters.fullEasingParameters.type.description',
     type: ParameterType.OPTION,
     value: EasingMode.Linear,
     options: easingOptions,
   });
 
-  public readonly parameterSection: ParameterSection = {
+  public readonly parameterSection: EffectParameterSection = {
     id: 'fade-behavior',
-    label: 'Fade behavior',
+    labelKey: 'effectParameters.fullEasingParameters.sections.fadeBehavior',
     icon: 'curve',
     defaultExpanded: true,
     parameters: [this.direction.id, this.type.id],

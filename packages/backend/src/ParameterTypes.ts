@@ -1,4 +1,5 @@
 import type { BooleanIcon, OptionIcon, ParameterGroup, RangePresentation } from '@sparkly/common';
+import type { TranslationKey, TranslationParams, UnitKey } from './i18n/Metadata';
 
 export enum ParameterType {
   RANGE = 'range',
@@ -27,8 +28,11 @@ export function hslColorValue(hsl: Hsl): ColorValueHsl {
 
 export interface BaseEffectParameter {
   id: string;
-  name: string;
-  description: string;
+  // Backend translation key for the parameter label.
+  nameKey: TranslationKey;
+  nameParams?: TranslationParams;
+  // Backend translation key for the parameter tooltip.
+  descriptionKey: TranslationKey;
   type: ParameterType;
   group?: ParameterGroup; // Overrides the UI group inferred from the storage prefix
   hidden?: boolean; // If true, this parameter should not be exposed in the UI
@@ -40,9 +44,10 @@ export interface RangeEffectParameter extends BaseEffectParameter {
   value: number;
   min: number;
   max: number;
-  unit?: string;
+  // Backend translation key for the display unit.
+  unitKey?: UnitKey;
   step?: number;
-  presentation?: RangePresentation;
+  presentation?: Omit<RangePresentation, 'referenceDescription'> & { referenceDescriptionKey?: TranslationKey };
 }
 
 export interface BooleanEffectParameter extends BaseEffectParameter {
@@ -65,9 +70,12 @@ export interface HslEffectParameter extends BaseEffectParameter {
 }
 
 export interface Option {
+  // Stable value stored and accepted by the parameter update API.
   value: string;
-  label: string;
-  description?: string;
+  // Backend translation key for the option label.
+  labelKey: TranslationKey;
+  // Backend translation key for the option tooltip.
+  descriptionKey?: TranslationKey;
   icon?: OptionIcon;
 }
 export interface OptionEffectParameter extends BaseEffectParameter {

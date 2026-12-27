@@ -45,8 +45,8 @@ export class PulseScanner implements StatelessEffect<AnimationMode.Loop, PixelPo
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'Color value',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.common.color.description',
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.6, saturation: 1.0, lightness: 0.5 }),
   });
@@ -93,14 +93,18 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> 
   readonly parameters = new EffectParameterStorage();
   private readonly hueShift = this.parameters.register({
     id: 'hueShift',
-    name: 'Hue Shift',
-    description: 'Shifts the hue of the slime colors',
+    nameKey: 'effectParameters.common.hueShift.label',
+    descriptionKey: 'effectParameters.slime.hueShift.description',
     type: ParameterType.RANGE,
     value: 0,
     min: 0,
     max: 1,
     step: 0.01,
-    presentation: { track: RangeTrack.HUE, referenceValue: 0, referenceDescription: 'Original colors' },
+    presentation: {
+      track: RangeTrack.HUE,
+      referenceValue: 0,
+      referenceDescriptionKey: 'effectParameters.common.hueShift.reference',
+    },
   });
   private noise = new NoiseGenerator();
 
@@ -136,8 +140,8 @@ export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, Pix
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'Color value for the clouds',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.clouds.color.description',
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.55, saturation: 0.3, lightness: 0.8 }),
   });
@@ -175,14 +179,18 @@ export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, PixelPo
   readonly parameters = new EffectParameterStorage();
   private readonly hueShift = this.parameters.register({
     id: 'hueShift',
-    name: 'Hue Shift',
-    description: 'Shifts the hue of the plasma colors',
+    nameKey: 'effectParameters.common.hueShift.label',
+    descriptionKey: 'effectParameters.plasma.hueShift.description',
     type: ParameterType.RANGE,
     value: 0,
     min: 0,
     max: 1,
     step: 0.01,
-    presentation: { track: RangeTrack.HUE, referenceValue: 0, referenceDescription: 'Original colors' },
+    presentation: {
+      track: RangeTrack.HUE,
+      referenceValue: 0,
+      referenceDescriptionKey: 'effectParameters.common.hueShift.reference',
+    },
   });
   private noise = new NoiseGenerator();
   getLoopDurationSeconds(ledCount: number): number {

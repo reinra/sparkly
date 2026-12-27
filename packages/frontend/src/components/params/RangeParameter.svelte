@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { RangeTrack, type RangeEffectParameter } from '@sparkly/common';
   import RangeEndpointIcon from './RangeEndpointIcon.svelte';
+
+  const { t } = useI18n();
 
   interface Props {
     param: RangeEffectParameter;
@@ -100,7 +104,7 @@
     {#if presentation?.endpointIcons}
       <RangeEndpointIcon design={presentation.endpointIcons} end="min" />
     {:else if track === RangeTrack.SPEED}
-      <span class="speed-icon" aria-hidden="true" title="Slower">
+      <span class="speed-icon" aria-hidden="true" title={t('rangeParameter.slower')}>
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -160,7 +164,7 @@
     {#if presentation?.endpointIcons}
       <RangeEndpointIcon design={presentation.endpointIcons} end="max" />
     {:else if track === RangeTrack.SPEED}
-      <span class="speed-icon" aria-hidden="true" title="Faster">
+      <span class="speed-icon" aria-hidden="true" title={t('rangeParameter.faster')}>
         <svg
           viewBox="0 0 24 24"
           fill="none"

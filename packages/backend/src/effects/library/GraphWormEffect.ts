@@ -35,8 +35,9 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
   readonly colors = DEFAULT_COLORS.map((color, index) =>
     this.parameters.register({
       id: index === 0 ? 'color' : `color_${index + 1}`,
-      name: `Worm ${index + 1}`,
-      description: 'Color of this worm’s head and fading trail.',
+      nameKey: 'effectParameters.graphWorm.wormColor.label',
+      nameParams: { number: index + 1 },
+      descriptionKey: 'effectParameters.graphWorm.wormColor.description',
       type: ParameterType.COLOR,
       value: hslColorValue(color),
       hidden: index > 0,
@@ -45,8 +46,8 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
   private readonly wormCount = this.parameters.register(
     {
       id: 'worm_count',
-      name: 'Worm count',
-      description: 'Number of worms moving at the same time.',
+      nameKey: 'effectParameters.graphWorm.wormCount.label',
+      descriptionKey: 'effectParameters.graphWorm.wormCount.description',
       type: ParameterType.RANGE,
       value: 1,
       min: 1,
@@ -66,47 +67,55 @@ export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
   );
   private readonly movement: OptionEffectParameter = this.parameters.register({
     id: 'movement',
-    name: 'Movement',
-    description: 'Choose how the worm’s head moves between LEDs. Both styles use the same speed.',
+    nameKey: 'effectParameters.graphWorm.movement.label',
+    descriptionKey: 'effectParameters.graphWorm.movement.description',
     type: ParameterType.OPTION,
     value: MovementStyle.Stepped,
     options: [
       {
         value: MovementStyle.Stepped,
-        label: 'Stepped',
-        description: 'Light the next LED when the head reaches it.',
+        labelKey: 'effectParameters.graphWorm.movement.options.stepped.label',
+        descriptionKey: 'effectParameters.graphWorm.movement.options.stepped.description',
         icon: { type: 'motion', design: 'stepped' },
       },
       {
         value: MovementStyle.Smooth,
-        label: 'Smooth',
-        description: 'Fade between the two LEDs during each step.',
+        labelKey: 'effectParameters.graphWorm.movement.options.smooth.label',
+        descriptionKey: 'effectParameters.graphWorm.movement.options.smooth.description',
         icon: { type: 'motion', design: 'smooth' },
       },
     ],
   });
   private readonly collision: OptionEffectParameter = this.parameters.register({
     id: 'collision',
-    name: 'Collision mode',
-    description: 'Choose whether worm heads pass through or turn around when they meet.',
+    nameKey: 'effectParameters.graphWorm.collision.label',
+    descriptionKey: 'effectParameters.graphWorm.collision.description',
     type: ParameterType.OPTION,
     value: CollisionMode.PassThrough,
     hidden: true,
     options: [
-      { value: CollisionMode.PassThrough, label: 'Pass through', icon: { type: 'motion', design: 'pass-through' } },
-      { value: CollisionMode.Bounce, label: 'Bounce', icon: { type: 'motion', design: 'bounce' } },
+      {
+        value: CollisionMode.PassThrough,
+        labelKey: 'effectParameters.graphWorm.collision.options.passThrough.label',
+        icon: { type: 'motion', design: 'pass-through' },
+      },
+      {
+        value: CollisionMode.Bounce,
+        labelKey: 'effectParameters.graphWorm.collision.options.bounce.label',
+        icon: { type: 'motion', design: 'bounce' },
+      },
     ],
   });
   readonly trailLength = this.parameters.register({
     id: 'trail_length',
-    name: 'Trail length',
-    description: 'How long the trail fades, measured in typical edge traversal times.',
+    nameKey: 'effectParameters.graphWorm.trailLength.label',
+    descriptionKey: 'effectParameters.graphWorm.trailLength.description',
     type: ParameterType.RANGE,
     value: 7,
     min: 1,
     max: 30,
     step: 1,
-    unit: 'steps',
+    unitKey: 'units.steps',
     presentation: { track: RangeTrack.TRAIL, endpointIcons: 'trail-length' },
   });
   readonly parameterLayout = [

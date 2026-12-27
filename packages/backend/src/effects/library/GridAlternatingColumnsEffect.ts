@@ -18,8 +18,8 @@ export class GridAlternatingColumnsEffect extends PerPixelEffect<AnimationMode.S
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
     id: 'colors',
-    name: 'Colors',
-    description: 'Colors repeat across the columns in list order.',
+    nameKey: 'effectParameters.common.colors.label',
+    descriptionKey: 'effectParameters.gridAlternatingColumns.colors.description',
     type: ParameterType.MULTI_COLOR,
     value: RED_BLUE,
   });

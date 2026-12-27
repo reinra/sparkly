@@ -1,9 +1,17 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
+  const { t } = useI18n();
   let { deviceId }: { deviceId: string } = $props();
 </script>
 
-<a href="/virtual-devices/{deviceId}" target="_blank" rel="noopener" title="Open virtual device in a new tab">
-  Open virtual device
+<a
+  href="/virtual-devices/{deviceId}"
+  target="_blank"
+  rel="noopener"
+  title={t('openVirtualDeviceLink.openVirtualDeviceInANewTab')}
+>
+  {t('openVirtualDeviceLink.openVirtualDevice')}
 </a>
 
 <style>

@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import type { MultiHslEffectParameter, Hsl } from '@sparkly/common';
   import HslColorPicker from '../HslColorPicker.svelte';
   import { formatHslDisplay } from '../../utils/HslUtils';
+
+  const { t } = useI18n();
 
   interface Props {
     param: MultiHslEffectParameter;
@@ -139,7 +143,7 @@
         ondragend={resetDrag}
         role="listitem"
       >
-        <span class="drag-handle" title="Drag to reorder" aria-hidden="true">⠿</span>
+        <span class="drag-handle" title={t('multiHslParameter.dragToReorder')} aria-hidden="true">⠿</span>
         <div class="color-picker-cell">
           <HslColorPicker
             triggerId={colorTriggerId}
@@ -153,7 +157,7 @@
           class="color-readout color-trigger"
           role="button"
           tabindex="0"
-          aria-label={`Edit ${param.name} color ${colorIndex + 1}`}
+          aria-label={t('colorParameter.editIndexed', { name: param.name, index: colorIndex + 1 })}
           onclick={() => document.getElementById(colorTriggerId)?.click()}
           onkeydown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -167,8 +171,8 @@
         {#if value.length > 1}
           <button
             class="multi-color-remove"
-            title="Remove color"
-            aria-label={`Remove color ${colorIndex + 1}`}
+            title={t('multiHslParameter.removeColor')}
+            aria-label={t('colorParameter.removeIndexed', { index: colorIndex + 1 })}
             onclick={() => removeColor(colorIndex)}>✕</button
           >
         {:else}
@@ -177,7 +181,7 @@
       </div>
     {/each}
   </div>
-  <button class="multi-color-add" onclick={addColor}>+ Add Color</button>
+  <button class="multi-color-add" onclick={addColor}>{t('multiHslParameter.addColor')}</button>
 </div>
 
 <style>

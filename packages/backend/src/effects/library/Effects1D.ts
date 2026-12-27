@@ -45,8 +45,8 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'Color value',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.common.color.description',
     type: ParameterType.COLOR,
     value: hslColorValue(DEFAULT_HSL_COLOR),
   });
@@ -75,8 +75,8 @@ export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.S
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
     id: 'colors',
-    name: 'Colors',
-    description: 'Color values',
+    nameKey: 'effectParameters.common.colors.label',
+    descriptionKey: 'effectParameters.staticAlternatingColor.colors.description',
     type: ParameterType.MULTI_COLOR,
     value: [hslColorValue(RED_HSL_COLOR), hslColorValue(GREEN_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)],
   });
@@ -114,8 +114,8 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
     id: 'colors',
-    name: 'Colors',
-    description: 'Color values for the gradient',
+    nameKey: 'effectParameters.common.colors.label',
+    descriptionKey: 'effectParameters.common.gradientColors.description',
     type: ParameterType.MULTI_COLOR,
     value: [hslColorValue(RED_HSL_COLOR), hslColorValue(GREEN_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)],
   });
@@ -178,15 +178,15 @@ export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMod
   readonly parameters = new EffectParameterStorage();
   private readonly color1 = this.parameters.register({
     id: 'color1',
-    name: 'Color 1',
-    description: 'Color value for the first color',
+    nameKey: 'effectParameters.staticCustomColorGradient.color1.label',
+    descriptionKey: 'effectParameters.common.firstColor.description',
     type: ParameterType.COLOR,
     value: hslColorValue(RED_HSL_COLOR),
   });
   private readonly color2 = this.parameters.register({
     id: 'color2',
-    name: 'Color 2',
-    description: 'Color value for the second color',
+    nameKey: 'effectParameters.staticCustomColorGradient.color2.label',
+    descriptionKey: 'effectParameters.common.secondColor.description',
     type: ParameterType.COLOR,
     value: hslColorValue(BLUE_HSL_COLOR),
   });
@@ -206,8 +206,8 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
     id: 'colors',
-    name: 'Colors',
-    description: 'Color values for the gradient',
+    nameKey: 'effectParameters.common.colors.label',
+    descriptionKey: 'effectParameters.common.gradientColors.description',
     type: ParameterType.MULTI_COLOR,
     value: [
       hslColorValue(RED_HSL_COLOR),
@@ -256,15 +256,15 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
     id: 'colors',
-    name: 'Colors',
-    description: 'Color values for the alternating colors',
+    nameKey: 'effectParameters.common.colors.label',
+    descriptionKey: 'effectParameters.alternatingColorFading.colors.description',
     type: ParameterType.MULTI_COLOR,
     value: [hslColorValue(RED_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)],
   });
   private readonly colorBg = this.parameters.register({
     id: 'colorBg',
-    name: 'Background Color',
-    description: 'Color value for the background color',
+    nameKey: 'effectParameters.alternatingColorFading.colorBg.label',
+    descriptionKey: 'effectParameters.alternatingColorFading.colorBg.description',
     type: ParameterType.COLOR,
     value: hslColorValue(BLACK_HSL_COLOR),
   });
@@ -381,8 +381,8 @@ export class MeteorEffect implements EffectLoop<PixelPoint1D> {
   readonly customParams = new EffectParameterStorage();
   readonly fadeFactor = this.customParams.register({
     id: 'fade_factor',
-    name: 'Fade Speed',
-    description: 'How quickly the meteor trail fades (higher = faster fade)',
+    nameKey: 'effectParameters.meteor.fadeFactor.label',
+    descriptionKey: 'effectParameters.meteor.fadeFactor.description',
     type: ParameterType.RANGE,
     value: 10,
     min: 1,
@@ -472,19 +472,19 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelP
   readonly parameters = new EffectParameterStorage();
   private readonly probability = this.parameters.register({
     id: 'twinkle_probability',
-    name: 'Twinkle Probability',
-    description: 'Percentage chance that each LED twinkles on each frame',
+    nameKey: 'effectParameters.twinkle.twinkleProbability.label',
+    descriptionKey: 'effectParameters.twinkle.twinkleProbability.description',
     type: ParameterType.RANGE,
     value: 1,
     min: 0,
     max: 100,
-    unit: '%',
+    unitKey: 'units.percent',
     presentation: { endpointIcons: 'twinkle-chance' },
   });
   private readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'Color value',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.common.color.description',
     type: ParameterType.COLOR,
     value: hslColorValue(WHITE_HSL_COLOR),
   });
@@ -508,15 +508,15 @@ export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoin
   readonly parameters = new EffectParameterStorage();
   private readonly color1 = this.parameters.register({
     id: 'color1',
-    name: 'Forward color',
-    description: 'Color value for the first color',
+    nameKey: 'effectParameters.pingPong.color1.label',
+    descriptionKey: 'effectParameters.common.firstColor.description',
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.6, saturation: 1.0, lightness: 0.5 }),
   });
   private readonly color2 = this.parameters.register({
     id: 'color2',
-    name: 'Backward color',
-    description: 'Color value for the second color',
+    nameKey: 'effectParameters.pingPong.color2.label',
+    descriptionKey: 'effectParameters.common.secondColor.description',
     type: ParameterType.COLOR,
     value: hslColorValue({ hue: 0.0, saturation: 1.0, lightness: 0.5 }),
   });
@@ -554,8 +554,8 @@ export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Stati
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'RGB color value',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.testRgbPicker.color.description',
     type: ParameterType.RGB,
     value: RED,
   });
@@ -576,8 +576,8 @@ export class TestColorPickerEffect extends BaseSameColorEffect<AnimationMode.Sta
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
-    name: 'Color',
-    description: 'Color value (switch between HSL and RGB)',
+    nameKey: 'effectParameters.common.color.label',
+    descriptionKey: 'effectParameters.testColorPicker.color.description',
     type: ParameterType.COLOR,
     value: { mode: ColorMode.HSL, hsl: DEFAULT_HSL_COLOR },
   });

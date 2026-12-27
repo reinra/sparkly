@@ -40,27 +40,27 @@ export class BlocksEffect implements EffectSequence<PixelPoint1D> {
 
   private readonly minBlockLength = this.customParams.register({
     id: 'min_block_length',
-    name: 'Min block length',
-    description: 'Minimum number of pixels in a block',
+    nameKey: 'effectParameters.blocks.minBlockLength.label',
+    descriptionKey: 'effectParameters.blocks.minBlockLength.description',
     type: ParameterType.RANGE,
     value: 2,
     min: 1,
     max: 50,
     step: 1,
-    unit: 'pixels',
+    unitKey: 'units.pixels',
     presentation: { endpointIcons: 'block-length' },
   });
 
   private readonly maxBlockLength = this.customParams.register({
     id: 'max_block_length',
-    name: 'Max block length',
-    description: 'Maximum number of pixels in a block',
+    nameKey: 'effectParameters.blocks.maxBlockLength.label',
+    descriptionKey: 'effectParameters.blocks.maxBlockLength.description',
     type: ParameterType.RANGE,
     value: 10,
     min: 1,
     max: 50,
     step: 1,
-    unit: 'pixels',
+    unitKey: 'units.pixels',
     presentation: { minimumParameterId: 'min_block_length', endpointIcons: 'block-length' },
   });
 
@@ -77,7 +77,7 @@ export class BlocksEffect implements EffectSequence<PixelPoint1D> {
     ...prefixParameterLayout(CUSTOM_PREFIX, [
       {
         id: 'block-length',
-        label: 'Block length',
+        labelKey: 'effectParameters.blocks.sections.blockLength',
         icon: 'sliders',
         defaultExpanded: true,
         parameters: [this.minBlockLength.id, this.maxBlockLength.id],

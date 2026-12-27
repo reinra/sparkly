@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { backendClient } from '../FrontendApiClient';
   import type { MovieTaskProgressResponse } from '@sparkly/common';
+
+  const { t } = useI18n();
 
   interface Props {
     deviceId: string;
@@ -64,20 +68,20 @@
   });
 
   let statusLabel = $derived.by(() => {
-    if (!task) return 'Starting...';
+    if (!task) return t('sendMovieDialog.starting');
     switch (task.status) {
       case 'rendering':
-        return 'Rendering frames...';
+        return t('sendMovieDialog.rendering');
       case 'uploading':
-        return 'Uploading to device...';
+        return t('sendMovieDialog.uploading');
       case 'configuring':
-        return 'Configuring device...';
+        return t('sendMovieDialog.configuring');
       case 'completed':
-        return 'Completed!';
+        return t('sendMovieDialog.completed');
       case 'error':
-        return 'Error';
+        return t('sendMovieDialog.error');
       default:
-        return 'Unknown';
+        return t('sendMovieDialog.unknown');
     }
   });
 
@@ -101,12 +105,12 @@
     if (!task) return '';
     if (task.status === 'rendering') {
       if (task.totalFrames) {
-        return `${task.framesRendered} / ${task.totalFrames} frames`;
+        return t('sendMovieDialog.frameProgress', { count: task.framesRendered, total: task.totalFrames });
       }
-      return `${task.framesRendered} frames`;
+      return t('sendMovieDialog.frames', { count: task.framesRendered });
     }
     if (task.frameCount !== null) {
-      return `${task.frameCount} frames`;
+      return t('sendMovieDialog.frames', { count: task.frameCount });
     }
     return '';
   });
@@ -146,7 +150,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
-    <h3>Send Movie</h3>
+    <h3>{t('sendMovieDialog.sendMovie')}</h3>
 
     {#if task}
       <div class="effect-name">{task.effectName}</div>
@@ -193,17 +197,17 @@
       {/if}
 
       {#if task.status === 'error' && task.error}
-        <div class="error-message">{task.error}</div>
+        <div class="error-message">{t('sendMovieDialog.sendFailed')}</div>
       {/if}
     {:else}
       <div class="status-row">
         <span class="status-icon spinning">&#9881;</span>
-        <span class="status-label">Starting...</span>
+        <span class="status-label">{t('sendMovieDialog.starting')}</span>
       </div>
     {/if}
 
     {#if isDone}
-      <button class="close-button" onclick={onclose}>Close</button>
+      <button class="close-button" onclick={onclose}>{t('sendMovieDialog.close')}</button>
     {/if}
   </div>
 </div>

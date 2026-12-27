@@ -1,6 +1,11 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+  import { deviceErrorMessage } from '$lib/i18n/deviceErrors';
   import { backendClient } from '../FrontendApiClient';
   import type { DiscoveredDevice } from '@sparkly/common';
+
+  const i18n = useI18n();
+  const { t } = i18n;
 
   interface Props {
     /** Called when the dialog should be closed (after success or cancel) */
@@ -35,10 +40,10 @@
       if (response.status === 200) {
         discoveredDevices = response.body.devices;
       } else {
-        scanError = 'Failed to scan network.';
+        scanError = t('addDeviceDialog.scanFailed');
       }
     } catch {
-      scanError = 'Could not reach backend for discovery.';
+      scanError = t('addDeviceDialog.discoveryUnavailable');
     } finally {
       scanning = false;
     }
@@ -59,20 +64,20 @@
         const body = response.body;
         if (body.success) {
           resultSuccess = true;
-          resultMessage = `Connected to "${body.deviceName}"!`;
+          resultMessage = t('addDeviceDialog.connected', { name: body.deviceName });
           done = true;
         } else {
           resultSuccess = false;
-          resultMessage = body.error;
+          resultMessage = deviceErrorMessage(i18n, body, 'addDeviceDialog.addFailed');
         }
       } else {
         resultSuccess = false;
         const errorBody = response.body as { error: string };
-        resultMessage = errorBody.error || 'Unexpected error from server.';
+        resultMessage = deviceErrorMessage(i18n, errorBody, 'addDeviceDialog.serverError');
       }
     } catch {
       resultSuccess = false;
-      resultMessage = 'Failed to connect to backend.';
+      resultMessage = t('addDeviceDialog.connectionFailed');
     } finally {
       addingIp = null;
     }
@@ -93,20 +98,20 @@
         const body = response.body;
         if (body.success) {
           resultSuccess = true;
-          resultMessage = `Connected to "${body.deviceName}"!`;
+          resultMessage = t('addDeviceDialog.connected', { name: body.deviceName });
           done = true;
         } else {
           resultSuccess = false;
-          resultMessage = body.error;
+          resultMessage = deviceErrorMessage(i18n, body, 'addDeviceDialog.addFailed');
         }
       } else {
         resultSuccess = false;
         const errorBody = response.body as { error: string };
-        resultMessage = errorBody.error || 'Unexpected error from server.';
+        resultMessage = deviceErrorMessage(i18n, errorBody, 'addDeviceDialog.serverError');
       }
     } catch {
       resultSuccess = false;
-      resultMessage = 'Failed to connect to backend. Make sure the server is running.';
+      resultMessage = t('addDeviceDialog.checkServer');
     } finally {
       submitting = false;
     }
@@ -127,25 +132,25 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
-    <h3>Add Device</h3>
+    <h3>{t('addDeviceDialog.addDevice')}</h3>
 
     <!-- ── Discovery section ── -->
-    <div class="section-label">Devices on network</div>
+    <div class="section-label">{t('addDeviceDialog.devicesOnNetwork')}</div>
 
     {#if scanning}
       <div class="status-row">
         <span class="status-icon spinning">&#9881;</span>
-        <span class="status-label">Scanning network...</span>
+        <span class="status-label">{t('addDeviceDialog.scanningNetwork')}</span>
       </div>
     {:else if scanError}
       <div class="result-message error">
         <span class="result-icon">&#10007;</span>
         {scanError}
       </div>
-      <button class="rescan-button" onclick={runDiscovery} disabled={done}>Rescan</button>
+      <button class="rescan-button" onclick={runDiscovery} disabled={done}>{t('addDeviceDialog.rescan')}</button>
     {:else if discoveredDevices.length === 0}
-      <div class="empty-message">No devices found on the network.</div>
-      <button class="rescan-button" onclick={runDiscovery} disabled={done}>Rescan</button>
+      <div class="empty-message">{t('addDeviceDialog.noDevicesFoundOnTheNetwork')}</div>
+      <button class="rescan-button" onclick={runDiscovery} disabled={done}>{t('addDeviceDialog.rescan')}</button>
     {:else}
       <div class="device-list">
         {#each discoveredDevices as device (device.ip)}
@@ -155,12 +160,12 @@
               <span class="device-details">
                 <span class="device-ip">{device.ip}</span>
                 {#if device.ledCount}
-                  <span class="device-leds">{device.ledCount} LEDs</span>
+                  <span class="device-leds">{device.ledCount} {t('addDeviceDialog.leds')}</span>
                 {/if}
               </span>
             </div>
             {#if device.alreadyAdded}
-              <span class="badge-added">Added</span>
+              <span class="badge-added">{t('addDeviceDialog.added')}</span>
             {:else if addingIp === device.ip}
               <span class="status-icon spinning small">&#9881;</span>
             {:else}
@@ -169,18 +174,20 @@
                 onclick={() => addDiscoveredDevice(device)}
                 disabled={done || !!addingIp || submitting}
               >
-                Add
+                {t('addDeviceDialog.add')}
               </button>
             {/if}
           </div>
         {/each}
       </div>
-      <button class="rescan-button" onclick={runDiscovery} disabled={scanning || done}>Rescan</button>
+      <button class="rescan-button" onclick={runDiscovery} disabled={scanning || done}
+        >{t('addDeviceDialog.rescan')}</button
+      >
     {/if}
 
     <!-- ── Divider ── -->
     <div class="divider">
-      <span class="divider-text">or enter IP manually</span>
+      <span class="divider-text">{t('addDeviceDialog.orEnterIpManually')}</span>
     </div>
 
     <!-- ── Manual IP input ── -->
@@ -206,17 +213,19 @@
     {#if submitting}
       <div class="status-row">
         <span class="status-icon spinning">&#9881;</span>
-        <span class="status-label">Connecting...</span>
+        <span class="status-label">{t('addDeviceDialog.connecting')}</span>
       </div>
     {/if}
 
     <div class="button-row">
       {#if done && resultSuccess}
-        <button class="action-button" onclick={() => onclose(true)}>Close</button>
+        <button class="action-button" onclick={() => onclose(true)}>{t('addDeviceDialog.close')}</button>
       {:else}
-        <button class="cancel-button" onclick={() => onclose(false)} disabled={submitting}>Cancel</button>
+        <button class="cancel-button" onclick={() => onclose(false)} disabled={submitting}
+          >{t('addDeviceDialog.cancel')}</button
+        >
         <button class="action-button" onclick={handleSubmit} disabled={submitting || !ip.trim() || done}>
-          {submitting ? 'Connecting...' : 'Add manually'}
+          {submitting ? t('addDeviceDialog.connecting') : t('addDeviceDialog.addManually')}
         </button>
       {/if}
     </div>

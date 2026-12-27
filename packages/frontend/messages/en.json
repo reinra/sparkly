@@ -1,0 +1,1658 @@
+{
+  "about.aboutSparkly": {
+    "text": "About Sparkly",
+    "context": "Used as visible interface text in the about page or layout."
+  },
+  "about.changelog": {
+    "text": "Changelog",
+    "context": "Used as visible interface text in the about page or layout."
+  },
+  "about.ledControllerForTwinklyDevices": {
+    "text": "LED controller for Twinkly devices",
+    "context": "Used as visible interface text in the about page or layout."
+  },
+  "addDeviceDialog.add": {
+    "text": "Add",
+    "context": "Button next to a discovered device. Adds that device to Sparkly."
+  },
+  "addDeviceDialog.addDevice": {
+    "text": "Add Device",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.added": {
+    "text": "Added",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.addFailed": {
+    "text": "Could not add the device.",
+    "context": "Fallback for an unexpected server failure when adding a device by IP address."
+  },
+  "addDeviceDialog.addManually": {
+    "text": "Add manually",
+    "context": "Button that submits an IP address entered by the user."
+  },
+  "addDeviceDialog.cancel": {
+    "text": "Cancel",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.checkServer": {
+    "text": "Failed to connect to backend. Make sure the server is running.",
+    "context": "Feedback after attempting to add a device."
+  },
+  "addDeviceDialog.close": {
+    "text": "Close",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.connected": {
+    "text": "Connected to “{name}”!",
+    "context": "Shown after a device is added. {name} is the device’s reported name."
+  },
+  "addDeviceDialog.connecting": {
+    "text": "Connecting...",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.connectionFailed": {
+    "text": "Failed to connect to backend.",
+    "context": "Feedback after attempting to add a device."
+  },
+  "addDeviceDialog.devicesOnNetwork": {
+    "text": "Devices on network",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.discoveryUnavailable": {
+    "text": "Could not reach backend for discovery.",
+    "context": "Shown when the network discovery request cannot reach the server."
+  },
+  "addDeviceDialog.leds": {
+    "text": "LEDs",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.noDevicesFoundOnTheNetwork": {
+    "text": "No devices found on the network.",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.orEnterIpManually": {
+    "text": "or enter IP manually",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.rescan": {
+    "text": "Rescan",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.scanFailed": {
+    "text": "Failed to scan network.",
+    "context": "Shown after the network scan request fails."
+  },
+  "addDeviceDialog.scanningNetwork": {
+    "text": "Scanning network...",
+    "context": "Used as visible interface text in the AddDeviceDialog component."
+  },
+  "addDeviceDialog.serverError": {
+    "text": "Unexpected error from server.",
+    "context": "Feedback after attempting to add a device."
+  },
+  "colorColorPicker.blue": {
+    "text": "Blue",
+    "context": "Used as visible interface text in the ColorColorPicker component."
+  },
+  "colorColorPicker.colorPicker": {
+    "text": "Color picker",
+    "context": "Used as accessible label in the ColorColorPicker component."
+  },
+  "colorColorPicker.green": {
+    "text": "Green",
+    "context": "Used as visible interface text in the ColorColorPicker component."
+  },
+  "colorColorPicker.hslSliders": {
+    "text": "HSL sliders",
+    "context": "Used as accessible label in the ColorColorPicker component."
+  },
+  "colorColorPicker.hue": {
+    "text": "Hue",
+    "context": "Used as visible interface text in the ColorColorPicker component."
+  },
+  "colorColorPicker.lightness": {
+    "text": "Lightness",
+    "context": "Used as visible interface text in the ColorColorPicker component."
+  },
+  "colorColorPicker.presetColors": {
+    "text": "Preset colors",
+    "context": "Used as accessible label in the ColorColorPicker component."
+  },
+  "colorColorPicker.red": {
+    "text": "Red",
+    "context": "Used as visible interface text in the ColorColorPicker component."
+  },
+  "colorColorPicker.rgbSliders": {
+    "text": "RGB sliders",
+    "context": "Used as accessible label in the ColorColorPicker component."
+  },
+  "colorColorPicker.saturation": {
+    "text": "Saturation",
+    "context": "Used as visible interface text in the ColorColorPicker component."
+  },
+  "colorColorPicker.selectColor": {
+    "text": "Select color",
+    "context": "Used as accessible label in the ColorColorPicker component."
+  },
+  "colorParameter.editColor": {
+    "text": "Edit {name} color",
+    "context": "Accessible label for a color input. {name} is the localized effect parameter name."
+  },
+  "colorParameter.editIndexed": {
+    "text": "Edit {name} color {index}",
+    "context": "Accessible label for a palette color. {name} is the localized parameter name and {index} is the one-based color position."
+  },
+  "colorParameter.editValue": {
+    "text": "Edit {name} color value",
+    "context": "Accessible label for editing a color’s encoded value. {name} is the localized effect parameter name."
+  },
+  "colorParameter.removeIndexed": {
+    "text": "Remove color {index}",
+    "context": "Accessible label for removing one color from a palette. {index} is its one-based position."
+  },
+  "colorPreset.black": {
+    "text": "Black",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.blue": {
+    "text": "Blue",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.cyan": {
+    "text": "Cyan",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.gray": {
+    "text": "Gray",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.green": {
+    "text": "Green",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.lime": {
+    "text": "Lime",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.magenta": {
+    "text": "Magenta",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.orange": {
+    "text": "Orange",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.pink": {
+    "text": "Pink",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.purple": {
+    "text": "Purple",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.red": {
+    "text": "Red",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.teal": {
+    "text": "Teal",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.warmWhite": {
+    "text": "Warm White",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.white": {
+    "text": "White",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "colorPreset.yellow": {
+    "text": "Yellow",
+    "context": "Tooltip and accessible name of a preset color swatch in the color picker."
+  },
+  "debug.debugInformation": {
+    "text": "Debug Information",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.deviceId.backToDebugOverview": {
+    "text": "Back to Debug Overview",
+    "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.deviceId.debug": {
+    "text": "Debug:",
+    "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.deviceId.deviceId": {
+    "text": "Device ID:",
+    "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.deviceId.loadFailed": {
+    "text": "Failed to load device debug information.",
+    "context": "Shown when the diagnostic sections for an individual device cannot be loaded."
+  },
+  "debug.deviceId.loadingDeviceDebugInfo": {
+    "text": "Loading device debug info...",
+    "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.deviceId.missingDevice": {
+    "text": "Missing device id.",
+    "context": "The device diagnostic route has no device identifier to request."
+  },
+  "debug.deviceId.missingRouteDevice": {
+    "text": "Device id missing in route.",
+    "context": "The device diagnostic route has no device identifier to request."
+  },
+  "debug.deviceId.noDebugDataReturnedForThisDevice": {
+    "text": "No debug data returned for this device.",
+    "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.deviceId.refresh": {
+    "text": "Refresh",
+    "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.effectLibrary": {
+    "text": "Effect library",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.effects.animationMode": {
+    "text": "Animation Mode",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.backToDebug": {
+    "text": "← Back to Debug",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.cycleReset": {
+    "text": "Cycle Reset",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.duration": {
+    "text": "Duration",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.effectLibrary": {
+    "text": "Effect Library",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.id": {
+    "text": "ID",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.loadFailed": {
+    "text": "Failed to load effects.",
+    "context": "Shown when the debug effect catalog cannot be loaded."
+  },
+  "debug.effects.loading": {
+    "text": "Loading...",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.name": {
+    "text": "Name",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.noEffectsFound": {
+    "text": "No effects found.",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.params": {
+    "text": "Params",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.pointType": {
+    "text": "Point Type",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.refresh": {
+    "text": "Refresh",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.state": {
+    "text": "State",
+    "context": "Used as visible interface text in the debug / effects page or layout."
+  },
+  "debug.effects.stateful": {
+    "text": "Stateful",
+    "context": "Diagnostic table cell describing an effect’s frame state or its ability to reset a cycle."
+  },
+  "debug.effects.stateless": {
+    "text": "Stateless",
+    "context": "Diagnostic table cell describing an effect’s frame state or its ability to reset a cycle."
+  },
+  "debug.effects.yes": {
+    "text": "Yes",
+    "context": "Diagnostic table cell describing an effect’s frame state or its ability to reset a cycle."
+  },
+  "debug.helloFailed": {
+    "text": "Could not reach the Sparkly server.",
+    "context": "Shown when the basic connectivity test in Debug fails."
+  },
+  "debug.helloWorldTest": {
+    "text": "Hello World Test",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.loading": {
+    "text": "Loading...",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.noDevicesDiscovered": {
+    "text": "No devices discovered.",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.refresh": {
+    "text": "Refresh",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.refreshHello": {
+    "text": "Refresh Hello",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.twinklyDevices": {
+    "text": "Twinkly devices",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "debug.viewEffects": {
+    "text": "View Effects →",
+    "context": "Used as visible interface text in the debug page or layout."
+  },
+  "deleteEffectDialog.cancel": {
+    "text": "Cancel",
+    "context": "Used as visible interface text in the DeleteEffectDialog component."
+  },
+  "deleteEffectDialog.confirm": {
+    "text": "Are you sure you want to delete {name}?",
+    "context": "Confirmation prompt. {name} is the effect to delete."
+  },
+  "deleteEffectDialog.delete": {
+    "text": "Delete",
+    "context": "Used as visible interface text in the DeleteEffectDialog component."
+  },
+  "deleteEffectDialog.deleteEffect": {
+    "text": "Delete Effect",
+    "context": "Used as visible interface text in the DeleteEffectDialog component."
+  },
+  "deleteEffectDialog.thisActionCannotBeUndone": {
+    "text": "This action cannot be undone.",
+    "context": "Used as visible interface text in the DeleteEffectDialog component."
+  },
+  "deviceBufferViewer.colorCount": {
+    "text": "Buffer Colors ({count} LEDs):",
+    "context": "Caption above the pixel buffer preview. {count} is the number of LED colors in the buffer."
+  },
+  "deviceBufferViewer.disableLive": {
+    "text": "Disable Live",
+    "context": "Controls and states for the device LED buffer preview."
+  },
+  "deviceBufferViewer.enableLive": {
+    "text": "Enable Live",
+    "context": "Controls and states for the device LED buffer preview."
+  },
+  "deviceBufferViewer.failedToLoadLedMappingCheckConsole": {
+    "text": "Failed to load LED mapping. Check console for errors.",
+    "context": "Used as visible interface text in the DeviceBufferViewer component."
+  },
+  "deviceBufferViewer.fetchDeviceBuffer": {
+    "text": "Fetch Device Buffer",
+    "context": "Used as visible interface text in the DeviceBufferViewer component."
+  },
+  "deviceBufferViewer.ledMappingNotLoadedYet": {
+    "text": "LED mapping not loaded yet",
+    "context": "Used as visible interface text in the DeviceBufferViewer component."
+  },
+  "deviceBufferViewer.loading": {
+    "text": "Loading...",
+    "context": "Controls and states for the device LED buffer preview."
+  },
+  "deviceBufferViewer.loadingLedMapping": {
+    "text": "Loading LED mapping...",
+    "context": "Used as visible interface text in the DeviceBufferViewer component."
+  },
+  "deviceBufferViewer.mapping": {
+    "text": "2D Mapping",
+    "context": "Controls and states for the device LED buffer preview."
+  },
+  "deviceBufferViewer.phase": {
+    "text": "Phase:",
+    "context": "Used as visible interface text in the DeviceBufferViewer component."
+  },
+  "deviceBufferViewer.sequence": {
+    "text": "Sequence",
+    "context": "Used as visible interface text in the DeviceBufferViewer component."
+  },
+  "deviceCard.brightness": {
+    "text": "Brightness:",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.changesThePhysicalDeviceMode": {
+    "text": "Changes the physical device mode",
+    "context": "Used as tooltip in the DeviceCard component."
+  },
+  "deviceCard.details": {
+    "text": "Details",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.deviceMode": {
+    "text": "Device mode:",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.deviceMode2": {
+    "text": "Device mode",
+    "context": "Used as accessible label in the DeviceCard component."
+  },
+  "deviceCard.effectInfo": {
+    "text": "Effect Info",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.ledCount": {
+    "text": "LED Count:",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.loopDuration": {
+    "text": "Loop Duration:",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.none": {
+    "text": "(None)",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.pointType": {
+    "text": "Point Type:",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.reconnect": {
+    "text": "Reconnect",
+    "context": "Button to retry a connection to an offline device."
+  },
+  "deviceCard.removeDevice": {
+    "text": "Remove device",
+    "context": "Used as tooltip in the DeviceCard component."
+  },
+  "deviceCard.sendMovie": {
+    "text": "Send movie",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceCard.sparklyEffect": {
+    "text": "Sparkly effect",
+    "context": "Used as accessible label in the DeviceCard component."
+  },
+  "deviceCard.type": {
+    "text": "Type:",
+    "context": "Used as visible interface text in the DeviceCard component."
+  },
+  "deviceError.alreadyConfigured": {
+    "text": "A device with this IP address is already configured.",
+    "context": "Shown when the address supplied when adding a device matches an existing device."
+  },
+  "deviceError.connectionFailed": {
+    "text": "Could not connect to the device.",
+    "context": "Shown when an attempted connection to the Twinkly device ends in an unexpected error."
+  },
+  "deviceError.connectionTimedOut": {
+    "text": "Connection timed out. Verify the device is powered on and reachable from this network.",
+    "context": "Shown when adding a Twinkly device and the device does not reply in time."
+  },
+  "deviceError.invalidAddress": {
+    "text": "Invalid IP address format.",
+    "context": "Shown after server validation rejects the IP address supplied when adding a device."
+  },
+  "deviceError.notFound": {
+    "text": "The device was not found.",
+    "context": "Shown when the device selected for removal is already absent."
+  },
+  "deviceError.virtualDeviceExists": {
+    "text": "Remove the current virtual device before choosing a different type or LED count.",
+    "context": "Only one virtual device may exist at a time. Shown when creating one with different settings."
+  },
+  "devicePlaybackControl.changeFailed": {
+    "text": "Could not change Sparkly playback.",
+    "context": "Status of playback controlled by this Sparkly instance."
+  },
+  "devicePlaybackControl.movie": {
+    "text": "Playing movie",
+    "context": "Status of playback controlled by this Sparkly instance."
+  },
+  "devicePlaybackControl.pause": {
+    "text": "Pause",
+    "context": "Used as visible interface text in the DevicePlaybackControl component."
+  },
+  "devicePlaybackControl.paused": {
+    "text": "Paused here",
+    "context": "Status of playback controlled by this Sparkly instance."
+  },
+  "devicePlaybackControl.pauseLiveOutputFromThisSparklyInstance": {
+    "text": "Pause live output from this Sparkly instance",
+    "context": "Used as tooltip in the DevicePlaybackControl component."
+  },
+  "devicePlaybackControl.play": {
+    "text": "Play",
+    "context": "Used as visible interface text in the DevicePlaybackControl component."
+  },
+  "devicePlaybackControl.resume": {
+    "text": "Resume",
+    "context": "Used as visible interface text in the DevicePlaybackControl component."
+  },
+  "devicePlaybackControl.resumeOutputFromThisSparklyInstance": {
+    "text": "Resume output from this Sparkly instance",
+    "context": "Used as tooltip in the DevicePlaybackControl component."
+  },
+  "devicePlaybackControl.sparklyPlayback": {
+    "text": "Sparkly playback",
+    "context": "Used as accessible label in the DevicePlaybackControl component. Also used as visible interface text."
+  },
+  "devicePlaybackControl.streaming": {
+    "text": "Streaming here",
+    "context": "Status of playback controlled by this Sparkly instance."
+  },
+  "devicePlaybackControl.streamTheSelectedEffect": {
+    "text": "Stream the selected effect",
+    "context": "Used as tooltip in the DevicePlaybackControl component."
+  },
+  "devices.addDevice": {
+    "text": "+ Add Device",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.create": {
+    "text": "Create virtual device",
+    "context": "Action or result in the form for creating a simulated Twinkly device."
+  },
+  "devices.createFailed": {
+    "text": "Could not create the virtual device.",
+    "context": "Action or result in the form for creating a simulated Twinkly device."
+  },
+  "devices.creating": {
+    "text": "Creating virtual device…",
+    "context": "Action or result in the form for creating a simulated Twinkly device."
+  },
+  "devices.curtain": {
+    "text": "Curtain",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.curtainDimensions": {
+    "text": "{columns} × {rows} ({count} LEDs)",
+    "context": "Dimensions of a virtual curtain. {columns} and {rows} describe its grid, {count} is total LEDs."
+  },
+  "devices.custom": {
+    "text": "Custom",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.customLedCount": {
+    "text": "Custom LED count",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.devices": {
+    "text": "Devices",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.id.active": {
+    "text": "Active",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.backToDevices": {
+    "text": "← Back to Devices",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.changesThePhysicalDeviceMode": {
+    "text": "Changes the physical device mode",
+    "context": "Used as tooltip in the devices / id page or layout."
+  },
+  "devices.id.clearFilter": {
+    "text": "Clear filter",
+    "context": "Used as tooltip in the devices / id page or layout."
+  },
+  "devices.id.clone": {
+    "text": "Clone",
+    "context": "Button that creates a copy of the active effect with its current parameter values."
+  },
+  "devices.id.connectingTo": {
+    "text": "Connecting to {ip}...",
+    "context": "Connection banner. {ip} is the device IP address."
+  },
+  "devices.id.delete": {
+    "text": "Delete",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.deviceInformation": {
+    "text": "Device Information",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.deviceMode": {
+    "text": "Device mode:",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.deviceMode2": {
+    "text": "Device mode",
+    "context": "Used as accessible label in the devices / id page or layout."
+  },
+  "devices.id.deviceNotFound": {
+    "text": "Device not found",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.doubleClickToRename": {
+    "text": "Double-click to rename",
+    "context": "Used as tooltip in the devices / id page or layout."
+  },
+  "devices.id.effectInfo": {
+    "text": "Effect Info",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.effects": {
+    "text": "Effects",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.ledCount": {
+    "text": "LED Count:",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.loadingDevice": {
+    "text": "Loading device...",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.name": {
+    "text": "Name:",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.navigateEffectsAdjustParams": {
+    "text": "↑↓ navigate effects | ←→ adjust params | Escape clears filters",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.noEffectsMatchTheseFilters": {
+    "text": "No effects match these filters.",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.none": {
+    "text": "None",
+    "context": "Controls and empty values in the device details view."
+  },
+  "devices.id.reconnect": {
+    "text": "Reconnect Now",
+    "context": "Controls and empty values in the device details view."
+  },
+  "devices.id.removeDevice": {
+    "text": "Remove Device",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.renameEffect": {
+    "text": "Rename effect",
+    "context": "Used as tooltip in the devices / id page or layout."
+  },
+  "devices.id.reset": {
+    "text": "Reset",
+    "context": "Button that restores the active effect’s parameters to their defaults."
+  },
+  "devices.id.searchEffects": {
+    "text": "Search effects",
+    "context": "Used as accessible label in the devices / id page or layout."
+  },
+  "devices.id.searchEffects2": {
+    "text": "Search effects…",
+    "context": "Used as input placeholder in the devices / id page or layout."
+  },
+  "devices.id.sendMovie": {
+    "text": "Send Movie",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.status": {
+    "text": "Status:",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.type": {
+    "text": "Type:",
+    "context": "Used as visible interface text in the devices / id page or layout."
+  },
+  "devices.id.unreachable": {
+    "text": "Device unreachable at {ip}. The backend will retry automatically every 30 seconds.",
+    "context": "Offline banner. {ip} is the unreachable device IP address."
+  },
+  "devices.loadFailed": {
+    "text": "Failed to load device information from the server.",
+    "context": "Shown when the device list or details cannot be loaded from Sparkly."
+  },
+  "devices.loadingDevices": {
+    "text": "Loading devices...",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.noDevicesConfigured": {
+    "text": "No devices configured",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.refreshDevices": {
+    "text": "Refresh Devices",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.removeVirtualDevice": {
+    "text": "Remove virtual device",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.string": {
+    "text": "String",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.virtualDeviceLeds": {
+    "text": "Virtual device LEDs",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "devices.virtualDeviceType": {
+    "text": "Virtual device type",
+    "context": "Used as visible interface text in the devices page or layout."
+  },
+  "deviceStatus.connecting": {
+    "text": "Connecting",
+    "context": "Sparkly is trying to connect to the device."
+  },
+  "deviceStatus.offline": {
+    "text": "Disconnected",
+    "context": "The device is configured, but Sparkly cannot reach it."
+  },
+  "deviceStatus.online": {
+    "text": "Online",
+    "context": "The device is reachable and Sparkly can control it."
+  },
+  "deviceStatus.reconnecting": {
+    "text": "Reconnecting...",
+    "context": "Button label while Sparkly reconnects to a device."
+  },
+  "effectClassification.alternating": {
+    "text": "Alternating",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.alternatingHelp": {
+    "text": "A sequence of colors repeats at regular intervals, such as every few LEDs or across curtain columns. The color groups can also fade in and out.",
+    "context": "Help text for the “Alternating” effect classification category or option."
+  },
+  "effectClassification.alternatingStandalone": {
+    "text": "Alternating colors",
+    "context": "Standalone tooltip and screen-reader label for the “Alternating” effect trait icon."
+  },
+  "effectClassification.autoRotate": {
+    "text": "Auto-rotate",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.autoRotateHelp": {
+    "text": "Whether the effect is eligible for automatic effect rotation.",
+    "context": "Help text for the “Auto-rotate” effect classification category or option."
+  },
+  "effectClassification.continuity": {
+    "text": "Continuity",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.continuityHelp": {
+    "text": "Whether the pattern is continuous, uses separate positions, alternates colors at regular intervals, or mixes these approaches. Uniform effects have no spatial continuity value.",
+    "context": "Help text for the “Continuity” effect classification category or option."
+  },
+  "effectClassification.continuous": {
+    "text": "Continuous",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.continuousHelp": {
+    "text": "The effect evaluates a pattern defined across space at each pixel position, as with a smooth gradient.",
+    "context": "Help text for the “Continuous” effect classification category or option."
+  },
+  "effectClassification.continuousStandalone": {
+    "text": "Continuous pattern",
+    "context": "Standalone tooltip and screen-reader label for the “Continuous” effect trait icon."
+  },
+  "effectClassification.curtain": {
+    "text": "Curtain",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.curtainHelp": {
+    "text": "The effect uses row and column indices for hanging LED strings. LEDs in the same row can sit at different heights.",
+    "context": "Help text for the “Curtain” effect classification category or option."
+  },
+  "effectClassification.curtainStandalone": {
+    "text": "Curtain layout",
+    "context": "Standalone tooltip and screen-reader label for the “Curtain” effect trait icon."
+  },
+  "effectClassification.cycleDurationHelp": {
+    "text": "Cycle length in seconds, using this device’s LED count and the current effect settings. Applies when Sparkly can calculate a duration.",
+    "context": "Tooltip for cycle duration in the effect details and filter."
+  },
+  "effectClassification.cycleEndSignal": {
+    "text": "Cycle end signal",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.cycleEndSignalHelp": {
+    "text": "Whether the effect can tell the renderer that a cycle has completed.",
+    "context": "Help text for the “Cycle end signal” effect classification category or option."
+  },
+  "effectClassification.decorative": {
+    "text": "Decorative",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.decorativeHelp": {
+    "text": "Designed for display as a lighting effect.",
+    "context": "Help text for the “Decorative” effect classification category or option."
+  },
+  "effectClassification.deterministic": {
+    "text": "Deterministic",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.deterministicHelp": {
+    "text": "The same initial state, settings, layout, and timing produce the same result.",
+    "context": "Help text for the “Deterministic” effect classification category or option."
+  },
+  "effectClassification.discrete": {
+    "text": "Discrete",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.discreteHelp": {
+    "text": "The pattern addresses individual pixels or groups, as with dots.",
+    "context": "Help text for the “Discrete” effect classification category or option."
+  },
+  "effectClassification.discreteStandalone": {
+    "text": "Discrete pattern",
+    "context": "Standalone tooltip and screen-reader label for the “Discrete” effect trait icon."
+  },
+  "effectClassification.excludedFromAutoRotate": {
+    "text": "Excluded from auto-rotate",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.excludedFromAutoRotateHelp": {
+    "text": "Auto-rotate skips this effect.",
+    "context": "Help text for the “Excluded from auto-rotate” effect classification category or option."
+  },
+  "effectClassification.fixedCycle": {
+    "text": "Fixed cycle",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.fixedCycleHelp": {
+    "text": "Each cycle lasts the same amount of time while the settings and layout stay the same.",
+    "context": "Help text for the “Fixed cycle” effect classification category or option."
+  },
+  "effectClassification.frameState": {
+    "text": "Frame state",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.frameStateHelp": {
+    "text": "Whether the effect keeps internal data across frames.",
+    "context": "Help text for the “Frame state” effect classification category or option."
+  },
+  "effectClassification.graph": {
+    "text": "Graph",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.graphHelp": {
+    "text": "The effect uses connections between neighboring pixels to build or move the pattern.",
+    "context": "Help text for the “Graph” effect classification category or option."
+  },
+  "effectClassification.graphStandalone": {
+    "text": "Neighbor graph",
+    "context": "Standalone tooltip and screen-reader label for the “Graph” effect trait icon."
+  },
+  "effectClassification.groupingSupported": {
+    "text": "Grouping supported",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.groupingSupportedHelp": {
+    "text": "The LEDs per pixel setting can group LEDs for this effect.",
+    "context": "Help text for the “Grouping supported” effect classification category or option."
+  },
+  "effectClassification.inAutoRotate": {
+    "text": "In auto-rotate",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.inAutoRotateHelp": {
+    "text": "Auto-rotate can choose this effect on a compatible device.",
+    "context": "Help text for the “In auto-rotate” effect classification category or option."
+  },
+  "effectClassification.mixed": {
+    "text": "Mixed",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.mixedHelp": {
+    "text": "The pattern combines continuous and discrete elements, such as a smooth gradient with single-pixel sparkles.",
+    "context": "Help text for the “Mixed” effect classification category or option."
+  },
+  "effectClassification.mixedStandalone": {
+    "text": "Mixed pattern",
+    "context": "Standalone tooltip and screen-reader label for the “Mixed” effect trait icon."
+  },
+  "effectClassification.noCycleSignal": {
+    "text": "No cycle signal",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.noCycleSignalHelp": {
+    "text": "The effect does not report its own cycle completion.",
+    "context": "Help text for the “No cycle signal” effect classification category or option."
+  },
+  "effectClassification.noGrouping": {
+    "text": "No grouping",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.noGroupingHelp": {
+    "text": "The LEDs per pixel setting does not apply to this effect.",
+    "context": "Help text for the “No grouping” effect classification category or option."
+  },
+  "effectClassification.ongoing": {
+    "text": "Ongoing",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.ongoingHelp": {
+    "text": "The pattern keeps changing without a built-in cycle or a reset to its starting state.",
+    "context": "Help text for the “Ongoing” effect classification category or option."
+  },
+  "effectClassification.ongoingStandalone": {
+    "text": "Ongoing animation",
+    "context": "Standalone tooltip and screen-reader label for the “Ongoing” effect trait icon."
+  },
+  "effectClassification.pixelGrouping": {
+    "text": "Pixel grouping",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.pixelGroupingHelp": {
+    "text": "Whether multiple LEDs can be controlled as one virtual pixel.",
+    "context": "Help text for the “Pixel grouping” effect classification category or option."
+  },
+  "effectClassification.purpose": {
+    "text": "Purpose",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.purposeHelp": {
+    "text": "What the effect is designed to be used for.",
+    "context": "Help text for the “Purpose” effect classification category or option."
+  },
+  "effectClassification.random": {
+    "text": "Random",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.randomHelp": {
+    "text": "The effect makes random choices when it starts, as it runs, or both.",
+    "context": "Help text for the “Random” effect classification category or option."
+  },
+  "effectClassification.randomness": {
+    "text": "Randomness",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.randomnessHelp": {
+    "text": "Whether the effect makes random choices when creating or updating the pattern.",
+    "context": "Help text for the “Randomness” effect classification category or option."
+  },
+  "effectClassification.requiresCurtain": {
+    "text": "Requires a mapped Curtain",
+    "context": "Shown next to an unavailable effect that requires curtain-grid mapping."
+  },
+  "effectClassification.requiresMapping": {
+    "text": "Requires a device with 2D mapping",
+    "context": "Shown next to an unavailable effect that requires a mapped LED surface."
+  },
+  "effectClassification.restartsOnEvent": {
+    "text": "Restarts on event",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.restartsOnEventHelp": {
+    "text": "The pattern starts over when an event occurs, such as the display filling up. The time between restarts can vary.",
+    "context": "Help text for the “Restarts on event” effect classification category or option."
+  },
+  "effectClassification.signalsCycleEnd": {
+    "text": "Signals cycle end",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.signalsCycleEndHelp": {
+    "text": "The effect reports when its own cycle completes.",
+    "context": "Help text for the “Signals cycle end” effect classification category or option."
+  },
+  "effectClassification.space": {
+    "text": "Space",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.spaceHelp": {
+    "text": "How the effect uses pixel positions to create the pattern.",
+    "context": "Help text for the “Space” effect classification category or option."
+  },
+  "effectClassification.stateful": {
+    "text": "Stateful",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.statefulHelp": {
+    "text": "The effect keeps internal data between frames, such as particles or cached pixels.",
+    "context": "Help text for the “Stateful” effect classification category or option."
+  },
+  "effectClassification.stateless": {
+    "text": "Stateless",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.statelessHelp": {
+    "text": "The effect renders from the inputs it receives for the current frame.",
+    "context": "Help text for the “Stateless” effect classification category or option."
+  },
+  "effectClassification.static": {
+    "text": "Static",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.staticHelp": {
+    "text": "The pattern stays in place until its settings change.",
+    "context": "Help text for the “Static” effect classification category or option."
+  },
+  "effectClassification.string": {
+    "text": "String",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.stringHelp": {
+    "text": "The pattern follows the order of the pixels or their position along one axis.",
+    "context": "Help text for the “String” effect classification category or option."
+  },
+  "effectClassification.stringStandalone": {
+    "text": "String pattern",
+    "context": "Standalone tooltip and screen-reader label for the “String” effect trait icon."
+  },
+  "effectClassification.surface": {
+    "text": "Surface",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.surfaceHelp": {
+    "text": "The pattern uses a two-dimensional LED layout, such as a set of points, a curtain, or connected pixels.",
+    "context": "Help text for the “Surface” effect classification category or option."
+  },
+  "effectClassification.surfaceLayout": {
+    "text": "Surface layout",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.surfaceLayoutHelp": {
+    "text": "How the effect uses the mapped arrangement of the LEDs.",
+    "context": "Help text for the “Surface layout” effect classification category or option."
+  },
+  "effectClassification.test": {
+    "text": "Test",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.testHelp": {
+    "text": "Designed to check LEDs, colors, wiring order, or mapping.",
+    "context": "Help text for the “Test” effect classification category or option."
+  },
+  "effectClassification.testStandalone": {
+    "text": "Test effect",
+    "context": "Standalone tooltip and screen-reader label for the “Test” effect trait icon."
+  },
+  "effectClassification.time": {
+    "text": "Time",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.timeHelp": {
+    "text": "How the effect changes over time while its settings stay the same.",
+    "context": "Help text for the “Time” effect classification category or option."
+  },
+  "effectClassification.uniform": {
+    "text": "Uniform",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.uniformHelp": {
+    "text": "All pixels show the same color at any given moment. That color can change over time.",
+    "context": "Help text for the “Uniform” effect classification category or option."
+  },
+  "effectClassification.uniformStandalone": {
+    "text": "Uniform color",
+    "context": "Standalone tooltip and screen-reader label for the “Uniform” effect trait icon."
+  },
+  "effectClassification.xy": {
+    "text": "XY",
+    "context": "Effect classification category or option, shown in the filters and effect traits."
+  },
+  "effectClassification.xyHelp": {
+    "text": "The effect uses the horizontal and vertical positions of individual LEDs.",
+    "context": "Help text for the “XY” effect classification category or option."
+  },
+  "effectClassification.xyStandalone": {
+    "text": "XY layout",
+    "context": "Standalone tooltip and screen-reader label for the “XY” effect trait icon."
+  },
+  "effectFilterPanel.advancedFilters": {
+    "text": "Advanced filters",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.clearFilters": {
+    "text": "Clear filters",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.cycleDuration": {
+    "text": "Cycle duration",
+    "context": "Used as visible interface text in the EffectFilterPanel component. Also used as accessible label."
+  },
+  "effectFilterPanel.filters": {
+    "text": "Filters",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.helpFor": {
+    "text": "Help for {name}",
+    "context": "Accessible label for a filter help button. {name} is the filter heading."
+  },
+  "effectFilterPanel.hideIncompatibleEffects": {
+    "text": "Hide incompatible effects",
+    "context": "Used as accessible label in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.includeEffectsThatRequireADifferentLayout": {
+    "text": "Include effects that require a different layout or device capability.",
+    "context": "Used as tooltip in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.includingIncompatible": {
+    "text": "Including incompatible ×",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.maxS": {
+    "text": "Max (s)",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.minimumDurationMustBeLessThanOr": {
+    "text": "Minimum duration must be less than or equal to maximum duration.",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.minS": {
+    "text": "Min (s)",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.removeCycleDurationFilter": {
+    "text": "Remove cycle duration filter",
+    "context": "Used as accessible label in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.removeFilter": {
+    "text": "Remove {name} filter",
+    "context": "Accessible label for removing one filter. {name} is the selected filter option."
+  },
+  "effectFilterPanel.showIncompatibleEffects": {
+    "text": "Show incompatible effects",
+    "context": "Used as visible interface text in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.theLongestCycleToIncludeInSeconds": {
+    "text": "The longest cycle to include, in seconds.",
+    "context": "Used as tooltip in the EffectFilterPanel component."
+  },
+  "effectFilterPanel.theShortestCycleToIncludeInSeconds": {
+    "text": "The shortest cycle to include, in seconds.",
+    "context": "Used as tooltip in the EffectFilterPanel component."
+  },
+  "effectParameters.couldNotSaveTheSetting": {
+    "text": "Could not save the setting.",
+    "context": "Used as visible interface text in the EffectParameters component."
+  },
+  "effectParameters.minExceedsMax": {
+    "text": "Min exceeds max. Using min for both.",
+    "context": "Warning for an effect with two range controls where the lower bound is above the upper bound."
+  },
+  "effectTraits.cycleDuration": {
+    "text": "Cycle duration",
+    "context": "Used as visible interface text in the EffectTraits component."
+  },
+  "hslColorPicker.hslColorPicker": {
+    "text": "HSL color picker",
+    "context": "Used as accessible label in the HslColorPicker component."
+  },
+  "hslColorPicker.hue": {
+    "text": "Hue",
+    "context": "Used as visible interface text in the HslColorPicker component."
+  },
+  "hslColorPicker.lightness": {
+    "text": "Lightness",
+    "context": "Used as visible interface text in the HslColorPicker component."
+  },
+  "hslColorPicker.presetColors": {
+    "text": "Preset colors",
+    "context": "Used as accessible label in the HslColorPicker component."
+  },
+  "hslColorPicker.saturation": {
+    "text": "Saturation",
+    "context": "Used as visible interface text in the HslColorPicker component."
+  },
+  "hslColorPicker.selectColor": {
+    "text": "Select color",
+    "context": "Used as accessible label in the HslColorPicker component."
+  },
+  "layout.about": {
+    "text": "About",
+    "context": "Navigation link to application information and release notes."
+  },
+  "layout.build": {
+    "text": "Build:",
+    "context": "Used as visible interface text in the layout page or layout."
+  },
+  "layout.debug": {
+    "text": "Debug",
+    "context": "Navigation link to device diagnostics and the effect library diagnostics."
+  },
+  "layout.devices": {
+    "text": "Devices",
+    "context": "Navigation link to the configured Twinkly and virtual devices."
+  },
+  "layout.language": {
+    "text": "Interface language",
+    "context": "Accessible name of the language menu in the main navigation."
+  },
+  "layout.ledControllerForTwinklyDevices": {
+    "text": "LED controller for Twinkly devices",
+    "context": "Used as visible interface text in the layout page or layout."
+  },
+  "multiColorParameter.addColor": {
+    "text": "+ Add Color",
+    "context": "Used as visible interface text in the MultiColorParameter component."
+  },
+  "multiColorParameter.dragToReorder": {
+    "text": "Drag to reorder",
+    "context": "Used as tooltip in the MultiColorParameter component."
+  },
+  "multiColorParameter.removeColor": {
+    "text": "Remove color",
+    "context": "Used as tooltip in the MultiColorParameter component."
+  },
+  "multiHslParameter.addColor": {
+    "text": "+ Add Color",
+    "context": "Used as visible interface text in the MultiHslParameter component."
+  },
+  "multiHslParameter.dragToReorder": {
+    "text": "Drag to reorder",
+    "context": "Used as tooltip in the MultiHslParameter component."
+  },
+  "multiHslParameter.removeColor": {
+    "text": "Remove color",
+    "context": "Used as tooltip in the MultiHslParameter component."
+  },
+  "openVirtualDeviceLink.openVirtualDevice": {
+    "text": "Open virtual device",
+    "context": "Used as visible interface text in the OpenVirtualDeviceLink component."
+  },
+  "openVirtualDeviceLink.openVirtualDeviceInANewTab": {
+    "text": "Open virtual device in a new tab",
+    "context": "Used as tooltip in the OpenVirtualDeviceLink component."
+  },
+  "rangeEndpoint.darkerMidtones": {
+    "text": "Darker midtones",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.fewerFramesPerSecond": {
+    "text": "Fewer frames per second",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.fiveWorms": {
+    "text": "Five worms",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.largeHueChangePerStep": {
+    "text": "Large hue change per step",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.lessTimeBetweenSwitches": {
+    "text": "Less time between switches",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.lighterMidtones": {
+    "text": "Lighter midtones",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.longerBlocks": {
+    "text": "Longer blocks",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.longerSequence": {
+    "text": "Longer sequence",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.longerStarDuration": {
+    "text": "Longer star duration",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.longerStaticHold": {
+    "text": "Longer static hold",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.longTrail": {
+    "text": "Long trail",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.moreFramesPerSecond": {
+    "text": "More frames per second",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.moreFrequentRaindrops": {
+    "text": "More frequent raindrops",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.moreFrequentTwinkling": {
+    "text": "More frequent twinkling",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.moreLedsPerPixel": {
+    "text": "More LEDs per pixel",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.moreMovieLoops": {
+    "text": "More movie loops",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.moreTimeBetweenSwitches": {
+    "text": "More time between switches",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.noNewRaindrops": {
+    "text": "No new raindrops",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.noTwinkling": {
+    "text": "No twinkling",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.oneLedPerPixel": {
+    "text": "One LED per pixel",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.oneMovieLoop": {
+    "text": "One movie loop",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.oneWorm": {
+    "text": "One worm",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.shorterBlocks": {
+    "text": "Shorter blocks",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.shorterSequence": {
+    "text": "Shorter sequence",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.shorterStarDuration": {
+    "text": "Shorter star duration",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.shorterStaticHold": {
+    "text": "Shorter static hold",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.shortTrail": {
+    "text": "Short trail",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.smallHueChangePerStep": {
+    "text": "Small hue change per step",
+    "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeParameter.faster": {
+    "text": "Faster",
+    "context": "Used as tooltip in the RangeParameter component."
+  },
+  "rangeParameter.slower": {
+    "text": "Slower",
+    "context": "Used as tooltip in the RangeParameter component."
+  },
+  "removeDeviceDialog.cancel": {
+    "text": "Cancel",
+    "context": "Used as visible interface text in the RemoveDeviceDialog component."
+  },
+  "removeDeviceDialog.checkServer": {
+    "text": "Failed to connect to backend. Make sure the server is running.",
+    "context": "Feedback after attempting to remove a device."
+  },
+  "removeDeviceDialog.confirm": {
+    "text": "Are you sure you want to remove {name}?",
+    "context": "Confirmation prompt. {name} is the device alias and may include its IP address in parentheses."
+  },
+  "removeDeviceDialog.remove": {
+    "text": "Remove",
+    "context": "Confirmation button. Removes the device from Sparkly’s list."
+  },
+  "removeDeviceDialog.removeDevice": {
+    "text": "Remove Device",
+    "context": "Used as visible interface text in the RemoveDeviceDialog component."
+  },
+  "removeDeviceDialog.removeFailed": {
+    "text": "Could not remove the device.",
+    "context": "Fallback for an unexpected server failure when removing a device."
+  },
+  "removeDeviceDialog.removing": {
+    "text": "Removing...",
+    "context": "Used as visible interface text in the RemoveDeviceDialog component."
+  },
+  "removeDeviceDialog.serverError": {
+    "text": "Unexpected error from server.",
+    "context": "Feedback after attempting to remove a device."
+  },
+  "removeDeviceDialog.thisWillStopAnyRunningEffectsAnd": {
+    "text": "This will stop any running effects and remove the device from the configuration.",
+    "context": "Used as visible interface text in the RemoveDeviceDialog component."
+  },
+  "rgbColorPicker.blue": {
+    "text": "Blue",
+    "context": "Used as visible interface text in the RgbColorPicker component."
+  },
+  "rgbColorPicker.green": {
+    "text": "Green",
+    "context": "Used as visible interface text in the RgbColorPicker component."
+  },
+  "rgbColorPicker.presetColors": {
+    "text": "Preset colors",
+    "context": "Used as accessible label in the RgbColorPicker component."
+  },
+  "rgbColorPicker.red": {
+    "text": "Red",
+    "context": "Used as visible interface text in the RgbColorPicker component."
+  },
+  "rgbColorPicker.rgbColorPicker": {
+    "text": "RGB color picker",
+    "context": "Used as accessible label in the RgbColorPicker component."
+  },
+  "rgbColorPicker.selectColor": {
+    "text": "Select color",
+    "context": "Used as accessible label in the RgbColorPicker component."
+  },
+  "sendMovieDialog.close": {
+    "text": "Close",
+    "context": "Used as visible interface text in the SendMovieDialog component."
+  },
+  "sendMovieDialog.completed": {
+    "text": "Completed!",
+    "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
+  },
+  "sendMovieDialog.configuring": {
+    "text": "Configuring device...",
+    "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
+  },
+  "sendMovieDialog.error": {
+    "text": "Error",
+    "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
+  },
+  "sendMovieDialog.frameProgress": {
+    "text": "{count} / {total} frames",
+    "context": "Rendering progress. {count} is the number of rendered frames and {total} is the target."
+  },
+  "sendMovieDialog.frames": {
+    "text": "{count} frames",
+    "context": "Frame count for a movie. {count} is the number of frames."
+  },
+  "sendMovieDialog.rendering": {
+    "text": "Rendering frames...",
+    "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
+  },
+  "sendMovieDialog.sendFailed": {
+    "text": "Could not send the movie to the device.",
+    "context": "Shown when the asynchronous movie render, upload, or configuration task fails unexpectedly."
+  },
+  "sendMovieDialog.sendMovie": {
+    "text": "Send Movie",
+    "context": "Used as visible interface text in the SendMovieDialog component."
+  },
+  "sendMovieDialog.starting": {
+    "text": "Starting...",
+    "context": "Used as visible interface text in the SendMovieDialog component."
+  },
+  "sendMovieDialog.unknown": {
+    "text": "Unknown",
+    "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
+  },
+  "sendMovieDialog.uploading": {
+    "text": "Uploading to device...",
+    "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
+  },
+  "themeToggle.toggleTheme": {
+    "text": "Toggle theme",
+    "context": "Used as accessible label in the ThemeToggle component."
+  },
+  "themeToggle.useDark": {
+    "text": "Switch to dark mode",
+    "context": "Tooltip for the theme toggle, describing which theme opens next."
+  },
+  "themeToggle.useLight": {
+    "text": "Switch to light mode",
+    "context": "Tooltip for the theme toggle, describing which theme opens next."
+  },
+  "virtualdevices.id.270Clockwise": {
+    "text": "270° clockwise",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.90Clockwise": {
+    "text": "90° clockwise",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.90Spiral": {
+    "text": "90° spiral",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.aspectRatio": {
+    "text": "Aspect ratio",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.connecting": {
+    "text": "Connecting…",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.curvedSpiral": {
+    "text": "Curved spiral",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.flipHorizontally": {
+    "text": "Flip horizontally",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.graph": {
+    "text": "Graph",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.graphDescription": {
+    "text": "LED graph. LED {index} is the green starting point. Orange lines connect groups.",
+    "context": "Accessible description of the graph preview. {index} is the LED index at the start of the wiring path."
+  },
+  "virtualDevices.id.hiddenDescription": {
+    "text": "Virtual LED layout with lines hidden.",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.ideal": {
+    "text": "Ideal",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.layout": {
+    "text": "Layout",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.layoutMode": {
+    "text": "Layout mode",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.layoutRetry": {
+    "text": "Could not load the layout. Retrying…",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.layoutSettings": {
+    "text": "Layout settings",
+    "context": "Used as accessible label in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.leds": {
+    "text": "LEDs",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.lineByLine": {
+    "text": "Line by line",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.loop": {
+    "text": "Loop",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.modeAction": {
+    "text": "Mode: {mode}. {action}",
+    "context": "Accessible button name. {mode} is the current mode and {action} describes what pressing the button will do."
+  },
+  "virtualDevices.id.modeFailed": {
+    "text": "Could not change mode.",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualDevices.id.movie": {
+    "text": "Movie",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.natural": {
+    "text": "Natural",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.nextMode": {
+    "text": "next mode",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.noLines": {
+    "text": "No lines",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.off": {
+    "text": "Off",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.physicalWiring": {
+    "text": "Physical wiring",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.realTime": {
+    "text": "Real-time",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.rectangle": {
+    "text": "Rectangle",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.rotation": {
+    "text": "Rotation",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.saveFailed": {
+    "text": "Could not save the layout.",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.showLines": {
+    "text": "Show lines",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualdevices.id.square11": {
+    "text": "Square (1:1)",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.switchMode": {
+    "text": "Switch to {mode}",
+    "context": "Action of the playback mode button. {mode} is the destination mode name."
+  },
+  "virtualDevices.id.switchOff": {
+    "text": "Switch off",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualDevices.id.unavailable": {
+    "text": "Virtual device unavailable.",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.virtualDeviceSparkly": {
+    "text": "Virtual Device · Sparkly",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.waiting": {
+    "text": "Waiting for virtual device…",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.wiring": {
+    "text": "Wiring",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "virtualDevices.id.wiringDescription": {
+    "text": "Virtual LED layout. The outlined first LED marks the start of the wiring path.",
+    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  },
+  "virtualdevices.id.zigZag": {
+    "text": "Zig-zag",
+    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  },
+  "devicePlaybackControl.idle": {
+    "text": "Idle",
+    "context": "Playback state when this Sparkly instance is not streaming or playing a movie."
+  }
+}

@@ -1,5 +1,9 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { onMount } from 'svelte';
+
+  const { t } = useI18n();
 
   let dark = $state(false);
 
@@ -17,8 +21,8 @@
 <button
   class="theme-toggle"
   onclick={toggle}
-  title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-  aria-label="Toggle theme"
+  title={dark ? t('themeToggle.useLight') : t('themeToggle.useDark')}
+  aria-label={t('themeToggle.toggleTheme')}
 >
   {#if dark}
     <svg

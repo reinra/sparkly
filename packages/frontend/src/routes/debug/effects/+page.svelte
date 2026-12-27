@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { backendClient } from '../../../FrontendApiClient';
   import type { DebugEffectsResponse, DebugEffectEntry } from '@sparkly/common';
   import { handleApiCall } from '../../../utils/ApiHelper';
+
+  const { t } = useI18n();
 
   type SortKey =
     | 'id'
@@ -53,9 +57,13 @@
     loading = true;
     error = '';
     try {
-      data = await handleApiCall<DebugEffectsResponse>(() => backendClient.debugEffects(), 'Failed to load effects.');
+      data = await handleApiCall<DebugEffectsResponse>(
+        () => backendClient.debugEffects(),
+        t('debug.effects.loadFailed')
+      );
     } catch (e) {
-      error = (e as Error).message;
+      console.error(e);
+      error = t('debug.effects.loadFailed');
     } finally {
       loading = false;
     }
@@ -67,31 +75,38 @@
 </script>
 
 <div class="effects-page">
-  <a class="back-link" href="/debug">&larr; Back to Debug</a>
-  <h2>Effect Library</h2>
+  <a class="back-link" href="/debug">{t('debug.effects.backToDebug')}</a>
+  <h2>{t('debug.effects.effectLibrary')}</h2>
 
   <div class="card">
     {#if loading && !data}
-      <p class="loading">Loading...</p>
+      <p class="loading">{t('debug.effects.loading')}</p>
     {:else if error}
       <p class="error">{error}</p>
     {:else if data?.effects?.length}
       <table>
         <thead>
           <tr>
-            <th class="sortable" onclick={() => toggleSort('id')}>ID{sortIndicator('id')}</th>
-            <th class="sortable" onclick={() => toggleSort('name')}>Name{sortIndicator('name')}</th>
-            <th class="sortable" onclick={() => toggleSort('pointType')}>Point Type{sortIndicator('pointType')}</th>
+            <th class="sortable" onclick={() => toggleSort('id')}>{t('debug.effects.id')}{sortIndicator('id')}</th>
+            <th class="sortable" onclick={() => toggleSort('name')}>{t('debug.effects.name')}{sortIndicator('name')}</th
+            >
+            <th class="sortable" onclick={() => toggleSort('pointType')}
+              >{t('debug.effects.pointType')}{sortIndicator('pointType')}</th
+            >
             <th class="sortable" onclick={() => toggleSort('animationMode')}
-              >Animation Mode{sortIndicator('animationMode')}</th
+              >{t('debug.effects.animationMode')}{sortIndicator('animationMode')}</th
             >
-            <th class="sortable" onclick={() => toggleSort('isStateful')}>State{sortIndicator('isStateful')}</th>
+            <th class="sortable" onclick={() => toggleSort('isStateful')}
+              >{t('debug.effects.state')}{sortIndicator('isStateful')}</th
+            >
             <th class="sortable" onclick={() => toggleSort('hasCycleReset')}
-              >Cycle Reset{sortIndicator('hasCycleReset')}</th
+              >{t('debug.effects.cycleReset')}{sortIndicator('hasCycleReset')}</th
             >
-            <th class="sortable" onclick={() => toggleSort('duration')}>Duration{sortIndicator('duration')}</th>
+            <th class="sortable" onclick={() => toggleSort('duration')}
+              >{t('debug.effects.duration')}{sortIndicator('duration')}</th
+            >
             <th class="sortable" onclick={() => toggleSort('parametersCount')}
-              >Params{sortIndicator('parametersCount')}</th
+              >{t('debug.effects.params')}{sortIndicator('parametersCount')}</th
             >
           </tr>
         </thead>
@@ -102,8 +117,8 @@
               <td>{effect.name}</td>
               <td>{effect.pointType}</td>
               <td>{effect.animationMode}</td>
-              <td>{effect.isStateful ? 'Stateful' : 'Stateless'}</td>
-              <td>{effect.hasCycleReset ? 'Yes' : '—'}</td>
+              <td>{effect.isStateful ? t('debug.effects.stateful') : t('debug.effects.stateless')}</td>
+              <td>{effect.hasCycleReset ? t('debug.effects.yes') : '—'}</td>
               <td>{effect.duration != null ? `${effect.duration}s` : '—'}</td>
               <td>{effect.parametersCount}</td>
             </tr>
@@ -111,9 +126,9 @@
         </tbody>
       </table>
     {:else}
-      <p class="success">No effects found.</p>
+      <p class="success">{t('debug.effects.noEffectsFound')}</p>
     {/if}
-    <button onclick={fetchEffects} disabled={loading}>Refresh</button>
+    <button onclick={fetchEffects} disabled={loading}>{t('debug.effects.refresh')}</button>
   </div>
 </div>
 

@@ -1,5 +1,9 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { deviceStore } from '../../stores/DeviceStore.svelte';
+
+  const { t } = useI18n();
 
   // Simple markdown-to-HTML for changelog: headings, lists, bold, links
   function renderChangelog(md: string): string {
@@ -15,11 +19,11 @@
 </script>
 
 <div class="about-page">
-  <h2>About Sparkly</h2>
+  <h2>{t('about.aboutSparkly')}</h2>
 
   <div class="about-card">
     <div class="about-section">
-      <p class="tagline">LED controller for Twinkly devices</p>
+      <p class="tagline">{t('about.ledControllerForTwinklyDevices')}</p>
       <p class="copyright">&copy; 2025 Rein Raudj&auml;rv &mdash; MIT License</p>
       <p>
         <a href="https://github.com/reinra/sparkly" target="_blank" rel="noopener noreferrer" class="homepage-link">
@@ -31,7 +35,7 @@
 
   {#if deviceStore.changelog}
     <div class="changelog-card">
-      <h3>Changelog</h3>
+      <h3>{t('about.changelog')}</h3>
       <div class="changelog-content">
         {@html renderChangelog(deviceStore.changelog)}
       </div>

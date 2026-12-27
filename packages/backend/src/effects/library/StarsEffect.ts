@@ -1,7 +1,8 @@
-import { RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
+import { RangeTrack } from '@sparkly/common';
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
 import {
   EffectParameterStorage,
+  type EffectParameterLayoutEntry,
   EffectParameterView,
   MultiParameterStorageView,
   prefixParameterLayout,
@@ -38,37 +39,37 @@ export class StarsEffect implements EffectSequence<PixelPoint1D> {
   readonly customParams = new EffectParameterStorage();
   private readonly coverage = this.customParams.register({
     id: 'coverage',
-    name: 'Coverage',
-    description: 'Percentage of LEDs active as stars (0.0 - 100.0)%',
+    nameKey: 'effectParameters.common.coverage.label',
+    descriptionKey: 'effectParameters.stars.coverage.description',
     type: ParameterType.RANGE,
     value: 10,
     min: 0,
     max: 100,
-    unit: '%',
+    unitKey: 'units.percent',
     presentation: { track: RangeTrack.DENSITY, minLabel: 'Sparse', maxLabel: 'Dense' },
   });
   private readonly minDuration = this.customParams.register({
     id: 'min_duration',
-    name: 'Min Star Duration',
-    description: 'Minimum duration of a star in seconds',
+    nameKey: 'effectParameters.stars.minDuration.label',
+    descriptionKey: 'effectParameters.stars.minDuration.description',
     type: ParameterType.RANGE,
     value: 0.5,
     min: 0.1,
     max: 10,
     step: 0.1,
-    unit: 's',
+    unitKey: 'units.seconds',
     presentation: { endpointIcons: 'star-duration' },
   });
   private readonly maxDuration = this.customParams.register({
     id: 'max_duration',
-    name: 'Max Star Duration',
-    description: 'Maximum duration of a star in seconds',
+    nameKey: 'effectParameters.stars.maxDuration.label',
+    descriptionKey: 'effectParameters.stars.maxDuration.description',
     type: ParameterType.RANGE,
     value: 6,
     min: 0.1,
     max: 10,
     step: 0.1,
-    unit: 's',
+    unitKey: 'units.seconds',
     presentation: { minimumParameterId: 'min_duration', endpointIcons: 'star-duration' },
   });
 
@@ -83,12 +84,12 @@ export class StarsEffect implements EffectSequence<PixelPoint1D> {
     ])
   );
 
-  readonly parameterLayout: readonly ParameterLayoutEntry[] = [
+  readonly parameterLayout: readonly EffectParameterLayoutEntry[] = [
     ...prefixParameterLayout(CUSTOM_PREFIX, [
       { parameter: this.coverage.id },
       {
         id: 'star-lifetime',
-        label: 'Star lifetime',
+        labelKey: 'effectParameters.stars.sections.starLifetime',
         icon: 'clock',
         defaultExpanded: true,
         parameters: [this.minDuration.id, this.maxDuration.id],

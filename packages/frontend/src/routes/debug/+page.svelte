@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { useI18n } from '$lib/i18n/i18n.svelte';
+
   import { backendClient, type HelloResponse, type GetInfoResponse } from '../../FrontendApiClient';
   import { handleApiCall } from '../../utils/ApiHelper';
+
+  const { t } = useI18n();
 
   let message = $state('');
   let info = $state<GetInfoResponse | null>(null);
@@ -11,13 +15,11 @@
     loading = true;
     error = '';
     try {
-      const result = await handleApiCall<HelloResponse>(
-        () => backendClient.hello(),
-        'Failed to connect to the backend. Make sure the server is running.'
-      );
+      const result = await handleApiCall<HelloResponse>(() => backendClient.hello(), t('debug.helloFailed'));
       message = result.message;
     } catch (e) {
-      error = (e as Error).message;
+      console.error(e);
+      error = t('debug.helloFailed');
     } finally {
       loading = false;
     }
@@ -27,9 +29,10 @@
     loading = true;
     error = '';
     try {
-      info = await handleApiCall<GetInfoResponse>(() => backendClient.getInfo(), 'Failed to get info from the server.');
+      info = await handleApiCall<GetInfoResponse>(() => backendClient.getInfo(), t('devices.loadFailed'));
     } catch (e) {
-      error = (e as Error).message;
+      console.error(e);
+      error = t('devices.loadFailed');
     } finally {
       loading = false;
     }
@@ -42,24 +45,24 @@
 </script>
 
 <div class="debug-page">
-  <h2>Debug Information</h2>
+  <h2>{t('debug.debugInformation')}</h2>
 
   <div class="card">
-    <h3>Hello World Test</h3>
+    <h3>{t('debug.helloWorldTest')}</h3>
     {#if loading && !message}
-      <p class="loading">Loading...</p>
+      <p class="loading">{t('debug.loading')}</p>
     {:else if error && !message}
       <p class="error">{error}</p>
     {:else if message}
       <p class="success">{message}</p>
     {/if}
-    <button onclick={fetchHello} disabled={loading}>Refresh Hello</button>
+    <button onclick={fetchHello} disabled={loading}>{t('debug.refreshHello')}</button>
   </div>
 
   <div class="card">
-    <h3>Twinkly devices</h3>
+    <h3>{t('debug.twinklyDevices')}</h3>
     {#if loading && !info}
-      <p class="loading">Loading...</p>
+      <p class="loading">{t('debug.loading')}</p>
     {:else if error && !info}
       <p class="error">{error}</p>
     {:else if info?.devices?.length}
@@ -73,14 +76,14 @@
         {/each}
       </ul>
     {:else}
-      <p class="success">No devices discovered.</p>
+      <p class="success">{t('debug.noDevicesDiscovered')}</p>
     {/if}
-    <button onclick={fetchInfo} disabled={loading}>Refresh</button>
+    <button onclick={fetchInfo} disabled={loading}>{t('debug.refresh')}</button>
   </div>
 
   <div class="card">
-    <h3>Effect library</h3>
-    <a class="device-link" href="/debug/effects">View Effects &rarr;</a>
+    <h3>{t('debug.effectLibrary')}</h3>
+    <a class="device-link" href="/debug/effects">{t('debug.viewEffects')}</a>
   </div>
 </div>
 

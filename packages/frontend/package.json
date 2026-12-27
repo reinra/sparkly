@@ -4,8 +4,10 @@
   "type": "module",
   "description": "Frontend UI for Twinkly device control",
   "scripts": {
+    "generate:i18n": "node scripts/generate-translations.js",
     "build": "npm run check && vite build",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check": "npm run generate:i18n && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "predev": "npm run generate:i18n",
     "dev": "vite dev",
     "preview": "vite preview"
   },

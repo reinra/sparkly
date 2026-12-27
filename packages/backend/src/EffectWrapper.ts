@@ -1,4 +1,4 @@
-import { RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
+import { RangeTrack } from '@sparkly/common';
 import {
   EffectParameterStorage,
   EffectParameterView,
@@ -6,6 +6,7 @@ import {
   MultiParameterStorageView,
   ParameterValue,
   prefixParameterLayout,
+  type EffectParameterLayoutEntry,
 } from './EffectParameters';
 import { AnimationMode, EffectPreset, PixelPoint1D, PixelPoint2D, type AnyEffect } from './effects/Effect';
 import { BooleanEffectParameter, OptionEffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
@@ -32,40 +33,44 @@ export class EffectWrapper {
   // Geometry
   private readonly speed: RangeEffectParameter = this.parameters.register({
     id: 'speed',
-    name: 'Speed',
-    description: 'Playback speed multiplier. 1× plays at the original speed.',
+    nameKey: 'effectParameters.effectWrapper.speed.label',
+    descriptionKey: 'effectParameters.effectWrapper.speed.description',
     type: ParameterType.RANGE,
     value: 1.0,
     min: 0.0,
     max: 5.0,
-    unit: '×',
+    unitKey: 'units.multiplier',
     step: 0.1,
-    presentation: { track: RangeTrack.SPEED, referenceValue: 1, referenceDescription: 'Normal speed' },
+    presentation: {
+      track: RangeTrack.SPEED,
+      referenceValue: 1,
+      referenceDescriptionKey: 'effectParameters.effectWrapper.speed.reference',
+    },
   });
   private readonly mappingMode: OptionEffectParameter = this.parameters.register(
     {
       id: 'mode',
-      name: 'Mapping Mode',
-      description: 'Mode for mapping 1D effect to 2D',
+      nameKey: 'effectParameters.effectWrapper.mode.label',
+      descriptionKey: 'effectParameters.effectWrapper.mode.description',
       type: ParameterType.OPTION,
       value: MappingMode.UseDistanceAsPosition,
       options: [
         {
           value: MappingMode.UseDistanceAsPosition,
-          label: 'Sequence',
-          description: 'Follow the LEDs in sequence order',
+          labelKey: 'effectParameters.effectWrapper.mode.options.useDistanceAsPosition.label',
+          descriptionKey: 'effectParameters.effectWrapper.mode.options.useDistanceAsPosition.description',
           icon: { type: 'mapping', mode: 'sequence' },
         },
         {
           value: MappingMode.UseXAsPosition,
-          label: 'Horizontal',
-          description: 'Map the X coordinate (0-1) to the 1D effect position',
+          labelKey: 'effectParameters.effectWrapper.mode.options.useXAsPosition.label',
+          descriptionKey: 'effectParameters.effectWrapper.mode.options.useXAsPosition.description',
           icon: { type: 'mapping', mode: 'x' },
         },
         {
           value: MappingMode.UseYAsPosition,
-          label: 'Vertical',
-          description: 'Map the Y coordinate (0-1) to the 1D effect position',
+          labelKey: 'effectParameters.effectWrapper.mode.options.useYAsPosition.label',
+          descriptionKey: 'effectParameters.effectWrapper.mode.options.useYAsPosition.description',
           icon: { type: 'mapping', mode: 'y' },
         },
       ],
@@ -78,36 +83,41 @@ export class EffectWrapper {
   );
   private readonly rotation: OptionEffectParameter = this.parameters.register({
     id: 'rotation',
-    name: 'Rotation',
-    description: 'Rotate the 2D effect by a fixed angle',
+    nameKey: 'effectParameters.effectWrapper.rotation.label',
+    descriptionKey: 'effectParameters.effectWrapper.rotation.description',
     type: ParameterType.OPTION,
     value: Rotation.Deg0,
     options: [
-      { value: Rotation.Deg0, label: '0°', description: 'No rotation', icon: { type: 'rotation', degrees: 0 } },
+      {
+        value: Rotation.Deg0,
+        labelKey: 'effectParameters.effectWrapper.rotation.options.deg0.label',
+        descriptionKey: 'effectParameters.effectWrapper.rotation.options.deg0.description',
+        icon: { type: 'rotation', degrees: 0 },
+      },
       {
         value: Rotation.Deg90,
-        label: '90°',
-        description: 'Rotate 90 degrees clockwise',
+        labelKey: 'effectParameters.effectWrapper.rotation.options.deg90.label',
+        descriptionKey: 'effectParameters.effectWrapper.rotation.options.deg90.description',
         icon: { type: 'rotation', degrees: 90 },
       },
       {
         value: Rotation.Deg180,
-        label: '180°',
-        description: 'Rotate 180 degrees',
+        labelKey: 'effectParameters.effectWrapper.rotation.options.deg180.label',
+        descriptionKey: 'effectParameters.effectWrapper.rotation.options.deg180.description',
         icon: { type: 'rotation', degrees: 180 },
       },
       {
         value: Rotation.Deg270,
-        label: '270°',
-        description: 'Rotate 270 degrees clockwise',
+        labelKey: 'effectParameters.effectWrapper.rotation.options.deg270.label',
+        descriptionKey: 'effectParameters.effectWrapper.rotation.options.deg270.description',
         icon: { type: 'rotation', degrees: 270 },
       },
     ],
   });
   private readonly mirror: BooleanEffectParameter = this.parameters.register({
     id: 'mirror',
-    name: 'Mirror effect',
-    description: 'Reverse the effect direction for this effect',
+    nameKey: 'effectParameters.effectWrapper.mirror.label',
+    descriptionKey: 'effectParameters.effectWrapper.mirror.description',
     type: ParameterType.BOOLEAN,
     value: false,
     icon: 'reverse-led-order',
@@ -115,14 +125,14 @@ export class EffectWrapper {
   private readonly ledsPerPixel: RangeEffectParameter = this.parameters.register(
     {
       id: 'ledsPerPixel',
-      name: 'LEDs per pixel',
-      description: 'Number of consecutive LEDs that share one virtual pixel and its color',
+      nameKey: 'effectParameters.effectWrapper.ledsPerPixel.label',
+      descriptionKey: 'effectParameters.effectWrapper.ledsPerPixel.description',
       type: ParameterType.RANGE,
       value: 1,
       min: 1,
       max: 100,
       step: 1,
-      unit: 'LEDs',
+      unitKey: 'units.leds',
       presentation: { endpointIcons: 'leds-per-pixel' },
     },
     () => {
@@ -134,39 +144,38 @@ export class EffectWrapper {
   // Color correction
   private readonly gamma: RangeEffectParameter = this.parameters.register({
     id: 'gamma',
-    name: 'Extra gamma correction',
-    description:
-      'Multiplies device gamma for this effect. Values below 1× lighten midtones and values above 1× darken them.',
+    nameKey: 'effectParameters.effectWrapper.gamma.label',
+    descriptionKey: 'effectParameters.effectWrapper.gamma.description',
     type: ParameterType.RANGE,
     value: 1.0,
     min: 0.1,
     max: 4.0,
     step: 0.1,
-    unit: '×',
+    unitKey: 'units.multiplier',
     presentation: {
       referenceValue: 1,
-      referenceDescription: 'No additional gamma correction',
+      referenceDescriptionKey: 'effectParameters.effectWrapper.gamma.reference',
       endpointIcons: 'gamma-curve',
     },
   });
   private readonly invertColors: BooleanEffectParameter = this.parameters.register({
     id: 'invertColors',
-    name: 'Invert colors',
-    description: 'Invert the RGB color output of this effect',
+    nameKey: 'effectParameters.effectWrapper.invertColors.label',
+    descriptionKey: 'effectParameters.effectWrapper.invertColors.description',
     type: ParameterType.BOOLEAN,
     value: false,
     icon: 'invert-colors',
   });
   private readonly loopCycles: RangeEffectParameter = this.parameters.register({
     id: 'loopCycles',
-    name: 'Movie loops',
-    description: 'Number of loop cycles to include when sending effect as a movie',
+    nameKey: 'effectParameters.effectWrapper.loopCycles.label',
+    descriptionKey: 'effectParameters.effectWrapper.loopCycles.description',
     type: ParameterType.RANGE,
     value: 3,
     min: 1,
     max: 20,
     step: 1,
-    unit: 'cycles',
+    unitKey: 'units.cycles',
     presentation: { endpointIcons: 'movie-loops' },
   });
   private readonly defaultName: string;
@@ -252,8 +261,8 @@ export class EffectWrapper {
     return this.parameters;
   }
 
-  public getParameterLayout(): ParameterLayoutEntry[] {
-    const wrapperLayout: ParameterLayoutEntry[] = [
+  public getParameterLayout(): EffectParameterLayoutEntry[] {
+    const wrapperLayout: EffectParameterLayoutEntry[] = [
       { parameter: this.speed.id },
       { parameter: this.mappingMode.id },
       { parameter: this.rotation.id },
@@ -261,7 +270,7 @@ export class EffectWrapper {
       { parameter: this.ledsPerPixel.id },
       {
         id: 'color-correction',
-        label: 'Color correction',
+        labelKey: 'effectParameters.effectWrapper.sections.colorCorrection',
         icon: 'sliders',
         defaultExpanded: false,
         parameters: [this.gamma.id, this.invertColors.id],
