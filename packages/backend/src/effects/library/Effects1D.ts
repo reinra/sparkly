@@ -1,3 +1,4 @@
+import { EffectContinuity, EffectPurpose, EffectTime } from '@sparkly/common';
 import { createPresetFactoryForSingleParameter } from '../../EffectWrapper';
 import { ColorMode, ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, lerp, WHITE, RED, type RgbFloat } from '../../color/ColorFloat';
@@ -41,7 +42,6 @@ const PALETTE_PREFIX = 'palette.';
 export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.Static> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_single_color';
-  readonly category = 'static' as const;
   readonly parameters = new EffectParameterStorage();
   private readonly color = this.parameters.register({
     id: 'color',
@@ -70,7 +70,6 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
 export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_alternating_color';
-  readonly category = 'static' as const;
   pointType: PixelPointType = '1D';
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
@@ -107,9 +106,9 @@ export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.S
 }
 
 export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_color_gradient';
-  readonly category = 'static' as const;
   pointType: '1D' = '1D';
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
@@ -169,9 +168,9 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
 }
 
 export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_custom_color_gradient';
-  readonly category = 'static' as const;
   pointType: '1D' = '1D';
   readonly effectId = 'gradient_custom';
   readonly effectName = 'Static Custom Color Gradient';
@@ -199,9 +198,9 @@ export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMod
 }
 
 export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rotating_color_gradient';
-  readonly category = 'simple' as const;
   pointType: '1D' = '1D';
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
@@ -251,7 +250,6 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
 export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'alternating_color_fading';
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({
@@ -307,7 +305,7 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
 export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, PixelPoint1D> {
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'test_per_led';
-  readonly category = 'test' as const;
+  readonly purpose = EffectPurpose.Test;
   pointType: '1D' = '1D';
   isStateful: false = false;
   readonly effectId = 'test_per_led';
@@ -327,10 +325,12 @@ export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, Pix
 
 // Also called "Marquee" if it runs a bit faster
 export class TestAllLedsFlash implements EffectLoop<PixelPoint1D> {
+  // Toggles once per rendered frame. The loop phase does not control the flash cadence.
+  readonly timeBehavior = EffectTime.Ongoing;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'test_all_leds_flash';
   readonly isSpatiallyUniform = true;
-  readonly category = 'test' as const;
+  readonly purpose = EffectPurpose.Test;
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'test_all_leds_flash';
@@ -353,9 +353,9 @@ class TestAllLedsFlashLogic implements EffectLogic<AnimationMode.Loop, PixelPoin
 }
 
 export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rainbow_gradient';
-  readonly category = 'simple' as const;
   pointType: '1D' = '1D';
   readonly effectId = 'rainbow';
   readonly effectName = 'Rainbow Gradient 1D';
@@ -370,10 +370,12 @@ export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, Pi
 }
 
 export class MeteorEffect implements EffectLoop<PixelPoint1D> {
+  get usesRandomness(): boolean {
+    return this.palette.usesRandomness;
+  }
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'meteor';
   readonly supportsPixelGrouping = false;
-  readonly category = 'animated' as const;
   readonly customParams = new EffectParameterStorage();
   readonly fadeFactor = this.customParams.register({
     id: 'fade_factor',
@@ -459,9 +461,9 @@ class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, PixelPoint1D>
 }
 
 export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelPoint1D> {
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'twinkle';
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   readonly effectId = 'twinkle';
   readonly effectName = 'Twinkle';
@@ -495,9 +497,9 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelP
 }
 
 export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'ping_pong';
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   readonly effectId = 'ping_pong';
   readonly effectName = 'Ping Pong';
@@ -543,7 +545,7 @@ export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoin
 export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Static> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'test_rgb_picker';
-  readonly category = 'test' as const;
+  readonly purpose = EffectPurpose.Test;
   readonly effectId = 'test_rgb_picker';
   readonly effectName = 'Test RGB Picker';
   readonly skipInAutoRotate = true;
@@ -565,7 +567,7 @@ export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Stati
 export class TestColorPickerEffect extends BaseSameColorEffect<AnimationMode.Static> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'test_color_picker';
-  readonly category = 'test' as const;
+  readonly purpose = EffectPurpose.Test;
   readonly effectId = 'test_color_picker';
   readonly effectName = 'Test Color Picker';
   readonly skipInAutoRotate = true;

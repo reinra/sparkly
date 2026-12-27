@@ -7,14 +7,7 @@ import {
   ParameterValue,
   prefixParameterLayout,
 } from './EffectParameters';
-import {
-  AnimationMode,
-  EffectPreset,
-  PixelPoint1D,
-  PixelPoint2D,
-  type AnyEffect,
-  type EffectCategory,
-} from './effects/Effect';
+import { AnimationMode, EffectPreset, PixelPoint1D, PixelPoint2D, type AnyEffect } from './effects/Effect';
 import { BooleanEffectParameter, OptionEffectParameter, ParameterType, RangeEffectParameter } from './ParameterTypes';
 import { PixelLayout } from './render/PixelLayout';
 
@@ -198,10 +191,6 @@ export class EffectWrapper {
     return this.name;
   }
 
-  public getCategory(): EffectCategory {
-    return this.effect.category ?? 'animated';
-  }
-
   public setName(name: string): void {
     const trimmed = name.trim();
     if (trimmed.length === 0) {
@@ -225,7 +214,7 @@ export class EffectWrapper {
     this.mappingModeChangeListeners.delete(listener);
   }
 
-  private get supportsPixelGrouping(): boolean {
+  public get supportsPixelGrouping(): boolean {
     return (
       this.effect.pointType === '1D' && !this.effect.isSpatiallyUniform && this.effect.supportsPixelGrouping !== false
     );

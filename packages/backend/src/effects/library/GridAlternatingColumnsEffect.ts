@@ -12,7 +12,6 @@ const RED_BLUE = [hslColorValue(RED_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)];
 export class GridAlternatingColumnsEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint2DGrid> {
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'grid_alternating_columns';
-  readonly category = 'static';
   readonly pointType = '2D-grid';
   readonly parameters = new EffectParameterStorage();
   private readonly colors = this.parameters.register({

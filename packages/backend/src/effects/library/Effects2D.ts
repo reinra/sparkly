@@ -1,4 +1,4 @@
-import { RangeTrack } from '@sparkly/common';
+import { EffectContinuity, RangeTrack } from '@sparkly/common';
 import { ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, type RgbFloat, lerp, blend } from '../../color/ColorFloat';
 import { hslToRgbFloat, multiplyIntensity } from '../../color/Hsl';
@@ -16,9 +16,9 @@ import { NoiseGenerator } from '../util/NoiseUtils';
 import { createPaletteSection } from '../util/Palette';
 
 export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, PixelPoint2D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rainbow_gradient_2d';
-  readonly category = 'animated' as const;
   pointType: '2D' = '2D';
   readonly effectId = 'rainbow_2d';
   readonly effectName = 'Rainbow Gradient 2D';
@@ -33,9 +33,9 @@ export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, 
 }
 
 export class PulseScanner implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'pulse_scanner';
-  readonly category = 'animated' as const;
   pointType: '2D' = '2D';
   readonly isStateful: false = false;
   readonly effectId = 'pulse_scanner';
@@ -80,9 +80,10 @@ export class PulseScanner implements StatelessEffect<AnimationMode.Loop, PixelPo
 }
 
 export class Slime implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'slime';
-  readonly category = 'animated' as const;
   pointType: '2D' = '2D';
   readonly isStateful: false = false;
   readonly effectId = 'slime';
@@ -123,9 +124,10 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> 
 }
 
 export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, PixelPoint2D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'clouds';
-  readonly category = 'animated' as const;
   pointType: '2D' = '2D';
   readonly effectId = 'clouds';
   readonly effectName = 'Clouds';
@@ -160,9 +162,10 @@ export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, Pix
 }
 
 export class PlasmaEffect implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'plasma';
-  readonly category = 'animated' as const;
   pointType: '2D' = '2D';
   readonly isStateful: false = false;
   readonly effectId = 'plasma';

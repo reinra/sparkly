@@ -1,11 +1,12 @@
+import { EffectContinuity } from '@sparkly/common';
 import { type RgbFloat, BLACK, WHITE } from '../../color/ColorFloat';
 import { AnimationMode, type EffectSequence, PixelPoint2D, EffectLogic, type EffectContextSequence } from '../Effect';
 import { createBlackBuffer } from '../util/ArrayUtils';
 
 export class GravityFountainEffect implements EffectSequence<PixelPoint2D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'gravity_fountain';
-  readonly category = 'animated' as const;
   pointType: '2D' = '2D';
   readonly isStateful: true = true;
   readonly effectId = 'gravity_fountain';

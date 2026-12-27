@@ -1,4 +1,4 @@
-import { RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
+import { EffectContinuity, RangeTrack, type ParameterLayoutEntry } from '@sparkly/common';
 import { ParameterType } from '../../ParameterTypes';
 import { type RgbFloat, lerp } from '../../color/ColorFloat';
 import { BLUE_HSL_COLOR, GREEN_HSL_COLOR, RED_HSL_COLOR } from '../../color/Hsl';
@@ -31,9 +31,12 @@ export enum WaveBlendMode {
 }
 
 export class WaveEffect implements EffectLoop<PixelPoint1D> {
+  readonly spatialContinuity = EffectContinuity.Continuous;
+  get usesRandomness(): boolean {
+    return this.palette.usesRandomness;
+  }
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'wave';
-  readonly category = 'animated' as const;
   readonly customParams = new EffectParameterStorage();
   readonly numWaves = this.customParams.register({
     id: 'num_waves',

@@ -1,6 +1,14 @@
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
 import {
+  EffectAreaLayout,
+  EffectContinuity,
+  EffectPurpose,
+  EffectRandomness,
+  EffectSpace,
+  EffectTime,
+} from './EffectClassification.js';
+import {
   CURTAIN_LAYOUT_MODES,
   VIRTUAL_DEVICE_LED_COUNT,
   VIRTUAL_LAYOUT_ASPECT_RATIOS,
@@ -284,6 +292,19 @@ const EffectParameterSchema = z.discriminatedUnion('type', [
 
 const PixelPointTypeSchema = z.enum(['1D', '2D', '2D-grid', 'graph']);
 
+const EffectClassificationSchema = z.object({
+  time: z.nativeEnum(EffectTime),
+  space: z.nativeEnum(EffectSpace),
+  areaLayout: z.nativeEnum(EffectAreaLayout).nullable(),
+  continuity: z.nativeEnum(EffectContinuity).nullable(),
+  randomness: z.nativeEnum(EffectRandomness),
+  purpose: z.nativeEnum(EffectPurpose),
+  stateful: z.boolean(),
+  cycleReset: z.boolean(),
+  pixelGrouping: z.boolean(),
+  autoRotate: z.boolean(),
+});
+
 const EffectInfoSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -322,6 +343,7 @@ const DeviceInfoResponseSchema = z.object({
   /** Local output state for this Sparkly instance. */
   playback: z.enum(['idle', 'streaming', 'paused', 'movie']),
   effect: EffectInfoSchema.nullable(),
+  effectCycleSeconds: z.record(z.number()),
   parameters: z.array(EffectParameterSchema),
   parameterLayouts: z.record(z.nativeEnum(ParameterGroup), z.array(ParameterLayoutEntrySchema)).optional(),
 });
@@ -333,8 +355,8 @@ const GetInfoResponseSchema = z.object({
       id: z.string(),
       name: z.string(),
       canDelete: z.boolean(),
-      category: z.string().optional(),
       pointType: PixelPointTypeSchema,
+      classification: EffectClassificationSchema,
     })
   ),
 });
@@ -632,18 +654,10 @@ const DeviceModeSchema = z.object({
 
 export type DeviceMode = z.infer<typeof DeviceModeSchema>;
 
-const EffectCategorySchema = z.object({
-  key: z.string(),
-  label: z.string(),
-});
-
-export type EffectCategoryInfo = z.infer<typeof EffectCategorySchema>;
-
 const SystemInfoResponseSchema = z.object({
   buildDate: z.string().optional(),
   version: z.string().optional(),
   deviceModes: z.array(DeviceModeSchema),
-  effectCategories: z.array(EffectCategorySchema),
   changelog: z.string().optional(),
 });
 

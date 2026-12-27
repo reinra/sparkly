@@ -27,9 +27,9 @@ const EASING_PREFIX = 'easing.';
  * and color from the palette. Stars fade in and out using the configured easing.
  */
 export class StarsEffect implements EffectSequence<PixelPoint1D> {
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'stars';
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'stars';

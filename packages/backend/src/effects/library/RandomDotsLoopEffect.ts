@@ -25,9 +25,9 @@ const SEGMENT_COUNT = 2;
  * The last segment transitions back to the first snapshot, ensuring a seamless loop.
  */
 export class RandomDotsLoopEffect implements EffectLoop<PixelPoint1D> {
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'random_dots_loop';
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'random_dots_loop';

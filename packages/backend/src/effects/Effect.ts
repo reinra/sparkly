@@ -1,18 +1,15 @@
+import type { EffectClassification } from '@sparkly/common';
 import type { LedType } from '../color/Color8bit';
 import type { RgbFloat } from '../color/ColorFloat';
 import type { EffectParameterLayoutEntry, EffectParameterView, ParameterValue } from '../EffectParameters';
 
+/** Selects the timing inputs the renderer supplies to an effect. */
 export enum AnimationMode {
-  // Single frame.
-  // Phase or time is not provided as input.
+  /** Renders without time or phase. */
   Static = 'static',
-  // The effect loops continuously, with the phase parameter going from 0 to 1 over the course of each loop
-  // The effect itself defines the duration of each loop via getLoopDurationSeconds()
+  /** Receives a phase that wraps at the effect's loop duration. */
   Loop = 'loop',
-  // The effect progresses based on time, with the time_ms parameter increasing indefinitely.
-  // Phase is not provided as input.
-  // The effect can seamlessly loop but the longer it runs the nicer it looks.
-  // The effect may receive the duration of a full loop by the user/renderer. Memory contraints may limit the length.
+  /** Receives elapsed time and the time since the previous frame. */
   Sequence = 'sequence',
 }
 
@@ -111,22 +108,6 @@ export type EffectUnion<P extends PixelPoint> = EffectStatic<P> | EffectLoop<P> 
 /** Any effect regardless of animation mode or point type. */
 export type AnyEffect = Effect<AnimationMode, PixelPoint>;
 
-/** Effect category for grouping in the UI. */
-export type EffectCategory = 'animated' | 'simple' | 'static' | 'test';
-
-export interface EffectCategoryInfo {
-  key: EffectCategory;
-  label: string;
-}
-
-/** All effect categories in display order. Single source of truth for the backend API. */
-export const EFFECT_CATEGORIES: readonly EffectCategoryInfo[] = Object.freeze([
-  { key: 'animated', label: 'Animated' },
-  { key: 'simple', label: 'Simple' },
-  { key: 'static', label: 'Static' },
-  { key: 'test', label: 'Test' },
-]);
-
 export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   readonly animationMode: A;
   // Runtime type identifier for the generic parameter
@@ -141,8 +122,14 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   // Stable unique identifier for the effect class (used for persistence; must not change when renaming classes)
   readonly effectClassId: string;
 
-  // Category for grouping in the UI (defaults to 'animated' if not specified)
-  readonly category?: EffectCategory;
+  /** Override the visible time behavior when the defaults documented on EffectTime differ from the actual output. */
+  readonly timeBehavior?: EffectClassification['time'];
+  /** Set for nonuniform patterns that are continuous or mixed. Other nonuniform patterns default to discrete. */
+  readonly spatialContinuity?: NonNullable<EffectClassification['continuity']>;
+  /** True when randomness can affect output, including at initialization. Use a getter if settings control this. */
+  readonly usesRandomness?: boolean;
+  /** Set to Test for diagnostic effects. Defaults to Decorative. */
+  readonly purpose?: EffectClassification['purpose'];
 
   // Allow to change certain parameters of the effect at runtime (e.g. colors, etc.)
   readonly parameters?: EffectParameterView;
@@ -171,7 +158,7 @@ export interface EffectLoop<P extends PixelPoint> extends Effect<AnimationMode.L
 
 export interface EffectSequence<P extends PixelPoint> extends Effect<AnimationMode.Sequence, P> {
   readonly animationMode: AnimationMode.Sequence;
-  /** True if the effect naturally resets/cycles at non-deterministic intervals (e.g. flash-and-clear). */
+  /** True when the effect signals its own cycle boundary through cycleJustCompleted, at fixed or variable intervals. */
   readonly hasCycleReset?: boolean;
 }
 

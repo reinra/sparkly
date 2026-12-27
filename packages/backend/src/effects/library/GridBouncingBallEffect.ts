@@ -1,3 +1,4 @@
+import { EffectTime } from '@sparkly/common';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { createPresetFactoryForSingleParameter } from '../../EffectWrapper';
 import { ParameterType, type OptionEffectParameter } from '../../ParameterTypes';
@@ -15,12 +16,17 @@ import { createBlackBuffer, createShuffledIndices } from '../util/ArrayUtils';
 const BOUNCE_DURATION_MS = 1600;
 const TOP_STEP_DURATION_MS = 90;
 
-const ColumnMode = {
-  Incremental: 'incremental',
-  Random: 'random',
-} as const;
+enum ColumnMode {
+  Incremental = 'incremental',
+  Random = 'random',
+}
 
 export class GridBouncingBallEffect implements EffectSequence<PixelPoint2DGrid> {
+  // The number of columns and the selected mode fix the duration even when the column order is random.
+  readonly timeBehavior = EffectTime.Cyclic;
+  get usesRandomness(): boolean {
+    return this.usesRandomColumns;
+  }
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'grid_bouncing_ball';
   readonly pointType = '2D-grid';

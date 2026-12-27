@@ -18,7 +18,6 @@
           buildDate = new Date(body.buildDate).toISOString().replace('T', ' ').split('.')[0];
         }
         deviceStore.setDeviceModes(body.deviceModes);
-        deviceStore.setEffectCategories(body.effectCategories);
         deviceStore.setChangelog(body.changelog);
       }
     } catch (e) {

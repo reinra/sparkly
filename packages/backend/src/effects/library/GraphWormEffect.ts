@@ -1,4 +1,4 @@
-import { RangeTrack } from '@sparkly/common';
+import { EffectContinuity, RangeTrack } from '@sparkly/common';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { ParameterType, hslColorValue, type OptionEffectParameter } from '../../ParameterTypes';
 import { GREEN_HSL_COLOR, WHITE_HSL_COLOR } from '../../color/Hsl';
@@ -15,14 +15,20 @@ const DEFAULT_COLORS = [
 ];
 
 const CollisionMode = { PassThrough: 'pass-through', Bounce: 'bounce' } as const;
-const MovementStyle = { Stepped: 'stepped', Smooth: 'smooth' } as const;
+enum MovementStyle {
+  Stepped = 'stepped',
+  Smooth = 'smooth',
+}
 
 export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
+  get spatialContinuity(): EffectContinuity {
+    return this.smooth ? EffectContinuity.Mixed : EffectContinuity.Discrete;
+  }
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'graph_worm';
   readonly effectId = this.effectClassId;
   readonly effectName = 'Graph Worm';
-  readonly category = 'animated';
   readonly pointType = 'graph';
   readonly isStateful = true;
   readonly parameters = new EffectParameterStorage();

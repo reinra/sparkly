@@ -1,5 +1,5 @@
 import { effects, cloneEffect, deleteEffect, resetEffect, selectNextAutoRotateEffect } from './effects/EffectLibrary';
-import { EFFECT_CATEGORIES, type EffectCategoryInfo } from './effects/Effect';
+import { classifyEffect, getEffectCycleSeconds } from './effects/EffectClassifier';
 import { markDirty } from './StateManager';
 import { TaskExecutor } from './TaskExecutor';
 import {
@@ -14,7 +14,7 @@ import {
   getVirtualDevice,
 } from './DeviceList';
 import type { EffectWrapper } from './EffectWrapper';
-import type { DeviceInfo, DiscoveredDevice } from '@sparkly/common';
+import type { DeviceInfo, DiscoveredDevice, EffectClassification } from '@sparkly/common';
 import { CURTAIN_210, type VirtualDeviceKind, type VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
 import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
 import { logger, logError } from './logger';
@@ -87,7 +87,6 @@ export interface SystemInfo {
   buildDate: string;
   version: string;
   deviceModes: typeof DEVICE_MODES;
-  effectCategories: EffectCategoryInfo[];
   changelog?: string;
 }
 
@@ -95,8 +94,8 @@ export interface EffectSummary {
   id: string;
   name: string;
   canDelete: boolean;
-  category: string;
   pointType: PixelPointType;
+  classification: EffectClassification;
 }
 
 export interface InfoResult {
@@ -244,7 +243,6 @@ export class DeviceService {
       buildDate: typeof BUILD_DATE !== 'undefined' ? BUILD_DATE : process.env.BUILD_DATE || new Date().toISOString(),
       version: process.env.npm_package_version || '1.0.0',
       deviceModes: DEVICE_MODES,
-      effectCategories: [...EFFECT_CATEGORIES],
       changelog: loadChangelog(),
     };
   }
@@ -265,6 +263,7 @@ export class DeviceService {
           connectionStatus: device.connectionStatus,
           playback: this.getPlayback(device),
           effect: null,
+          effectCycleSeconds: {},
           parameters: [],
         });
         continue;
@@ -285,6 +284,15 @@ export class DeviceService {
       if (currentEffect && ledCount && currentEffect.effect.animationMode === AnimationMode.Loop) {
         const { pixelCount } = currentEffect.getPixelLayout(ledCount);
         loopDurationSeconds = (currentEffect.effect as EffectLoop<PixelPoint>).getLoopDurationSeconds(pixelCount);
+      }
+
+      const effectCycleSeconds: Record<string, number> = Object.create(null);
+      if (ledCount) {
+        for (const [id, wrapper] of Object.entries(effects)) {
+          if (!device.supportsEffect(wrapper.effect)) continue;
+          const seconds = getEffectCycleSeconds(wrapper, ledCount);
+          if (seconds !== undefined) effectCycleSeconds[id] = seconds;
+        }
       }
 
       deviceList.push({
@@ -308,6 +316,7 @@ export class DeviceService {
               ...(loopDurationSeconds !== undefined && { loop_duration_seconds: loopDurationSeconds }),
             }
           : null,
+        effectCycleSeconds,
         parameters: (await device.getParameters())
           .list()
           .filter((p) => !p.hidden && device.supportsParameter(p.id))
@@ -329,8 +338,8 @@ export class DeviceService {
         id,
         name: effect.getName(),
         canDelete: effect.canDelete,
-        category: effect.getCategory(),
         pointType: effect.effect.pointType,
+        classification: classifyEffect(effect),
       })),
     };
   }

@@ -9,7 +9,16 @@
   import DeleteEffectDialog from '../../../components/DeleteEffectDialog.svelte';
   import RemoveDeviceDialog from '../../../components/RemoveDeviceDialog.svelte';
   import { deviceStore } from '../../../stores/DeviceStore.svelte';
-  import { groupIndexedEffectsByCategory, isEffectAvailable } from '../../../utils/EffectGrouping';
+  import EffectFilterPanel from '../../../components/EffectFilterPanel.svelte';
+  import EffectTraits from '../../../components/EffectTraits.svelte';
+  import {
+    getEffectRequirement,
+    isEffectAvailable,
+    matchesEffectSelections,
+    toggleEffectSelection,
+    type EffectFilterKey,
+    type EffectSelections,
+  } from '../../../utils/EffectFilters';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { ParameterGroup } from '@sparkly/common';
@@ -23,10 +32,10 @@
   let selectedEffectIndex = $state(0);
   let effectElements: HTMLButtonElement[] = [];
   let effectSearchQuery = $state('');
-  let selectedCategories = $state(new Set<string>());
-  let allCategoriesSelected = $derived(
-    selectedCategories.size === 0 || selectedCategories.size === deviceStore.effectCategories.length
-  );
+  let effectSelections = $state<EffectSelections>({});
+  let minSeconds = $state<number | undefined>(undefined);
+  let maxSeconds = $state<number | undefined>(undefined);
+  let showIncompatible = $state(false);
   let showMovieDialog = $state(false);
   let showRemoveDialog = $state(false);
   let showDeleteEffectDialog = $state(false);
@@ -40,28 +49,27 @@
   let deviceParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.DEVICE));
   let effectParams = $derived((device?.parameters || []).filter((p) => p.group === ParameterGroup.EFFECT));
 
-  // Filtered effects preserving original indices for selection/operations
-  let filteredEffects = $derived(
-    effects
-      .map((effect, index) => ({ effect, index }))
-      .filter(({ effect }) => {
-        // Category filter (empty set = all visible)
-        if (selectedCategories.size > 0 && !allCategoriesSelected) {
-          const cat = effect.category ?? 'animated';
-          if (!selectedCategories.has(cat)) return false;
-        }
-        // Text search filter
-        if (effectSearchQuery.trim()) {
-          return effect.name.toLowerCase().includes(effectSearchQuery.trim().toLowerCase());
-        }
-        return true;
-      })
+  let activeCatalogEffect = $derived(deviceStore.effects.find((effect) => effect.id === device?.effect?.id));
+  let availableIndices = $derived(new Map(effects.map((effect, index) => [effect.id, index])));
+  let catalogEntries = $derived(
+    deviceStore.effects.map((effect) => ({ effect, index: availableIndices.get(effect.id) }))
   );
-
-  let isFiltering = $derived(!allCategoriesSelected || effectSearchQuery.trim().length > 0);
-
-  // Grouped view of filtered effects for rendering with category headers
-  let groupedFilteredEffects = $derived(groupIndexedEffectsByCategory(filteredEffects, deviceStore.effectCategories));
+  let hasDurationFilter = $derived(minSeconds != null || maxSeconds != null);
+  let filteredEntries = $derived(
+    catalogEntries.filter(({ effect, index }) => {
+      if (index == null && !showIncompatible) return false;
+      if (!matchesEffectSelections(effect.classification, effectSelections)) return false;
+      if (!effect.name.toLowerCase().includes(effectSearchQuery.trim().toLowerCase())) return false;
+      if (!hasDurationFilter) return true;
+      const seconds = device?.effectCycleSeconds[effect.id];
+      return seconds != null && seconds >= (minSeconds ?? 0) && seconds <= (maxSeconds ?? Infinity);
+    })
+  );
+  let filteredEffects = $derived(filteredEntries.filter((entry) => entry.index != null));
+  let focusableEffectIndex = $derived(
+    filteredEffects.some(({ index }) => index === selectedEffectIndex) ? selectedEffectIndex : filteredEffects[0]?.index
+  );
+  let resultScopeCount = $derived(showIncompatible ? catalogEntries.length : effects.length);
 
   // Check for active movie task on mount / device change
   $effect(() => {
@@ -301,41 +309,34 @@
       }
 
       const newOriginalIndex = filteredEffects[newFilteredIndex].index;
+      if (newOriginalIndex == null) return;
       selectEffect(newOriginalIndex);
       // Keep focus on the newly selected effect button
       setTimeout(() => effectElements[newOriginalIndex]?.focus(), 0);
     }
   }
 
-  function toggleCategory(key: string) {
-    const next = new Set(selectedCategories);
-    if (next.has(key)) {
-      next.delete(key);
-    } else {
-      next.add(key);
-    }
-    // If all are now selected, clear the set (= show all)
-    if (next.size === deviceStore.effectCategories.length) {
-      selectedCategories = new Set();
-    } else {
-      selectedCategories = next;
-    }
+  function toggleFilter(key: EffectFilterKey, value: string) {
+    effectSelections = toggleEffectSelection(effectSelections, key, value);
   }
 
-  function resetCategoryFilter() {
-    selectedCategories = new Set();
+  function resetFilters() {
+    effectSelections = {};
+    minSeconds = undefined;
+    maxSeconds = undefined;
+    showIncompatible = false;
   }
 
   function handleSearchKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       effectSearchQuery = '';
-      selectedCategories = new Set();
+      resetFilters();
       (event.target as HTMLInputElement).blur();
     } else if (event.key === 'ArrowDown' && filteredEffects.length > 0) {
       event.preventDefault();
       // Jump focus into the effects list
       const firstOriginalIndex = filteredEffects[0].index;
-      effectElements[firstOriginalIndex]?.focus();
+      if (firstOriginalIndex != null) effectElements[firstOriginalIndex]?.focus();
     }
   }
 
@@ -548,21 +549,15 @@
             <strong>Type:</strong>
             <span>{device.effect?.type ?? '—'}</span>
           </div>
-          <div class="info-item">
-            <strong>Point Type:</strong>
-            <span>{device.effect?.pointType ?? '—'}</span>
-          </div>
-          <div class="info-item">
-            <strong>Animation Type:</strong>
-            <span>{device.effect?.animationMode ?? '—'}</span>
-          </div>
-          {#if device.effect?.loop_duration_seconds != null}
-            <div class="info-item">
-              <strong>Loop Duration:</strong>
-              <span>{device.effect.loop_duration_seconds.toFixed(2)}s</span>
-            </div>
-          {/if}
         </div>
+
+        {#if activeCatalogEffect}
+          <EffectTraits
+            classification={activeCatalogEffect.classification}
+            cycleSeconds={device.effectCycleSeconds[activeCatalogEffect.id]}
+            detailed
+          />
+        {/if}
 
         {#if effectParams.length}
           <EffectParameters
@@ -578,63 +573,62 @@
 
       <div class="effects-section">
         <h3>Effects</h3>
-        <div class="category-filters">
-          {#each deviceStore.effectCategories as cat (cat.key)}
-            <button
-              class="category-pill"
-              class:active={selectedCategories.size === 0 || selectedCategories.has(cat.key)}
-              onclick={() => toggleCategory(cat.key)}
-            >
-              {cat.label}
-            </button>
-          {/each}
-          {#if !allCategoriesSelected}
-            <button class="category-pill reset" onclick={resetCategoryFilter} title="Show all categories">All</button>
-          {/if}
-        </div>
         <div class="effects-search">
           <input
             type="text"
             class="effects-search-input"
-            placeholder="Filter effects…"
+            aria-label="Search effects"
+            placeholder="Search effects…"
             bind:value={effectSearchQuery}
             onkeydown={handleSearchKeyDown}
           />
           {#if effectSearchQuery.trim()}
             <button class="search-clear-button" onclick={() => (effectSearchQuery = '')} title="Clear filter">✕</button>
           {/if}
-          <span class="effects-count">{filteredEffects.length}{isFiltering ? ` / ${effects.length}` : ''}</span>
+          <span class="effects-count">{filteredEntries.length} / {resultScopeCount}</span>
         </div>
-        <p class="hint">↑↓ navigate effects | ←→ adjust params | Escape clears filter</p>
+        <EffectFilterPanel
+          selections={effectSelections}
+          toggle={toggleFilter}
+          reset={resetFilters}
+          bind:minSeconds
+          bind:maxSeconds
+          bind:showIncompatible
+        />
+        <p class="hint">↑↓ navigate effects | ←→ adjust params | Escape clears filters</p>
         <div class="effects-list">
-          {#each groupedFilteredEffects as group}
-            <div class="effect-category-header">{group.label}</div>
-            {#each group.entries as { effect, index: originalIndex } (effect.id)}
+          {#each filteredEntries as { effect, index } (effect.id)}
+            {@const active = device.effect?.id === effect.id}
+            {#snippet row()}
+              <span class="effect-summary">
+                <span class="effect-title">
+                  <span class="effect-name">{effect.name}</span>
+                  {#if active}<span class="active-badge">Active</span>{/if}
+                </span>
+                <EffectTraits classification={effect.classification} />
+              </span>
+            {/snippet}
+            {#if index != null}
               <button
-                bind:this={effectElements[originalIndex]}
+                bind:this={effectElements[index]}
                 class="effect-item"
-                class:selected={originalIndex === selectedEffectIndex}
-                class:active={device.effect?.id === effect.id}
-                onclick={() => selectEffect(originalIndex)}
+                class:selected={index === selectedEffectIndex}
+                class:active
+                onclick={() => selectEffect(index)}
                 onkeydown={handleKeyDown}
-                tabindex={originalIndex === selectedEffectIndex ? 0 : -1}
+                tabindex={index === focusableEffectIndex ? 0 : -1}
               >
-                <span class="effect-name">{effect.name}</span>
-                <span class="active-badge" class:visible={device.effect?.id === effect.id}>Active</span>
+                {@render row()}
               </button>
-            {/each}
+            {:else}
+              <div class="effect-item unavailable">
+                {@render row()}
+                <span class="effect-requirement">{getEffectRequirement(effect)}</span>
+              </div>
+            {/if}
+          {:else}
+            <p class="no-results">No effects match these filters.</p>
           {/each}
-          {#if filteredEffects.length === 0 && isFiltering}
-            <p class="no-results">
-              {#if !allCategoriesSelected && !effectSearchQuery.trim()}
-                No effects in the selected {selectedCategories.size === 1 ? 'category' : 'categories'}
-              {:else if effectSearchQuery.trim()}
-                No effects match "{effectSearchQuery.trim()}"
-              {:else}
-                No categories selected
-              {/if}
-            </p>
-          {/if}
         </div>
       </div>
 
@@ -814,60 +808,6 @@
     box-shadow: 0 2px 8px rgba(211, 47, 47, 0.3);
   }
 
-  .category-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .category-pill {
-    padding: 0.15rem 0.55rem;
-    font-size: 0.75rem;
-    border: 1px solid var(--color-border-swatch);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    transition: all 0.15s;
-    line-height: 1.4;
-    box-shadow: none;
-    width: auto;
-  }
-
-  .category-pill:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
-    background: transparent;
-    transform: none;
-    box-shadow: none;
-  }
-
-  .category-pill.active {
-    background: var(--color-accent);
-    border-color: var(--color-accent);
-    color: white;
-  }
-
-  .category-pill.active:hover {
-    background: var(--color-accent-hover);
-    border-color: var(--color-accent-hover);
-    transform: none;
-    box-shadow: none;
-  }
-
-  .category-pill.reset {
-    border-style: dashed;
-    color: var(--color-text-dim);
-    width: auto;
-  }
-
-  .category-pill.reset:hover {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
-    background: transparent;
-  }
-
   .effects-search {
     display: flex;
     align-items: center;
@@ -939,10 +879,9 @@
   }
 
   .effect-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem 1rem;
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.6rem 0.85rem;
     background: var(--color-bg-subtle);
     border: 2px solid transparent;
     border-radius: 6px;
@@ -953,21 +892,28 @@
     color: var(--color-text-primary);
   }
 
-  .effect-category-header {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  .effect-summary {
+    display: grid;
+    min-width: 0;
+    gap: 0.3rem;
+  }
+
+  .effect-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.5rem;
+  }
+
+  .effect-item.unavailable {
+    cursor: default;
+  }
+
+  .effect-requirement {
     color: var(--color-text-muted);
-    padding: 0.5rem 0.25rem 0.15rem;
-    margin-top: 0.25rem;
+    font-size: 0.8rem;
   }
-
-  .effect-category-header:first-child {
-    margin-top: 0;
-  }
-
-  .effect-item:hover:not(:disabled) {
+  button.effect-item:hover:not(:disabled) {
     background: var(--color-bg-muted);
     border-color: var(--color-accent);
   }
@@ -978,12 +924,12 @@
   }
 
   .effect-item.active {
-    background: var(--color-accent);
-    color: white;
+    background: var(--color-accent-bg);
+    border-color: var(--color-accent);
   }
 
   .effect-item.active:hover:not(:disabled) {
-    background: var(--color-accent-hover);
+    background: var(--color-accent-bg-hover);
   }
 
   .effect-item:disabled {
@@ -992,8 +938,8 @@
   }
 
   .effect-name {
-    font-weight: 500;
-    white-space: nowrap;
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .info-item-name {
@@ -1041,16 +987,12 @@
   }
 
   .active-badge {
-    background: rgba(255, 255, 255, 0.3);
-    padding: 0.25rem 0.75rem;
-    border-radius: 12px;
-    font-size: 0.85rem;
+    background: light-dark(#ffe0d2, #5b2b1c);
+    color: light-dark(#842e12, #ffd1bf);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    visibility: hidden;
-  }
-
-  .active-badge.visible {
-    visibility: visible;
   }
 
   button {

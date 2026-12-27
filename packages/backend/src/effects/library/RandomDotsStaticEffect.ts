@@ -25,9 +25,9 @@ const PALETTE_PREFIX = 'palette.';
  * Coverage controls what percentage of LEDs are lit.
  */
 export class RandomDotsStaticEffect implements EffectStatic<PixelPoint1D> {
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'random_dots_static';
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly effectId = 'random_dots_static';

@@ -3,7 +3,6 @@ import { EffectParameterView } from '../EffectParameters';
 import {
   AnimationMode,
   type Effect,
-  type EffectCategory,
   type EffectContextGeneric,
   type EffectLogic,
   type PixelPoint,
@@ -41,7 +40,6 @@ export abstract class BaseSameColorEffect<A extends AnimationMode>
 {
   abstract readonly animationMode: A;
   abstract readonly effectClassId: string;
-  category?: EffectCategory;
   pointType: '1D' = '1D';
   readonly isSpatiallyUniform = true;
   isStateful: boolean = false;
@@ -57,7 +55,6 @@ export abstract class PerPixelEffect<A extends AnimationMode, P extends PixelPoi
 {
   abstract readonly animationMode: A;
   abstract readonly effectClassId: string;
-  category?: EffectCategory;
   abstract readonly pointType: PixelPointType;
   isStateful: boolean = false;
   parameters?: EffectParameterView;

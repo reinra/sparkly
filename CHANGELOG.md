@@ -5,6 +5,8 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-21
 
+- Browse effects in one searchable list. Combine filters for time behavior, space, pattern continuity, randomness, and purpose. Surface effects can be narrowed to XY, Curtain, or Graph layouts.
+- Effect rows show compact, color-coded labels, with tooltips and more detail for the active effect. The time filter distinguishes static patterns, fixed cycles, event-triggered restarts, and ongoing animations.
 - Device and effect controls now use collapsible sections for related settings, including Palette, Color correction, and Fade behavior. Sparkly remembers which sections you open or close in your browser.
 - Movie settings are now a section under Device. Send Movie stays visible on supported devices, and Sequence length appears under Auto-rotate effects while movie-length rotation is active.
 - Fixed drag-to-reorder for HSL and RGB colors in effect settings.

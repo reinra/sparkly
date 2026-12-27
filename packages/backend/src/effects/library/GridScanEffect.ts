@@ -1,3 +1,4 @@
+import { EffectPurpose } from '@sparkly/common';
 import { BLACK, WHITE, type RgbFloat } from '../../color/ColorFloat';
 import {
   AnimationMode,
@@ -15,7 +16,7 @@ abstract class GridScanEffect
   abstract readonly effectId: string;
   abstract readonly effectName: string;
   protected abstract readonly axis: 'row' | 'column';
-  readonly category = 'test';
+  readonly purpose = EffectPurpose.Test;
   readonly pointType = '2D-grid';
   readonly isStateful = false;
   readonly skipInAutoRotate = true;

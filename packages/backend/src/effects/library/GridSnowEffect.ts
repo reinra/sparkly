@@ -15,6 +15,7 @@ const FADE_DURATION_MS = 2000;
 const FULL_WEIGHT = 100;
 
 export class GridSnowEffect implements EffectSequence<PixelPoint2DGrid> {
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'grid_snow';
   readonly effectId = this.effectClassId;

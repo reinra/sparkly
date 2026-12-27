@@ -8,7 +8,6 @@ export class GraphDegreeEffect implements StatelessEffect<AnimationMode.Static, 
   readonly effectClassId = 'graph_degree';
   readonly effectId = 'graph_degree';
   readonly effectName = 'Graph Degree';
-  readonly category = 'static';
   readonly pointType = 'graph';
   readonly isStateful = false;
 

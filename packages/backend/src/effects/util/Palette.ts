@@ -246,6 +246,16 @@ export class PaletteParameters {
   );
 
   public palette: Palette = this.newPalette();
+
+  get usesRandomness(): boolean {
+    return (
+      this.palette instanceof RandomMultiplePalette ||
+      this.palette instanceof RandomSaturatedHslPalette ||
+      this.palette instanceof RandomColorPalette ||
+      this.palette instanceof RotatingRainbowPalette
+    );
+  }
+
   onUpdate(): void {
     this.color.hidden = this.shouldHideColorParameter();
     this.colors.hidden = this.shouldHideColorsParameter();

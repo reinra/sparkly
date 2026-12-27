@@ -13,9 +13,9 @@ import { createBlackBuffer } from '../util/ArrayUtils';
 import { createPaletteSection } from '../util/Palette';
 
 abstract class BaseRainEffect implements EffectSequence<PixelPoint1D> {
+  readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   abstract readonly effectClassId: string;
-  readonly category = 'animated' as const;
   pointType: '1D' = '1D';
   isStateful: boolean = true;
   readonly parameters = new EffectParameterStorage();

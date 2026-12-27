@@ -7,7 +7,7 @@
   import SendMovieDialog from './SendMovieDialog.svelte';
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
-  import { groupEffectsByCategory, isEffectAvailable } from '../utils/EffectGrouping';
+  import { isEffectAvailable } from '../utils/EffectFilters';
 
   interface Props {
     device: GetInfoResponse['devices'][0];
@@ -205,12 +205,8 @@
         {#snippet effectPicker()}
           <select aria-label="Sparkly effect" value={effect?.id ?? ''} onchange={updateEffect} disabled={updating}>
             <option value="">(None)</option>
-            {#each groupEffectsByCategory(availableEffects, deviceStore.effectCategories) as group}
-              <optgroup label={group.label}>
-                {#each group.effects as eff}
-                  <option value={eff.id}>{eff.name}</option>
-                {/each}
-              </optgroup>
+            {#each availableEffects as eff (eff.id)}
+              <option value={eff.id}>{eff.name}</option>
             {/each}
           </select>
         {/snippet}

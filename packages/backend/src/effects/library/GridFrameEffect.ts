@@ -1,3 +1,4 @@
+import { EffectPurpose } from '@sparkly/common';
 import { BLACK, WHITE, type RgbFloat } from '../../color/ColorFloat';
 import { AnimationMode, type EffectContextStatic, type PixelPoint2DGrid } from '../Effect';
 import type { StatelessEffect } from '../BaseEffects';
@@ -7,7 +8,7 @@ export class GridFrameEffect implements StatelessEffect<AnimationMode.Static, Pi
   readonly effectClassId = 'grid_frame';
   readonly effectId = 'grid_frame';
   readonly effectName = 'Grid Frame and Diagonals';
-  readonly category = 'test';
+  readonly purpose = EffectPurpose.Test;
   readonly pointType = '2D-grid';
   readonly isStateful = false;
   readonly skipInAutoRotate = true;
