@@ -1,0 +1,5 @@
+# Twinkly Configuration
+# Copy this file to config.toml in the project root and add your device IP addresses.
+
+[[device]]
+ip = "192.168.0.100"

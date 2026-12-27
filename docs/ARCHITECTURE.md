@@ -45,7 +45,9 @@ The separation prevents accidental cross-imports:
 
 ## Configuration
 
-Device configuration is managed through the web interface. The backend persists device settings to `packages/backend/config.toml` automatically.
+Device configuration is managed through the web interface. In development, the backend reads and saves `config.toml` and `state.json` in the project root. The state backup (`state.backup.json`) and temporary save file (`state.tmp.json`) are also stored there.
+
+To retain settings from an older checkout, move `config.toml`, `state.json`, and `state.backup.json` from `packages/backend/` to the project root. For a fresh setup, use `config.toml.example` as a starting point.
 
 ## Technology Stack
 

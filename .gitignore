@@ -13,4 +13,8 @@ build/
 packages/backend/src/generated/
 packages/backend/state.backup.json
 packages/backend/state.json
+packages/backend/state.tmp.json
+/state.json
+/state.backup.json
+/state.tmp.json
 packages/frontend/src/lib/i18n/translations.generated.ts

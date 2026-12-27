@@ -42,7 +42,7 @@ const ConfigSchema = z.object({
 export type Config = z.infer<typeof ConfigSchema>;
 
 export function getConfigPath(): string {
-  return isBundledExecutable ? join(process.cwd(), 'config.toml') : join(__dirname, '..', 'config.toml');
+  return isBundledExecutable ? join(process.cwd(), 'config.toml') : join(__dirname, '../../..', 'config.toml');
 }
 
 export function loadConfig(): Config {
