@@ -2,7 +2,7 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import '../styles/effect-value-colors.css';
-  import { EffectPurpose, type EffectClassification } from '@sparkly/common';
+  import { EffectPurpose, type EffectClassification, type EffectInfo } from '@sparkly/common';
   import EffectTraitIcon from './EffectTraitIcon.svelte';
   import {
     advancedEffectFilterFields,
@@ -22,10 +22,12 @@
     classification,
     detailed = false,
     cycleSeconds,
+    effect,
   }: {
-    classification: EffectClassification;
+    classification?: EffectClassification;
     detailed?: boolean;
     cycleSeconds?: number;
+    effect?: Pick<EffectInfo, 'id' | 'type'> | null;
   } = $props();
 
   let visibleFields = $derived(
@@ -33,16 +35,26 @@
       ? [...effectFilterFields, ...advancedEffectFilterFields]
       : effectFilterFields.filter(({ key }) =>
           key === 'space'
-            ? !classification.areaLayout
-            : key !== 'purpose' || classification.purpose === EffectPurpose.Test
+            ? !classification?.areaLayout
+            : key !== 'purpose' || classification?.purpose === EffectPurpose.Test
         )
   );
 </script>
 
 {#if detailed}
   <dl class="details">
+    {#if effect !== undefined}
+      <div>
+        <dt>ID</dt>
+        <dd>{effect?.id ?? t('devices.id.none')}</dd>
+      </div>
+      <div>
+        <dt>{t('devices.id.type')}</dt>
+        <dd>{effect?.type ?? '—'}</dd>
+      </div>
+    {/if}
     {#each visibleFields as field (field.key)}
-      {@const option = getEffectOption(field, classification)}
+      {@const option = classification && getEffectOption(field, classification)}
       {#if option}
         <div>
           <dt title={t(field.description)}>{t(field.label)}</dt>
@@ -67,7 +79,7 @@
       </div>
     {/if}
   </dl>
-{:else}
+{:else if classification}
   <span class="values">
     {#each visibleFields as field (field.key)}
       {@const option = getEffectOption(field, classification)}
@@ -127,6 +139,7 @@
   }
   dd {
     margin: 0.15rem 0 0;
+    overflow-wrap: anywhere;
   }
   .details .value {
     white-space: normal;

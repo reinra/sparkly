@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { backendClient } from '../../../FrontendApiClient';
@@ -28,6 +29,7 @@
 
   const i18n = useI18n();
   const { t } = i18n;
+  const effectDetailsPreferenceKey = 'sparkly:effect-details-expanded';
 
   let deviceId = $derived(page.params.id);
   let device = $derived(deviceStore.getDevice(deviceId));
@@ -47,6 +49,7 @@
   let showMovieDialog = $state(false);
   let showRemoveDialog = $state(false);
   let showDeleteEffectDialog = $state(false);
+  let effectDetailsExpanded = $state(false);
   let editingEffectName = $state(false);
   let editEffectNameValue = $state('');
   let effectNameEdited = $state(false);
@@ -77,6 +80,26 @@
     filteredEffects.some(({ index }) => index === selectedEffectIndex) ? selectedEffectIndex : filteredEffects[0]?.index
   );
   let resultScopeCount = $derived(showIncompatible ? catalogEntries.length : effects.length);
+
+  onMount(() => {
+    try {
+      effectDetailsExpanded = localStorage.getItem(effectDetailsPreferenceKey) === 'true';
+    } catch {
+      // Storage can be unavailable in the browser.
+    }
+  });
+
+  function handleEffectDetailsToggle(event: Event & { currentTarget: HTMLDetailsElement }) {
+    const expanded = event.currentTarget.open;
+    if (expanded === effectDetailsExpanded) return;
+
+    effectDetailsExpanded = expanded;
+    try {
+      localStorage.setItem(effectDetailsPreferenceKey, String(expanded));
+    } catch {
+      // The details remain usable when storage is unavailable.
+    }
+  }
 
   // Check for active movie task on mount / device change
   $effect(() => {
@@ -529,54 +552,46 @@
             {t('devices.id.delete')}
           </button>
         </div>
-        <div class="info-list">
-          <div class="info-item">
-            <strong>ID:</strong>
-            <span>{device.effect?.id ?? t('devices.id.none')}</span>
-          </div>
-          <div class="info-item info-item-name">
-            <strong>{t('devices.id.name')}</strong>
-            {#if editingEffectName}
-              <textarea
-                class="rename-input"
-                bind:this={renameTextarea}
-                bind:value={editEffectNameValue}
-                oninput={() => (effectNameEdited = true)}
-                onkeydown={handleRenameKeyDown}
-                onblur={saveEffectName}
-                maxlength="64"
-                rows="2"
-              ></textarea>
-            {:else}
-              <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <span
-                class="effect-name-editable"
-                ondblclick={startEditEffectName}
-                title={t('devices.id.doubleClickToRename')}>{device.effect?.name ?? '—'}</span
+        <div class="info-item info-item-name">
+          <strong>{t('devices.id.name')}</strong>
+          {#if editingEffectName}
+            <textarea
+              class="rename-input"
+              bind:this={renameTextarea}
+              bind:value={editEffectNameValue}
+              oninput={() => (effectNameEdited = true)}
+              onkeydown={handleRenameKeyDown}
+              onblur={saveEffectName}
+              maxlength="64"
+              rows="2"
+            ></textarea>
+          {:else}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <span
+              class="effect-name-editable"
+              ondblclick={startEditEffectName}
+              title={t('devices.id.doubleClickToRename')}>{device.effect?.name ?? '—'}</span
+            >
+            {#if device.effect}
+              <button
+                class="rename-button"
+                onclick={startEditEffectName}
+                disabled={updating}
+                title={t('devices.id.renameEffect')}>✏️</button
               >
-              {#if device.effect}
-                <button
-                  class="rename-button"
-                  onclick={startEditEffectName}
-                  disabled={updating}
-                  title={t('devices.id.renameEffect')}>✏️</button
-                >
-              {/if}
             {/if}
-          </div>
-          <div class="info-item">
-            <strong>{t('devices.id.type')}</strong>
-            <span>{device.effect?.type ?? '—'}</span>
-          </div>
+          {/if}
         </div>
 
-        {#if activeCatalogEffect}
+        <details class="effect-details" open={effectDetailsExpanded} ontoggle={handleEffectDetailsToggle}>
+          <summary>{t('devices.id.effectDetails')}</summary>
           <EffectTraits
-            classification={activeCatalogEffect.classification}
-            cycleSeconds={device.effectCycleSeconds[activeCatalogEffect.id]}
+            effect={device.effect}
+            classification={activeCatalogEffect?.classification}
+            cycleSeconds={activeCatalogEffect && device.effectCycleSeconds[activeCatalogEffect.id]}
             detailed
           />
-        {/if}
+        </details>
 
         {#if effectParams.length}
           <EffectParameters
@@ -738,8 +753,18 @@
     margin-bottom: 1.5rem;
   }
 
-  .effect-info-section .info-list {
-    gap: 0.3rem;
+  .effect-details {
+    margin-block: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.375rem;
+    background: var(--color-bg-subtle);
+    padding-inline: 0.5rem;
+  }
+
+  .effect-details summary {
+    padding-block: 0.35rem;
+    font-weight: 600;
+    cursor: pointer;
   }
 
   .info-item {
@@ -971,6 +996,11 @@
 
   .info-item-name {
     align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .info-item-name strong {
+    min-width: 0;
   }
 
   .effect-name-editable {

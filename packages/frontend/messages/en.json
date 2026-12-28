@@ -635,6 +635,10 @@
     "text": "Double-click to rename",
     "context": "Used as tooltip in the devices / id page or layout."
   },
+  "devices.id.effectDetails": {
+    "text": "Effect details",
+    "context": "Expandable heading for the effect ID, type, and traits on the device page."
+  },
   "devices.id.effectInfo": {
     "text": "Effect Info",
     "context": "Used as visible interface text in the devices / id page or layout."
@@ -700,7 +704,7 @@
     "context": "Used as visible interface text in the devices / id page or layout."
   },
   "devices.id.type": {
-    "text": "Type:",
+    "text": "Type",
     "context": "Used as visible interface text in the devices / id page or layout."
   },
   "devices.id.unreachable": {
