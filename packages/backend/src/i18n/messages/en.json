@@ -291,6 +291,14 @@
     "text": "Coverage",
     "context": "Label for the percentage of LEDs lit by an effect."
   },
+  "effectParameters.common.darkAreas.description": {
+    "text": "Controls how much of the pattern fades to black. At 0% there are no dark areas. At 100% all LEDs are off.",
+    "context": "Tooltip for dark areas that move independently of the effect's colors."
+  },
+  "effectParameters.common.darkAreas.label": {
+    "text": "Dark Areas",
+    "context": "Label of a slider that expands moving black areas in a color pattern."
+  },
   "effectParameters.common.easing.label": {
     "text": "Easing",
     "context": "Label for the choice of transition curve used by an animation."
@@ -1063,6 +1071,10 @@
     "text": "Plasma",
     "context": "An animated plasma-like color pattern over a two-dimensional LED layout."
   },
+  "effects.plasmaContinuous.name": {
+    "text": "Plasma (continuous)",
+    "context": "Library entry for Plasma with no fixed cycle during live playback."
+  },
   "effects.pulseScanner.name": {
     "text": "Pulse Scanner 2D",
     "context": "A moving light pulse scans across a two-dimensional LED layout."
@@ -1118,6 +1130,10 @@
   "effects.slime.name": {
     "text": "Slime",
     "context": "Organic, moving noise pattern resembling slime on a two-dimensional surface."
+  },
+  "effects.slimeContinuous.name": {
+    "text": "Slime (continuous)",
+    "context": "Library entry for Slime with no fixed cycle during live playback."
   },
   "effects.smoothRainbow.name": {
     "text": "Smooth Rainbow",

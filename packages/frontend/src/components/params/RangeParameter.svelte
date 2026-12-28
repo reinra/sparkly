@@ -280,6 +280,10 @@
     --track-background: linear-gradient(to right, #161619, #fafafa);
   }
 
+  .range-control[data-track='dark-areas'] {
+    --track-background: linear-gradient(to right, #fafafa, #000);
+  }
+
   .range-control[data-track='saturation'] {
     --track-background: linear-gradient(to right, #969696, #8b74ca, #7437e8);
   }

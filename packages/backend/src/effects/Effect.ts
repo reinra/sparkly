@@ -55,6 +55,9 @@ export interface EffectContextSequence extends EffectContextBase {
   // If null, the effect run indefinitely.
   readonly total_time_ms: number | null;
 
+  /** Scaled duration of a recorded movie, including the final frame's display time. */
+  readonly movie_loop_duration_ms?: number;
+
   // 2. CONSTANTLY CHANGING
   // Integer, scaled time since the effect started in milliseconds
   readonly time_ms: number;

@@ -161,6 +161,7 @@ export class EffectRenderer {
     const movieGeometry = paced ? undefined : await renderCtx.getGeometry(timing.layout);
     const logic = effect.createLogic();
     const { frameDelayMs, frameTimeMs, loopDurationMs, stopOnCycleEnd, animationDurationMs, frameCount } = timing;
+    const movieLoopDurationMs = !paced && !stopOnCycleEnd && frameTimeMs > 0 ? frameCount * frameTimeMs : undefined;
     output.setPhase?.(null);
     let playbackStartMs = 0;
 
@@ -179,6 +180,7 @@ export class EffectRenderer {
         ctx = {
           ...base,
           total_time_ms: stopOnCycleEnd ? null : animationDurationMs,
+          movie_loop_duration_ms: movieLoopDurationMs,
           time_ms: timeMs,
           delta_time_ms: frameTimeMs,
         };

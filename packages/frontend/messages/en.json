@@ -1259,6 +1259,10 @@
     "text": "Open virtual device in a new tab",
     "context": "Used as tooltip in the OpenVirtualDeviceLink component."
   },
+  "rangeEndpoint.allLedsOff": {
+    "text": "All LEDs off",
+    "context": "Tooltip for the maximum dark area setting."
+  },
   "rangeEndpoint.darkerMidtones": {
     "text": "Darker midtones",
     "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
@@ -1326,6 +1330,10 @@
   "rangeEndpoint.moreTimeBetweenSwitches": {
     "text": "More time between switches",
     "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
+  },
+  "rangeEndpoint.noDarkAreas": {
+    "text": "No dark areas",
+    "context": "Tooltip for the minimum dark area setting."
   },
   "rangeEndpoint.noNewRaindrops": {
     "text": "No new raindrops",

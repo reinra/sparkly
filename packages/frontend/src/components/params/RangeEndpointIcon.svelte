@@ -75,6 +75,18 @@
           'M5 4C4 6 2 7.5 2 10a3 3 0 0 0 6 0C8 7.5 6 6 5 4Zm14 0c-1 2-3 3.5-3 6a3 3 0 0 0 6 0c0-2.5-2-4-3-6Zm-7 8c-1 2-3 3.5-3 6a3 3 0 0 0 6 0c0-2.5-2-4-3-6Z',
       },
     },
+    'dark-areas': {
+      min: {
+        label: 'rangeEndpoint.noDarkAreas',
+        outline:
+          'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4',
+      },
+      max: {
+        label: 'rangeEndpoint.allLedsOff',
+        outline:
+          'M9.2 9.2a4 4 0 0 0 5.6 5.6M11 8.1a4 4 0 0 1 4.9 4.9M12 3v2m0 14v2M3 12h2m14 0h2M5.6 18.4 7 17M17 7l1.4-1.4M4 4l16 16',
+      },
+    },
     'hue-step': {
       min: { label: 'rangeEndpoint.smallHueChangePerStep', outline: 'M9 10a4 4 0 0 1 5-1.5m-2.5 1.2L14 8.5l-1-2' },
       max: { label: 'rangeEndpoint.largeHueChangePerStep', outline: 'M12 8a4 4 0 0 1 0 8m2-2-2 2 2 2' },
