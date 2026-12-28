@@ -77,7 +77,7 @@ export class EffectRenderer {
           const { points, ...graph } = await renderCtx.getGeometry(layout);
           const ctx: EffectContextStatic = { pixelCount: layout.pixelCount, led_type: ledProfile, ...graph };
           const ledValues = logic.renderGlobal(ctx as any, points);
-          await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues)));
+          await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues), ledProfile));
           await sleep(renderCtx.getMinFrameTimeMs());
         }
         break;
@@ -102,7 +102,7 @@ export class EffectRenderer {
           };
           const ledValues = logic.renderGlobal(ctx as any, points);
           output.setPhase?.(phase);
-          await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues)));
+          await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues), ledProfile));
           const processingTime = performance.now() - frameStartTime;
           const timeToWait = renderCtx.getMinFrameTimeMs() - processingTime;
           if (timeToWait > 0) {
@@ -134,7 +134,7 @@ export class EffectRenderer {
             delta_time_ms: deltaTimeMs,
           };
           const ledValues = logic.renderGlobal(ctx as any, points);
-          await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues)));
+          await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues), ledProfile));
           const processingTime = performance.now() - frameStartTime;
           const timeToWait = renderCtx.getMinFrameTimeMs() - processingTime;
           if (timeToWait > 0) {
@@ -186,7 +186,7 @@ export class EffectRenderer {
 
       signal.throwIfAborted();
       const ledValues = logic.renderGlobal(ctx as any, points);
-      await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues)));
+      await output.writeFrame(renderCtx.floatTo8bitColor(layout.expand(ledValues), ledProfile));
       const cycleFinished = stopOnCycleEnd && logic.cycleJustCompleted;
       if (paced) {
         if (frameIndex === 0) playbackStartMs = performance.now();

@@ -1,4 +1,5 @@
 import { type RgbFloat, BLACK, lerp } from '../../color/ColorFloat';
+import { isNeutralColor } from '../../color/Color';
 import { BLUE_HSL_COLOR, hslToRgbFloat, randomColorMaxSaturation } from '../../color/Hsl';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { ParameterType, hslColorValue } from '../../ParameterTypes';
@@ -35,6 +36,10 @@ abstract class BaseRainEffect implements EffectSequence<PixelPoint1D> {
 }
 
 export class SingleColorRainEffect extends BaseRainEffect {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.color.color);
+  }
+
   readonly effectClassId = 'rain_single_color';
   readonly effectId = 'rain_single_color';
   readonly effectNameKey = 'effects.rainSingleColor.name';

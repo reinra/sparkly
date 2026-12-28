@@ -33,6 +33,10 @@ export enum WaveBlendMode {
 }
 
 export class WaveEffect implements EffectLoop<PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.palette.isWhiteOnly;
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   get usesRandomness(): boolean {
     return this.palette.usesRandomness;

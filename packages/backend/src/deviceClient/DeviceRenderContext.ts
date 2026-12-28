@@ -1,7 +1,7 @@
 import type { DeviceHelper } from '../DeviceHelper';
 import { EffectWrapper } from '../EffectWrapper';
 import type { RgbFloat } from '../color/ColorFloat';
-import type { LedType, Rgb24 } from '../color/Color8bit';
+import type { LedType, LedValue } from '../color/Color8bit';
 import type { AnyEffect, PixelPoint2D } from '../effects/Effect';
 import type { LedMapper, LedMappingOutput } from '../render/LedMapper';
 import type { PixelLayout } from '../render/PixelLayout';
@@ -44,11 +44,12 @@ export class DeviceRenderContext implements RenderContext {
     return geometry;
   }
 
-  floatTo8bitColor(colors: RgbFloat[]): Rgb24[] {
+  floatTo8bitColor(colors: RgbFloat[], ledProfile: LedType): LedValue[] {
     return this.deviceHelper.floatTo8bitColor(
       colors,
       this.effectWrapper.getGamma(),
-      this.effectWrapper.getInvertColors()
+      this.effectWrapper.getInvertColors(),
+      this.effectWrapper.usesWhiteLed(ledProfile)
     );
   }
 

@@ -1,7 +1,7 @@
 import { EffectContinuity, EffectPurpose, RangeTrack } from '@sparkly/common';
 import { ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, type RgbFloat, lerp, blend } from '../../color/ColorFloat';
-import { hslToRgbFloat, multiplyIntensity } from '../../color/Hsl';
+import { hslToRgbFloat, isNeutralWhenDimmed, multiplyIntensity } from '../../color/Hsl';
 import { EffectParameterStorage } from '../../EffectParameters';
 import {
   PixelPoint2D,
@@ -35,6 +35,10 @@ export class RainbowGradientEffect2D extends PerPixelEffect<AnimationMode.Loop, 
 }
 
 export class PulseScanner implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> {
+  get isWhiteOnly(): boolean {
+    return isNeutralWhenDimmed(this.color.color.asHsl());
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'pulse_scanner';
@@ -130,6 +134,10 @@ export class Slime implements StatelessEffect<AnimationMode.Loop, PixelPoint2D> 
 }
 
 export class CloudsEffect implements StatelessEffect<AnimationMode.Sequence, PixelPoint2D> {
+  get isWhiteOnly(): boolean {
+    return isNeutralWhenDimmed(this.color.color.asHsl());
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;

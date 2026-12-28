@@ -363,10 +363,11 @@ export class DeviceService {
         }
         const hasCycleReset =
           effect.animationMode === AnimationMode.Sequence && (effect as EffectSequence<any>).hasCycleReset === true;
+        const whiteSourceId = wrapper.getWhiteSourceParameterId();
         const parametersCount = wrapper
           .getEffectParameters()
           .list()
-          .filter((p) => !p.hidden).length;
+          .filter((p) => !p.hidden && (p.id !== whiteSourceId || effect.isWhiteOnly)).length;
         return {
           id,
           name: wrapper.getName(locale),
@@ -674,12 +675,12 @@ export class DeviceService {
 
   async setParameters(deviceId: string, parameters: { id: string; value: ParameterValue }[]): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
+    const params = await device.getParameters();
     if (parameters.some((param) => !device.supportsParameter(param.id))) {
       throw new Error('One or more parameters are unavailable for this device');
     }
 
     logger.withMetadata({ device_id: deviceId, parameters }).trace(`setParameters called`);
-    const params = await device.getParameters();
     for (const param of parameters) {
       params.setValue(param.id, param.value);
     }

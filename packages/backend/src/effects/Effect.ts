@@ -138,6 +138,8 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   readonly spatialContinuity?: NonNullable<EffectClassification['continuity']>;
   /** True when randomness can affect output, including at initialization. Use a getter if settings control this. */
   readonly usesRandomness?: boolean;
+  /** True when the current settings limit output to neutral shades, including black. Use a getter for editable colors. */
+  readonly isWhiteOnly?: boolean;
   /** Set to Test for diagnostic effects. Defaults to Decorative. */
   readonly purpose?: EffectClassification['purpose'];
 

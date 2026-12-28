@@ -29,6 +29,10 @@ const PALETTE_PREFIX = 'palette.';
 const EASING_PREFIX = 'easing.';
 
 export class ChangeColorEffect implements EffectLoop<PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.palette.isWhiteOnly;
+  }
+
   get usesRandomness(): boolean {
     return this.palette.usesRandomness;
   }

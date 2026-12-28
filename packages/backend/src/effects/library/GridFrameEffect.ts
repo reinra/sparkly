@@ -4,6 +4,7 @@ import { AnimationMode, type EffectContextStatic, type PixelPoint2DGrid } from '
 import type { StatelessEffect } from '../BaseEffects';
 
 export class GridFrameEffect implements StatelessEffect<AnimationMode.Static, PixelPoint2DGrid> {
+  readonly isWhiteOnly = true;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'grid_frame';
   readonly effectId = 'grid_frame';

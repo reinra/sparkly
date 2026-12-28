@@ -1,5 +1,5 @@
 import type { RgbFloat } from '../color/ColorFloat';
-import type { LedType, Rgb24 } from '../color/Color8bit';
+import type { LedType, LedValue } from '../color/Color8bit';
 import type { PixelPoint, AnyEffect, EffectGraphGeometry } from '../effects/Effect';
 import type { LedMapper, LedMappingOutput } from './LedMapper';
 import type { PixelLayout } from './PixelLayout';
@@ -33,8 +33,8 @@ export interface RenderContext {
   /** Map the effect's virtual pixels to the device's physical LEDs. */
   getPixelLayout(ledCount: number): PixelLayout;
 
-  /** Convert float colours to 8-bit applying gamma / temperature corrections. */
-  floatTo8bitColor(colors: RgbFloat[]): Rgb24[];
+  /** Convert float colors to 8-bit output in the selected color channels. */
+  floatTo8bitColor(colors: RgbFloat[], ledProfile: LedType): LedValue[];
 
   /** Minimum time between frames in milliseconds (derived from max FPS). */
   getMinFrameTimeMs(): number;

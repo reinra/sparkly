@@ -1,5 +1,5 @@
 import type { Hsl } from '@sparkly/common';
-import { Color, HslColor, RgbColor } from '../../color/Color';
+import { Color, HslColor, RgbColor, isNeutralColor } from '../../color/Color';
 import { EffectParameterStorage, type EffectParameterSection } from '../../EffectParameters';
 import {
   MultiColorEffectParameter,
@@ -246,6 +246,17 @@ export class PaletteParameters {
   );
 
   public palette: Palette = this.newPalette();
+
+  get isWhiteOnly(): boolean {
+    switch (this.type.value) {
+      case PaletteType.Static:
+        return isNeutralColor(this.color.color);
+      case PaletteType.Multiple:
+        return this.colors.colors.every(isNeutralColor);
+      default:
+        return false;
+    }
+  }
 
   get usesRandomness(): boolean {
     return (

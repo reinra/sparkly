@@ -33,6 +33,10 @@ const EASING_PREFIX = 'easing.';
  * Once coverage is reached the buffer flashes and restarts.
  */
 export class RandomDotsClearEffect implements EffectSequence<PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.palette.isWhiteOnly;
+  }
+
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'random_dots_clear';

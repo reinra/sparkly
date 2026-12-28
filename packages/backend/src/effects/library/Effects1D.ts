@@ -2,12 +2,14 @@ import { EffectContinuity, EffectPurpose, EffectTime } from '@sparkly/common';
 import { createPresetFactoryForSingleParameter } from '../../EffectWrapper';
 import { ColorMode, ParameterType, hslColorValue } from '../../ParameterTypes';
 import { BLACK, lerp, WHITE, RED, type RgbFloat } from '../../color/ColorFloat';
+import { isNeutralColor } from '../../color/Color';
 import {
   BLACK_HSL_COLOR,
   BLUE_HSL_COLOR,
   DEFAULT_HSL_COLOR,
   GREEN_HSL_COLOR,
   hslToRgbFloat,
+  isNeutralWhenDimmed,
   lerpHsl,
   multiplyIntensity,
   RED_HSL_COLOR,
@@ -40,6 +42,10 @@ const CUSTOM_PREFIX = 'custom.';
 const PALETTE_PREFIX = 'palette.';
 
 export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.Static> {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.color.color);
+  }
+
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_single_color';
   readonly parameters = new EffectParameterStorage();
@@ -68,6 +74,10 @@ export class StaticSingleColorEffect extends BaseSameColorEffect<AnimationMode.S
 }
 
 export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.colors.colors.every(isNeutralColor);
+  }
+
   readonly spatialContinuity = EffectContinuity.Alternating;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_alternating_color';
@@ -110,6 +120,10 @@ export class StaticAlternatingColorEffect extends PerPixelEffect<AnimationMode.S
 }
 
 export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.colors.colors.every(isNeutralColor);
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_color_gradient';
@@ -172,6 +186,10 @@ export class StaticColorGradientEffect extends PerPixelEffect<AnimationMode.Stat
 }
 
 export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMode.Static, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.color1.color) && isNeutralColor(this.color2.color);
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'static_custom_color_gradient';
@@ -202,6 +220,10 @@ export class StaticCustomColorGradientEffect extends PerPixelEffect<AnimationMod
 }
 
 export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.colors.colors.every(isNeutralColor);
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'rotating_color_gradient';
@@ -252,6 +274,10 @@ export class RotatingColorGradientEffect extends PerPixelEffect<AnimationMode.Lo
 }
 
 export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.colorBg.color) && this.colors.colors.every(isNeutralColor);
+  }
+
   readonly spatialContinuity = EffectContinuity.Alternating;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'alternating_color_fading';
@@ -308,6 +334,7 @@ export class AlternatingColorFadingEffect extends PerPixelEffect<AnimationMode.L
 
 // Also called "Marquee" if it runs a bit faster
 export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, PixelPoint1D> {
+  readonly isWhiteOnly = true;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'test_per_led';
   readonly purpose = EffectPurpose.Test;
@@ -330,6 +357,7 @@ export class TestPerLedEffect implements StatelessEffect<AnimationMode.Loop, Pix
 
 // Also called "Marquee" if it runs a bit faster
 export class TestAllLedsFlash implements EffectLoop<PixelPoint1D> {
+  readonly isWhiteOnly = true;
   // Toggles once per rendered frame. The loop phase does not control the flash cadence.
   readonly timeBehavior = EffectTime.Ongoing;
   readonly animationMode = AnimationMode.Loop;
@@ -375,6 +403,10 @@ export class RainbowGradientEffect extends PerPixelEffect<AnimationMode.Loop, Pi
 }
 
 export class MeteorEffect implements EffectLoop<PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.palette.isWhiteOnly;
+  }
+
   get usesRandomness(): boolean {
     return this.palette.usesRandomness;
   }
@@ -466,6 +498,10 @@ class MeteorEffectLogic implements EffectLogic<AnimationMode.Loop, PixelPoint1D>
 }
 
 export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.color.color);
+  }
+
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'twinkle';
@@ -502,6 +538,10 @@ export class TwinkleEffect extends PerPixelEffect<AnimationMode.Sequence, PixelP
 }
 
 export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return isNeutralWhenDimmed(this.color1.color.asHsl()) && isNeutralWhenDimmed(this.color2.color.asHsl());
+  }
+
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'ping_pong';
@@ -548,6 +588,10 @@ export class PingPongEffect extends PerPixelEffect<AnimationMode.Loop, PixelPoin
 }
 
 export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Static> {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.color.color);
+  }
+
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'test_rgb_picker';
   readonly purpose = EffectPurpose.Test;
@@ -570,6 +614,10 @@ export class TestRgbPickerEffect extends BaseSameColorEffect<AnimationMode.Stati
 }
 
 export class TestColorPickerEffect extends BaseSameColorEffect<AnimationMode.Static> {
+  get isWhiteOnly(): boolean {
+    return isNeutralColor(this.color.color);
+  }
+
   readonly animationMode = AnimationMode.Static;
   readonly effectClassId = 'test_color_picker';
   readonly purpose = EffectPurpose.Test;

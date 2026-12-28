@@ -1,6 +1,6 @@
 import type { Hsl } from '../ParameterTypes';
 import type { Rgb24 } from './Color8bit';
-import { type RgbFloat } from './ColorFloat';
+import { isNeutralRgb, type RgbFloat } from './ColorFloat';
 
 export const RED_HSL_COLOR: Hsl = {
   hue: 0, // Red
@@ -146,6 +146,11 @@ export function lerpHsl(color1: Hsl, color2: Hsl, t: number): Hsl {
  */
 export function multiplyIntensity(color: Hsl, intensity: number): Hsl {
   return { ...color, lightness: Math.max(0, Math.min(1, color.lightness * intensity)) };
+}
+
+/** Dimming in HSL can expose the hue of a color whose full-brightness RGB value looks white. */
+export function isNeutralWhenDimmed(color: Hsl): boolean {
+  return isNeutralRgb(hslToRgbFloat({ ...color, lightness: Math.min(color.lightness, 0.5) }));
 }
 
 export function randomColorBetween(color1: Hsl, color2: Hsl): Hsl {

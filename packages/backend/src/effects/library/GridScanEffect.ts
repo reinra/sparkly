@@ -13,6 +13,7 @@ abstract class GridScanEffect
   implements EffectLoop<PixelPoint2DGrid>, EffectLogic<AnimationMode.Loop, PixelPoint2DGrid>
 {
   readonly animationMode = AnimationMode.Loop;
+  readonly isWhiteOnly = true;
   abstract readonly effectClassId: string;
   abstract readonly effectId: string;
   abstract readonly effectNameKey: EffectNameKey;

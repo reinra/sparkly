@@ -1,4 +1,5 @@
 import { EffectContinuity, RangeTrack } from '@sparkly/common';
+import { isNeutralColor } from '../../color/Color';
 import { EffectParameterStorage } from '../../EffectParameters';
 import { ParameterType, hslColorValue, type OptionEffectParameter } from '../../ParameterTypes';
 import { GREEN_HSL_COLOR, WHITE_HSL_COLOR } from '../../color/Hsl';
@@ -21,6 +22,10 @@ enum MovementStyle {
 }
 
 export class GraphWormEffect implements EffectSequence<PixelPointGraph> {
+  get isWhiteOnly(): boolean {
+    return this.colors.slice(0, this.count).every(({ color }) => isNeutralColor(color));
+  }
+
   get spatialContinuity(): EffectContinuity {
     return this.smooth ? EffectContinuity.Mixed : EffectContinuity.Discrete;
   }

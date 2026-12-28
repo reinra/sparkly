@@ -23,9 +23,10 @@ import {
   applyChannelGain,
   floatTo8bit,
   gammaCorrect,
+  isNeutralRgb,
   RgbFloat,
 } from './color/ColorFloat';
-import { Rgb24 } from './color/Color8bit';
+import type { LedValue } from './color/Color8bit';
 import {
   GraphVariant,
   type AnyEffect,
@@ -387,6 +388,9 @@ export class DeviceHelper {
   }
 
   supportsParameter(id: string): boolean {
+    if (this.currentEffect && id === EFFECT_PREFIX + this.currentEffect.getWhiteSourceParameterId()) {
+      return this.currentEffect.supportsWhiteSource(this.gestaltCache?.led_profile);
+    }
     if (
       this.currentEffect?.effect.pointType === 'graph' &&
       (id === DEVICE_PREFIX + this.mirror.id || id === DEVICE_PREFIX + this.reverseFirstLedString.id)
@@ -578,6 +582,7 @@ export class DeviceHelper {
 
   public async getParameters(): Promise<EffectParameterView> {
     await this.ensureConnected();
+    if (this.currentEffect?.effect.isWhiteOnly !== undefined) await this.getGestalt();
     return this.allParams;
   }
 
@@ -622,7 +627,12 @@ export class DeviceHelper {
       [ParameterGroup.SEQUENCE_PREVIEW]: prefixParameterLayout(DEVICE_PREFIX, [
         { parameter: this.reverseSequencePreview.id },
       ]),
-      [ParameterGroup.EFFECT]: prefixParameterLayout(EFFECT_PREFIX, this.currentEffect?.getParameterLayout() ?? []),
+      [ParameterGroup.EFFECT]: prefixParameterLayout(
+        EFFECT_PREFIX,
+        this.currentEffect?.getParameterLayout(
+          this.currentEffect.supportsWhiteSource(this.gestaltCache?.led_profile)
+        ) ?? []
+      ),
     };
   }
 
@@ -777,13 +787,25 @@ export class DeviceHelper {
     return points;
   }
 
-  public floatTo8bitColor(colors: RgbFloat[], effectGamma: number = 1.0, invertColors: boolean = false): Rgb24[] {
+  public floatTo8bitColor(
+    colors: RgbFloat[],
+    effectGamma: number,
+    invertColors: boolean,
+    useWhiteLed: boolean
+  ): LedValue[] {
     const gamma = this.gamma.value * effectGamma;
+    // A stateful effect can still be fading out earlier colors after its palette changes.
+    if (useWhiteLed && colors.every(isNeutralRgb)) {
+      return colors.map(({ red }) => {
+        const level = Math.max(0, Math.min(1, invertColors ? 1 - red : red));
+        return { red8: 0, green8: 0, blue8: 0, white8: Math.round(Math.pow(level, gamma) * 255) };
+      });
+    }
     const temperature = this.temperature.value;
     const redGain = this.gainRed.value;
     const greenGain = this.gainGreen.value;
     const blueGain = this.gainBlue.value;
-    const result: Rgb24[] = new Array(colors.length);
+    const result: LedValue[] = new Array(colors.length);
     for (let i = 0; i < colors.length; i++) {
       let color = colors[i];
       if (invertColors) {

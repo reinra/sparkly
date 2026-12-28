@@ -16,6 +16,7 @@ import {
 } from './SnowParameters';
 
 export class GridSnowEffect implements EffectSequence<PixelPoint2DGrid> {
+  readonly isWhiteOnly = true;
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'grid_snow';

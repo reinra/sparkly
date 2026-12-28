@@ -1,4 +1,5 @@
 import { RangeTrack, type Locale } from '@sparkly/common';
+import { LedType } from './color/Color8bit';
 import { resolveEffectName, type EffectName, type EffectNameKey } from './effects/EffectName';
 import {
   EffectParameterStorage,
@@ -24,6 +25,12 @@ export const enum Rotation {
   Deg90 = '90',
   Deg180 = '180',
   Deg270 = '270',
+}
+
+/** Stored mode keys for the white source effect parameter. */
+export enum WhiteSource {
+  Rgb = 'rgb',
+  WhiteLed = 'white-led',
 }
 
 const WRAPPER_PREFIX = 'wrapper.';
@@ -167,6 +174,17 @@ export class EffectWrapper {
     value: false,
     icon: 'invert-colors',
   });
+  private readonly whiteSource: OptionEffectParameter = this.parameters.register({
+    id: 'whiteSource',
+    nameKey: 'effectParameters.effectWrapper.whiteSource.label',
+    descriptionKey: 'effectParameters.effectWrapper.whiteSource.description',
+    type: ParameterType.OPTION,
+    value: WhiteSource.Rgb,
+    options: [
+      { value: WhiteSource.Rgb, labelKey: 'effectParameters.effectWrapper.whiteSource.options.rgb.label' },
+      { value: WhiteSource.WhiteLed, labelKey: 'effectParameters.effectWrapper.whiteSource.options.whiteLed.label' },
+    ],
+  });
   private readonly loopCycles: RangeEffectParameter = this.parameters.register({
     id: 'loopCycles',
     nameKey: 'effectParameters.effectWrapper.loopCycles.label',
@@ -260,13 +278,26 @@ export class EffectWrapper {
     return this.parameters;
   }
 
-  public getParameterLayout(): EffectParameterLayoutEntry[] {
+  public getWhiteSourceParameterId(): string {
+    return this.effect.parameters ? WRAPPER_PREFIX + this.whiteSource.id : this.whiteSource.id;
+  }
+
+  public supportsWhiteSource(ledType: LedType | undefined): boolean {
+    return ledType === LedType.RGBW && this.effect.isWhiteOnly === true;
+  }
+
+  public usesWhiteLed(ledType: LedType): boolean {
+    return this.whiteSource.value === WhiteSource.WhiteLed && this.supportsWhiteSource(ledType);
+  }
+
+  public getParameterLayout(showWhiteSource = false): EffectParameterLayoutEntry[] {
     const wrapperLayout: EffectParameterLayoutEntry[] = [
       { parameter: this.speed.id },
       { parameter: this.mappingMode.id },
       { parameter: this.rotation.id },
       { parameter: this.mirror.id },
       { parameter: this.ledsPerPixel.id },
+      ...(showWhiteSource ? [{ parameter: this.whiteSource.id }] : []),
       {
         id: 'color-correction',
         labelKey: 'effectParameters.effectWrapper.sections.colorCorrection',

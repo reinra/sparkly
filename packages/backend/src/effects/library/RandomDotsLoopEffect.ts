@@ -25,6 +25,10 @@ const SEGMENT_COUNT = 2;
  * The last segment transitions back to the first snapshot, ensuring a seamless loop.
  */
 export class RandomDotsLoopEffect implements EffectLoop<PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.palette.isWhiteOnly;
+  }
+
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Loop;
   readonly effectClassId = 'random_dots_loop';

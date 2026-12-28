@@ -22,6 +22,7 @@ enum ColumnMode {
 }
 
 export class GridBouncingBallEffect implements EffectSequence<PixelPoint2DGrid> {
+  readonly isWhiteOnly = true;
   // The number of columns and the selected mode fix the duration even when the column order is random.
   readonly timeBehavior = EffectTime.Cyclic;
   get usesRandomness(): boolean {

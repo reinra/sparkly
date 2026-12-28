@@ -26,6 +26,10 @@ const PALETTE_PREFIX = 'palette.';
 
 /** 1D Tetris — blocks drop through empty space and stack, flash-and-clear when full. */
 export class BlocksEffect implements EffectSequence<PixelPoint1D> {
+  get isWhiteOnly(): boolean {
+    return this.palette.isWhiteOnly;
+  }
+
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'blocks';

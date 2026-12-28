@@ -13,6 +13,7 @@ enum MovementStyle {
 }
 
 export class GraphSnowEffect implements EffectSequence<PixelPointGraph> {
+  readonly isWhiteOnly = true;
   readonly usesRandomness = true;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'graph_snow';

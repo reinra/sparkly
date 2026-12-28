@@ -73,8 +73,12 @@ export class BufferReplacingFrameOutputStream implements FrameOutputStream {
   private encodeFrameToBase64(frame: LedValue[]): string {
     const bytes: number[] = [];
     for (const color of frame) {
-      bytes.push(color.red8, color.green8, color.blue8);
-      // ignore white channel
+      const white = hasWhiteChannel(color) ? color.white8 : 0;
+      bytes.push(
+        Math.min(255, color.red8 + white),
+        Math.min(255, color.green8 + white),
+        Math.min(255, color.blue8 + white)
+      );
     }
     const buffer = Buffer.from(bytes);
     return buffer.toString('base64');

@@ -4,6 +4,7 @@ import { AnimationMode, type EffectSequence, PixelPoint2D, EffectLogic, type Eff
 import { createBlackBuffer } from '../util/ArrayUtils';
 
 export class GravityFountainEffect implements EffectSequence<PixelPoint2D> {
+  readonly isWhiteOnly = true;
   readonly spatialContinuity = EffectContinuity.Continuous;
   readonly animationMode = AnimationMode.Sequence;
   readonly effectClassId = 'gravity_fountain';

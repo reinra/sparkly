@@ -15,6 +15,11 @@ export const YELLOW: RgbFloat = { red: 1, green: 1, blue: 0 };
 export const CYAN: RgbFloat = { red: 0, green: 1, blue: 1 };
 export const MAGENTA: RgbFloat = { red: 1, green: 0, blue: 1 };
 
+/** Allow floating-point roundoff when comparing neutral shades. */
+export function isNeutralRgb({ red, green, blue }: RgbFloat): boolean {
+  return Math.max(red, green, blue) - Math.min(red, green, blue) <= 1e-9;
+}
+
 export interface RgbwFloat extends RgbFloat {
   white: number; // 0...1
 }

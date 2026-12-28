@@ -1,10 +1,14 @@
 import type { Hsl } from '../ParameterTypes';
-import type { RgbFloat } from './ColorFloat';
+import { isNeutralRgb, type RgbFloat } from './ColorFloat';
 import { hslToRgbFloat, rgbFloatToHsl } from './Hsl';
 
 export interface Color {
   asRgb(): RgbFloat;
   asHsl(): Hsl;
+}
+
+export function isNeutralColor(color: Color): boolean {
+  return isNeutralRgb(color.asRgb());
 }
 
 export class HslColor implements Color {

@@ -547,6 +547,22 @@
     "text": "Normal speed",
     "context": "Tooltip for the reference marker on the slider in EffectWrapper."
   },
+  "effectParameters.effectWrapper.whiteSource.description": {
+    "text": "Choose how an RGBW device produces white for this effect. The dedicated white LED has a fixed color temperature.",
+    "context": "Tooltip for the white source setting on a white-only effect."
+  },
+  "effectParameters.effectWrapper.whiteSource.label": {
+    "text": "White source",
+    "context": "Label of the effect setting that chooses which hardware channels produce white."
+  },
+  "effectParameters.effectWrapper.whiteSource.options.rgb.label": {
+    "text": "R+G+B",
+    "context": "Option that combines the red, green, and blue channels to produce white."
+  },
+  "effectParameters.effectWrapper.whiteSource.options.whiteLed.label": {
+    "text": "Dedicated W LED",
+    "context": "Option that uses the separate white LED channel."
+  },
   "effectParameters.fullEasingParameters.direction.description": {
     "text": "Easing direction",
     "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for direction."
