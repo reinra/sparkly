@@ -563,6 +563,14 @@
     "text": "Easing function",
     "context": "Help text explaining what the corresponding setting, option or mode does in EasingMode, for type."
   },
+  "effectParameters.graphSnow.movement.description": {
+    "text": "Choose whether flakes fade between LEDs or move one LED at a time.",
+    "context": "Parameter description for the movement of falling flakes in the graph snow effect."
+  },
+  "effectParameters.graphSnow.movement.label": {
+    "text": "Movement",
+    "context": "Parameter label for the movement of falling flakes in the graph snow effect."
+  },
   "effectParameters.graphWorm.collision.description": {
     "text": "Choose whether worm heads pass through or turn around when they meet.",
     "context": "Help text explaining what the corresponding setting, option or mode does in GraphWormEffect, for collision."
@@ -975,6 +983,10 @@
     "text": "Graph Degree",
     "context": "Diagnostic effect that colors LEDs by how many neighboring graph nodes they have."
   },
+  "effects.graphSnow.name": {
+    "text": "Snow on graph",
+    "context": "Name of the snow effect for a mapped LED layout with a directed falling graph."
+  },
   "effects.graphWorm.name": {
     "text": "Graph Worm",
     "context": "Animated worms travel along connections between neighboring LEDs and leave fading trails."
@@ -1020,7 +1032,7 @@
     "context": "Diagnostic effect that lights each curtain row in sequence."
   },
   "effects.gridSnow.name": {
-    "text": "Snow",
+    "text": "Snow on curtain",
     "context": "Snowflakes fall and accumulate on the rows of an LED curtain."
   },
   "effects.meteor.name": {

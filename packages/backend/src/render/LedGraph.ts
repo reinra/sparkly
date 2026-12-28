@@ -89,7 +89,7 @@ function buildLedGraph(coordinates: DeviceLayout['coordinates']): LedGraph {
   return { startIndex, points, edges, bridgeEdges, medianEdgeDistance: medianPositiveDistance(edges) };
 }
 
-function medianPositiveDistance(edges: readonly GraphEdge[]): number {
+export function medianPositiveDistance(edges: readonly GraphEdge[]): number {
   const distances = edges.map(({ distance }) => distance).filter((distance) => distance > 0);
   if (!distances.length) return 0;
   distances.sort((a, b) => a - b);

@@ -25,6 +25,8 @@ export type EffectContextGeneric<T extends AnimationMode> = T extends AnimationM
 export interface EffectGraphGeometry {
   /** Index of the topmost graph point, with ties resolved from left to right. */
   readonly graphStartIndex?: number;
+  /** Source indices for a falling graph, with at least one outgoing edge and no incoming edges. */
+  readonly graphStartIndices?: readonly number[];
   readonly graphEdges?: readonly GraphEdge[];
   /** Median positive edge length, or zero when there are no positive lengths. */
   readonly graphMedianEdgeDistance?: number;
@@ -104,6 +106,11 @@ export type PixelPoint = PixelPoint1D | PixelPoint2D | PixelPoint2DGrid | PixelP
 
 export type PixelPointType = '1D' | '2D' | '2D-grid' | 'graph';
 
+export enum GraphVariant {
+  /** Directed graph with edges pointing down within the allowed cone. */
+  Falling = 'falling',
+}
+
 export type EffectUnion<P extends PixelPoint> = EffectStatic<P> | EffectLoop<P> | EffectSequence<P>;
 
 /** Any effect regardless of animation mode or point type. */
@@ -113,6 +120,8 @@ export interface Effect<A extends AnimationMode, P extends PixelPoint> {
   readonly animationMode: A;
   // Runtime type identifier for the generic parameter
   readonly pointType: PixelPointType;
+  /** Graph variant to render. Graph effects default to the undirected graph. */
+  readonly graphVariant?: GraphVariant;
   // Every pixel has the same color within each frame.
   readonly isSpatiallyUniform?: boolean;
   // Set to false when the effect should render at the device's full resolution.

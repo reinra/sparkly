@@ -34,7 +34,8 @@ import { GridAlternatingColumnsEffect } from './library/GridAlternatingColumnsEf
 import { GridBouncingBallEffect } from './library/GridBouncingBallEffect';
 import { GridColumnScanEffect, GridRowScanEffect } from './library/GridScanEffect';
 import { GridFrameEffect } from './library/GridFrameEffect';
-import { GridSnowEffect } from './library/GridSnowEffect';
+import { GraphSnowEffect } from './library/snow/GraphSnowEffect';
+import { GridSnowEffect } from './library/snow/GridSnowEffect';
 import { StarsEffect } from './library/StarsEffect';
 
 const effects: Record<string, EffectWrapper> = {};
@@ -100,6 +101,7 @@ register(PlasmaEffect);
 register(GravityFountainEffect);
 register(GridBouncingBallEffect);
 register(GridSnowEffect);
+register(GraphSnowEffect);
 register(GraphWormEffect);
 
 // Simple effects

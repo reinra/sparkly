@@ -37,6 +37,7 @@ import { createLiveEffectTarget, createMovieTarget, type MovieUploadProgress } f
 import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
+import { getFallingLayoutGraph } from './render/FallingLedGraph';
 import { getLayoutGraph } from './render/LedGraph';
 import { getEffectGroup, type DeviceHelper, type LedMapping } from './DeviceHelper';
 import {
@@ -542,13 +543,22 @@ export class DeviceService {
   }
 
   getVirtualLayout(deviceId: string) {
-    const { preview, device } = this.getVirtualDriver(deviceId).getVirtualLayout();
-    return { ...preview, graph: getLayoutGraph(device) };
+    return this.getVirtualLayoutResponse(this.getVirtualDriver(deviceId).getVirtualLayout());
   }
 
   setVirtualLayout(deviceId: string, update: VirtualLayoutUpdate) {
-    const { preview, device } = this.getVirtualDriver(deviceId).setVirtualLayout(update, saveVirtualDeviceLayout);
-    return { ...preview, graph: getLayoutGraph(device) };
+    return this.getVirtualLayoutResponse(
+      this.getVirtualDriver(deviceId).setVirtualLayout(update, saveVirtualDeviceLayout)
+    );
+  }
+
+  private getVirtualLayoutResponse({ preview, device }: ReturnType<VirtualDeviceDriver['getVirtualLayout']>) {
+    const { edges, startIndices } = getFallingLayoutGraph(device);
+    return {
+      ...preview,
+      graph: getLayoutGraph(device),
+      fallingGraph: { edges, startIndices },
+    };
   }
 
   async getLedMapping(deviceId: string): Promise<LedMapping> {

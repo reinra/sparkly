@@ -1528,12 +1528,20 @@
     "context": "Used as visible interface text in the virtualdevices / id page or layout."
   },
   "virtualdevices.id.graph": {
-    "text": "Graph",
+    "text": "Undirected graph",
     "context": "Used as visible interface text in the virtualdevices / id page or layout."
   },
   "virtualDevices.id.graphDescription": {
     "text": "LED graph. LED {index} is the green starting point. Orange lines connect groups.",
     "context": "Accessible description of the graph preview. {index} is the LED index at the start of the wiring path."
+  },
+  "virtualDevices.id.fallingGraph": {
+    "text": "Falling graph",
+    "context": "Line display option for the directed graph used for falling snow."
+  },
+  "virtualDevices.id.fallingGraphDescription": {
+    "text": "Falling graph. Arrows point down along the connections. Green rings mark the starting LEDs. Orange dots mark LEDs with no outgoing connections.",
+    "context": "Accessible description of the falling graph in the virtual device preview."
   },
   "virtualDevices.id.hiddenDescription": {
     "text": "Virtual LED layout with lines hidden.",

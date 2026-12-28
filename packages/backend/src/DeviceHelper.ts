@@ -26,7 +26,13 @@ import {
   RgbFloat,
 } from './color/ColorFloat';
 import { Rgb24 } from './color/Color8bit';
-import type { AnyEffect, PixelPoint1D, PixelPoint2D, PixelPoint2DGrid } from './effects/Effect';
+import {
+  GraphVariant,
+  type AnyEffect,
+  type PixelPoint1D,
+  type PixelPoint2D,
+  type PixelPoint2DGrid,
+} from './effects/Effect';
 import { getCurtainGridPoints } from './deviceClient/CurtainGrid';
 import { TwinklyLedType } from './deviceClient/TwinklyLedType';
 import {
@@ -41,6 +47,7 @@ import { EffectWrapper } from './EffectWrapper';
 import type { FrameBuffer } from './render/FrameOutputStream';
 import type { PixelLayout } from './render/PixelLayout';
 import type { EffectGeometry } from './render/RenderContext';
+import { getFallingLayoutGraph } from './render/FallingLedGraph';
 import { getLayoutGraph } from './render/LedGraph';
 import { logError } from './logger';
 
@@ -373,7 +380,7 @@ export class DeviceHelper {
     if (effect.pointType === '2D-grid') {
       await this.getGridPoints();
     } else if (effect.pointType === 'graph') {
-      await this.getGraph(await this.getLedCount());
+      await this.getGraphLayout(await this.getLedCount());
     } else if (!this.supportsEffect(effect)) {
       throw new Error('This effect requires a device with 2D mapping');
     }
@@ -656,7 +663,17 @@ export class DeviceHelper {
       case '2D-grid':
         return { points: await this.getGridPoints() };
       case 'graph': {
-        const { points, startIndex, edges, medianEdgeDistance } = await this.getGraph(layout.ledCount);
+        const graphLayout = await this.getGraphLayout(layout.ledCount);
+        if (wrapper.effect.graphVariant === GraphVariant.Falling) {
+          const { points, startIndices, edges, medianEdgeDistance } = getFallingLayoutGraph(graphLayout);
+          return {
+            points,
+            graphStartIndices: startIndices,
+            graphEdges: edges,
+            graphMedianEdgeDistance: medianEdgeDistance,
+          };
+        }
+        const { points, startIndex, edges, medianEdgeDistance } = getLayoutGraph(graphLayout);
         return { points, graphStartIndex: startIndex, graphEdges: edges, graphMedianEdgeDistance: medianEdgeDistance };
       }
     }
@@ -709,10 +726,10 @@ export class DeviceHelper {
     return points;
   }
 
-  private async getGraph(ledCount: number) {
+  private async getGraphLayout(ledCount: number): Promise<DeviceLayout> {
     const layout = await this.getLayout();
     if (layout.coordinates.length !== ledCount) throw new Error('A graph effect requires a position for every LED');
-    return getLayoutGraph(layout);
+    return layout;
   }
 
   private getLayout(): Promise<DeviceLayout> {

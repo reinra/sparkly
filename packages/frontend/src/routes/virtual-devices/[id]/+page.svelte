@@ -2,7 +2,7 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { page } from '$app/state';
-  import type { LedGraph } from '@sparkly/common';
+  import type { FallingLedGraph, LedGraph, VirtualDeviceLayoutResponse } from '@sparkly/common';
   import {
     getVirtualStringLayoutPreset,
     VIRTUAL_STRING_LAYOUT_PRESETS,
@@ -20,7 +20,7 @@
     rt: t('virtualDevices.id.realTime'),
     movie: t('virtualDevices.id.movie'),
   });
-  type LineView = 'wiring' | 'graph' | 'hidden';
+  type LineView = 'wiring' | 'graph' | 'falling-graph' | 'hidden';
 
   let canvas = $state<HTMLCanvasElement>();
   let layoutPanel = $state<HTMLDetailsElement>();
@@ -31,7 +31,7 @@
   let error = $state('');
   let modeError = $state('');
   let updating = $state(false);
-  let layout = $state.raw<VirtualDeviceLayout & { graph: LedGraph }>();
+  let layout = $state.raw<VirtualDeviceLayoutResponse>();
   let lineView = $state<LineView>('wiring');
   const lineViewKey = $derived(`sparkly.virtual-device.line-view:${page.params.id}`);
   let draft = $state<VirtualLayoutUpdate>();
@@ -48,9 +48,17 @@
       : t('virtualDevices.id.switchMode', { mode: modeLabels[nextMode] ?? t('virtualDevices.id.nextMode') })
   );
   let geometry = $derived(layout && width > 0 && height > 0 ? fitLayout(layout, width, height) : undefined);
-  let graphGeometry = $derived(
-    lineView === 'graph' && layout && geometry ? fitGraph(layout.graph, geometry.points) : undefined
+  let selectedGraph = $derived(
+    lineView === 'falling-graph' ? layout?.fallingGraph : lineView === 'graph' ? layout?.graph : undefined
   );
+  let graphGeometry = $derived(selectedGraph && geometry ? fitGraph(selectedGraph, geometry.points) : undefined);
+  let previewLabel = $derived.by(() => {
+    if (lineView === 'falling-graph') return t('virtualDevices.id.fallingGraphDescription');
+    if (lineView === 'graph' && layout)
+      return t('virtualDevices.id.graphDescription', { index: layout.graph.startIndex });
+    if (lineView === 'wiring') return t('virtualDevices.id.wiringDescription');
+    return t('virtualDevices.id.hiddenDescription');
+  });
   let availablePresets = $derived(VIRTUAL_STRING_LAYOUT_PRESETS.filter((preset) => preset.ledCount === outputLedCount));
 
   $effect(() => {
@@ -192,7 +200,7 @@
   }
 
   function parseLineView(value: string | null): LineView {
-    return value === 'graph' || value === 'hidden' ? value : 'wiring';
+    return value === 'graph' || value === 'falling-graph' || value === 'hidden' ? value : 'wiring';
   }
 
   function getLayoutUpdate(currentLayout: VirtualDeviceLayout): VirtualLayoutUpdate {
@@ -354,10 +362,22 @@
     };
   }
 
-  function fitGraph(graph: LedGraph, points: ReturnType<typeof fitLayout>['points']) {
-    const paths = graph.edges.map(({ from, to }) => [points[from], points[to]]);
-    const bridges = graph.bridgeEdges.map(([from, to]) => [points[from], points[to]]);
-    return { paths, bridges, startIndex: graph.startIndex };
+  type ScreenPoint = { x: number; y: number };
+  type ScreenEdge = [ScreenPoint, ScreenPoint];
+
+  function fitGraph(graph: LedGraph | FallingLedGraph, points: ReturnType<typeof fitLayout>['points']) {
+    const paths = graph.edges.map(({ from, to }): ScreenEdge => [points[from], points[to]]);
+    if ('startIndices' in graph) {
+      return {
+        paths,
+        bridges: [],
+        startIndices: new Set(graph.startIndices),
+        outgoingIndices: new Set(graph.edges.map(({ from }) => from)),
+        directed: true,
+      };
+    }
+    const bridges = graph.bridgeEdges.map(([from, to]): ScreenEdge => [points[from], points[to]]);
+    return { paths, bridges, startIndices: new Set([graph.startIndex]), directed: false };
   }
 
   function strokePaths(
@@ -373,6 +393,26 @@
       if (closed) ctx.closePath();
     }
     ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function strokeArrowheads(ctx: CanvasRenderingContext2D, edges: ScreenEdge[]) {
+    ctx.beginPath();
+    for (const [from, to] of edges) {
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance === 0) continue;
+      const size = Math.min(7, distance * 0.22);
+      const x = from.x + dx * 0.6;
+      const y = from.y + dy * 0.6;
+      const backX = (dx / distance) * size;
+      const backY = (dy / distance) * size;
+      ctx.moveTo(x - backX - backY * 0.6, y - backY + backX * 0.6);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x - backX + backY * 0.6, y - backY - backX * 0.6);
+    }
+    ctx.strokeStyle = '#d5e7fb';
     ctx.stroke();
   }
 
@@ -402,13 +442,13 @@
     ctx.lineJoin = 'round';
     if (graph) {
       strokePaths(ctx, graph.paths, '#839dbd');
-      strokePaths(ctx, graph.bridges, '#f5b45a');
+      if (graph.directed) strokeArrowheads(ctx, graph.paths);
+      else strokePaths(ctx, graph.bridges, '#f5b45a');
     } else if (lineView === 'wiring') {
       strokePaths(ctx, wiring, '#536176', closed);
     }
 
     ctx.lineWidth = markerStroke;
-    const startIndex = graph?.startIndex ?? (lineView === 'wiring' ? 0 : undefined);
     const startColor = graph ? '#84f3a3' : '#d5e7fb';
     for (const { id, x, y } of points) {
       const red = frame.charCodeAt(id * 3) || 0;
@@ -418,9 +458,16 @@
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
       ctx.fill();
-      if (id === startIndex || !(red || green || blue)) {
-        ctx.strokeStyle = id === startIndex ? startColor : '#303847';
+      const isStart = graph ? graph.startIndices.has(id) : lineView === 'wiring' && id === 0;
+      if (isStart || !(red || green || blue)) {
+        ctx.strokeStyle = isStart ? startColor : '#303847';
         ctx.stroke();
+      }
+      if (graph?.outgoingIndices && !graph.outgoingIndices.has(id)) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f5b45a';
+        ctx.fill();
       }
     }
   }
@@ -451,6 +498,7 @@
             <select value={lineView} onchange={changeLineView}>
               <option value="wiring">{t('virtualdevices.id.physicalWiring')}</option>
               <option value="graph">{t('virtualdevices.id.graph')}</option>
+              <option value="falling-graph">{t('virtualDevices.id.fallingGraph')}</option>
               <option value="hidden">{t('virtualdevices.id.noLines')}</option>
             </select>
           </label>
@@ -519,17 +567,7 @@
       {modeLabel}
     </button>
   </header>
-  <div
-    class="strip"
-    bind:clientWidth={width}
-    bind:clientHeight={height}
-    role="img"
-    aria-label={graphGeometry
-      ? t('virtualDevices.id.graphDescription', { index: graphGeometry.startIndex })
-      : lineView === 'wiring'
-        ? t('virtualDevices.id.wiringDescription')
-        : t('virtualDevices.id.hiddenDescription')}
-  >
+  <div class="strip" bind:clientWidth={width} bind:clientHeight={height} role="img" aria-label={previewLabel}>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
   </div>
 </main>

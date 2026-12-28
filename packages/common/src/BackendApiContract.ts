@@ -539,15 +539,25 @@ const LedGraphPointSchema = z.object({
   index: LedIndexSchema,
   neighbors: z.array(z.object({ index: LedIndexSchema, distance: LedDistanceSchema })),
 });
+const LedGraphEdgeSchema = z.object({ from: LedIndexSchema, to: LedIndexSchema, distance: LedDistanceSchema });
 const LedGraphSchema = z.object({
   startIndex: LedIndexSchema,
   points: z.array(LedGraphPointSchema),
-  edges: z.array(z.object({ from: LedIndexSchema, to: LedIndexSchema, distance: LedDistanceSchema })),
+  edges: z.array(LedGraphEdgeSchema),
   medianEdgeDistance: LedDistanceSchema,
   bridgeEdges: z.array(z.tuple([LedIndexSchema, LedIndexSchema])),
 });
 
 export type LedGraph = z.infer<typeof LedGraphSchema>;
+
+const FallingLedGraphSchema = z.object({
+  /** Directed edges ordered by source, then by angle from straight down. */
+  edges: z.array(LedGraphEdgeSchema),
+  /** LED indices with outgoing edges and no incoming edges, ordered by LED index. */
+  startIndices: z.array(LedIndexSchema),
+});
+
+export type FallingLedGraph = z.infer<typeof FallingLedGraphSchema>;
 
 const VirtualLayoutGeometrySchema = z.object({
   /** Width-to-height ratio after rotation. */
@@ -555,12 +565,15 @@ const VirtualLayoutGeometrySchema = z.object({
   /** LED coordinates in a unit rectangle, in RGB frame order, with Y increasing upward. */
   coordinates: GetLedMappingResponseSchema.shape.coordinates,
   graph: LedGraphSchema,
+  fallingGraph: FallingLedGraphSchema,
 });
 
 const VirtualDeviceLayoutSchema = z.union([
   VirtualLayoutGeometrySchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }),
   VirtualLayoutGeometrySchema.extend({ settings: z.null(), curtain_settings: VirtualCurtainLayoutSettingsSchema }),
 ]);
+
+export type VirtualDeviceLayoutResponse = z.infer<typeof VirtualDeviceLayoutSchema>;
 const GenericSuccessResponseSchema = z.object({
   success: z.boolean(),
 });

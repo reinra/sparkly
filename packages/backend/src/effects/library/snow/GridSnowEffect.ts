@@ -1,18 +1,19 @@
-import { EffectParameterStorage } from '../../EffectParameters';
-import { ParameterType } from '../../ParameterTypes';
-import type { RgbFloat } from '../../color/ColorFloat';
+import { EffectParameterStorage } from '../../../EffectParameters';
+import type { RgbFloat } from '../../../color/ColorFloat';
 import {
   AnimationMode,
   type EffectContextSequence,
   type EffectLogic,
   type EffectSequence,
   type PixelPoint2DGrid,
-} from '../Effect';
-import { createBlackBuffer } from '../util/ArrayUtils';
-
-const SPAWN_INTERVAL_MS = 100;
-const FADE_DURATION_MS = 2000;
-const FULL_WEIGHT = 100;
+} from '../../Effect';
+import { createBlackBuffer } from '../../util/ArrayUtils';
+import {
+  FULL_SNOW_WEIGHT as FULL_WEIGHT,
+  SNOW_FADE_DURATION_MS as FADE_DURATION_MS,
+  SNOW_SPAWN_INTERVAL_MS as SPAWN_INTERVAL_MS,
+  registerSnowParameters,
+} from './SnowParameters';
 
 export class GridSnowEffect implements EffectSequence<PixelPoint2DGrid> {
   readonly usesRandomness = true;
@@ -24,54 +25,16 @@ export class GridSnowEffect implements EffectSequence<PixelPoint2DGrid> {
   readonly isStateful = true;
   readonly hasCycleReset = true;
   readonly parameters = new EffectParameterStorage();
-  readonly spawnChance = this.parameters.register({
-    id: 'spawn_chance',
-    nameKey: 'effectParameters.gridSnow.spawnChance.label',
-    descriptionKey: 'effectParameters.gridSnow.spawnChance.description',
-    type: ParameterType.RANGE,
-    value: 60,
-    min: 0,
-    max: 100,
-    step: 1,
-    unitKey: 'units.percent',
-  });
-  private readonly minWeight = this.parameters.register({
-    id: 'min_weight',
-    nameKey: 'effectParameters.gridSnow.minWeight.label',
-    descriptionKey: 'effectParameters.gridSnow.minWeight.description',
-    type: ParameterType.RANGE,
-    value: 25,
-    min: 1,
-    max: 100,
-    step: 1,
-    unitKey: 'units.percent',
-  });
-  private readonly maxWeight = this.parameters.register({
-    id: 'max_weight',
-    nameKey: 'effectParameters.gridSnow.maxWeight.label',
-    descriptionKey: 'effectParameters.gridSnow.maxWeight.description',
-    type: ParameterType.RANGE,
-    value: 65,
-    min: 1,
-    max: 100,
-    step: 1,
-    unitKey: 'units.percent',
-    presentation: { minimumParameterId: 'min_weight' },
-  });
-  readonly parameterLayout = [
-    { parameter: this.spawnChance.id },
-    { parameter: this.minWeight.id },
-    { parameter: this.maxWeight.id },
-  ];
+  private readonly snow = registerSnowParameters(this.parameters);
+  readonly spawnChance = this.snow.spawnChance;
+  readonly parameterLayout = this.snow.layout;
 
   createLogic() {
     return new GridSnowLogic(this);
   }
 
   getFlakeWeight(): number {
-    const min = Math.round(this.minWeight.value);
-    const max = Math.max(min, Math.round(this.maxWeight.value));
-    return min + Math.floor(Math.random() * (max - min + 1));
+    return this.snow.getFlakeWeight();
   }
 }
 

@@ -3,6 +3,12 @@
 All notable user-facing changes to Sparkly are documented in this file.
 Grouped by week, labeled with the Monday date.
 
+## Week of 2026-12-28
+
+- Added **Snow on graph** for mapped LED layouts. Snowflakes fall from the graph's starting LEDs, follow the most direct downhill connection with room, and settle when they cannot go farther. Choose stepped movement or a smooth fade between LEDs. The snow fades out once all starting LEDs have filled, then a new snowfall begins.
+- Added **Falling graph** under **Layout → Show lines** in the virtual device preview. Arrows mark downhill connections, green rings mark starting LEDs, and orange dots mark LEDs with no outgoing connection. Downhill connections pass through nearby LEDs along their path where possible. The existing **Graph** option is now **Undirected graph**.
+- Renamed the grid-based **Snow** effect to **Snow on curtain**.
+
 ## Week of 2026-12-21
 
 - Add several devices in the same dialog. Each added device is marked in the network list, and you can keep adding devices by IP address.
