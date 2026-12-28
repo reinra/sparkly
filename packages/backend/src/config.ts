@@ -24,14 +24,10 @@ const isBundledExecutable =
   typeof process !== 'undefined' && (process.execPath?.includes('sparkly') || process.argv[0]?.includes('sparkly'));
 
 // Define config schema with Zod
+const DevicesSchema = z.array(z.object({ ip: z.string().ip() }).passthrough()).default([]);
+
 const ConfigSchema = z.object({
-  device: z
-    .array(
-      z.object({
-        ip: z.string().ip(),
-      })
-    )
-    .default([]),
+  device: DevicesSchema,
   virtual_device: z.boolean().default(false),
   virtual_device_kind: z.enum(VIRTUAL_DEVICE_KINDS).default('string'),
   virtual_device_led_count: VirtualDeviceLedCountSchema.default(VIRTUAL_DEVICE_LED_COUNT.default),
@@ -40,6 +36,15 @@ const ConfigSchema = z.object({
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
+
+function uniqueDevicesByIp(devices: z.infer<typeof DevicesSchema>): z.infer<typeof DevicesSchema> {
+  const seen = new Set<string>();
+  return devices.filter(({ ip }) => {
+    if (seen.has(ip)) return false;
+    seen.add(ip);
+    return true;
+  });
+}
 
 export function getConfigPath(): string {
   return isBundledExecutable ? join(process.cwd(), 'config.toml') : join(__dirname, '../../..', 'config.toml');
@@ -56,7 +61,9 @@ export function loadConfig(): Config {
 
   const configContent = readFileSync(configPath, 'utf-8');
   const parsedToml = parseToml(configContent);
-  return ConfigSchema.parse(parsedToml);
+  const config = ConfigSchema.parse(parsedToml);
+  config.device = uniqueDevicesByIp(config.device);
+  return config;
 }
 
 export function setVirtualDeviceInConfig(device: { kind: VirtualDeviceKind; ledCount: number } | null): void {
@@ -71,7 +78,7 @@ export function setVirtualDeviceInConfig(device: { kind: VirtualDeviceKind; ledC
     delete parsed.virtual_device_kind;
     delete parsed.virtual_device_led_count;
   }
-  writeConfigAtomically(configPath, stringifyToml(parsed));
+  saveConfig(configPath, parsed);
 }
 
 export function saveVirtualDeviceLayout(update: VirtualLayoutUpdate): void {
@@ -82,10 +89,14 @@ export function saveVirtualDeviceLayout(update: VirtualLayoutUpdate): void {
   } else {
     parsed.virtual_device_layout = { ...update.settings };
   }
-  writeConfigAtomically(configPath, stringifyToml(parsed));
+  saveConfig(configPath, parsed);
 }
 
-function writeConfigAtomically(configPath: string, contents: string): void {
+function saveConfig(configPath: string, config: Record<string, unknown>): void {
+  if (config.device !== undefined) {
+    config.device = uniqueDevicesByIp(DevicesSchema.parse(config.device));
+  }
+  const contents = stringifyToml(config);
   const tempPath = `${configPath}.${randomUUID()}.tmp`;
   try {
     writeFileSync(tempPath, contents, 'utf-8');
@@ -102,7 +113,7 @@ function writeConfigAtomically(configPath: string, contents: string): void {
 
 /**
  * Add a device entry to config.toml.
- * Reads the current config, appends the new device, and writes back using smol-toml.
+ * The existing entry takes precedence if the IP is already present.
  */
 export function addDeviceToConfig(ip: string): void {
   const configPath = getConfigPath();
@@ -114,7 +125,7 @@ export function addDeviceToConfig(ip: string): void {
   devices.push({ ip });
   parsed.device = devices;
 
-  writeFileSync(configPath, stringifyToml(parsed), 'utf-8');
+  saveConfig(configPath, parsed);
 }
 
 /**
@@ -129,5 +140,5 @@ export function removeDeviceFromConfig(ip: string): void {
   const devices = (parsed.device ?? []) as Array<{ ip: string }>;
   parsed.device = devices.filter((d) => d.ip !== ip);
 
-  writeFileSync(configPath, stringifyToml(parsed), 'utf-8');
+  saveConfig(configPath, parsed);
 }

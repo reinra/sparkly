@@ -127,6 +127,16 @@ function isValidIp(ip: string): boolean {
   });
 }
 
+function assertDeviceNotConfigured(ip: string): void {
+  const existing = Object.values(devices).find((device) => device.driver.getIp() === ip);
+  if (existing) {
+    throw new AddDeviceError(
+      DeviceErrorCode.AlreadyConfigured,
+      `A device with IP ${ip} is already configured (${existing.alias}).`
+    );
+  }
+}
+
 /**
  * Probe a Twinkly device at the given IP, add it to the in-memory device list,
  * and persist the IP to config.toml.
@@ -142,14 +152,7 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
   }
 
   // 2. Check for duplicate IP
-  for (const device of Object.values(devices)) {
-    if (device.driver.getIp() === trimmedIp) {
-      throw new AddDeviceError(
-        DeviceErrorCode.AlreadyConfigured,
-        `A device with IP ${trimmedIp} is already configured (${device.alias}).`
-      );
-    }
-  }
+  assertDeviceNotConfigured(trimmedIp);
 
   // 3. Probe the device — attempt gestalt with a short timeout
   const probeClient = new TwinklyApiClient(trimmedIp);
@@ -171,6 +174,7 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
   }
 
   // 4. Assign next ID and register the device
+  assertDeviceNotConfigured(trimmedIp);
   let nextIndex = 1;
   while (devices[`twinkly-${nextIndex}`]) nextIndex++;
   const deviceId = `twinkly-${nextIndex}`;
