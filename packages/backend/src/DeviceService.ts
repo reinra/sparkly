@@ -721,6 +721,8 @@ export class DeviceService {
       dispose();
       onCancel();
     };
+    // Live output stops as soon as the send starts, also for drivers that record the movie locally.
+    this.taskExecutor.abortTask(deviceId);
     const taskSignal = executor.startAndAbortPreviousTask(deviceId, {
       run: async (executorSignal) => {
         const signal = target.cancellationSignal
