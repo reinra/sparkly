@@ -81,6 +81,11 @@ const DeviceRequestBaseSchema = z.object({
   device_id: z.string(),
 });
 
+const DevicePreviewRequestSchema = DeviceRequestBaseSchema.extend({
+  /** Preview presentation mode. Sequence may apply the device's reverse sequence setting. */
+  view: z.enum(['sequence', '2d-mapping']).optional(),
+});
+
 const HelloResponseSchema = z.object({
   message: z.string(),
 });
@@ -818,9 +823,7 @@ export const backendApiContract = c.router({
   getBuffer: {
     method: 'GET',
     path: '/api/buffer',
-    query: DeviceRequestBaseSchema.extend({
-      view: z.enum(['sequence', '2d-mapping']).optional(),
-    }),
+    query: DevicePreviewRequestSchema,
     responses: {
       200: GetBufferResponseSchema,
       500: ErrorResponseSchema,
@@ -829,9 +832,14 @@ export const backendApiContract = c.router({
   getVirtualOutput: {
     method: 'GET',
     path: '/api/virtualOutput',
-    query: DeviceRequestBaseSchema,
+    query: DevicePreviewRequestSchema,
     responses: {
       200: z.object({
+        device_name: z.string(),
+        /** Whether the LED sequence preview is displayed from last LED to first. */
+        sequence_reversed: z.boolean(),
+        /** Current phase of a real-time loop effect, or null when no phase is available. */
+        phase: z.number().min(0).max(1).nullable(),
         /** Current virtual device mode key (`off`, `rt`, or `movie`). */
         mode: z.string(),
         /** Mode key the virtual device button selects next. */

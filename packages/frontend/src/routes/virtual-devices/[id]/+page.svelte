@@ -2,6 +2,7 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { page } from '$app/state';
+  import { untrack } from 'svelte';
   import type { FallingLedGraph, LedGraph, VirtualDeviceLayoutResponse } from '@sparkly/common';
   import {
     getVirtualStringLayoutPreset,
@@ -11,6 +12,16 @@
     type VirtualLayoutUpdate,
   } from '@sparkly/common/virtual-device';
   import { backendClient } from '../../../FrontendApiClient';
+  import {
+    drawLedSequence,
+    getLedSequenceGrid,
+    readLedSequenceOrder,
+    readPreviewDisplayMode,
+    saveLedSequenceOrder,
+    savePreviewDisplayMode,
+    type LedSequenceOrder,
+    type PreviewDisplayMode,
+  } from '../../../utils/DevicePreview';
 
   const { t } = useI18n();
 
@@ -24,10 +35,22 @@
   type LineView = 'wiring' | 'graph' | 'falling-graph' | 'hidden';
 
   let canvas = $state<HTMLCanvasElement>();
+  let sequenceCanvas = $state<HTMLCanvasElement>();
   let displayPanel = $state<HTMLDetailsElement>();
   let layoutPanel = $state<HTMLDetailsElement>();
   let frame = $state('');
+  let frameDisplayMode = $state<PreviewDisplayMode>();
+  let displayMode = $state<PreviewDisplayMode>('2d-mapping');
+  let sequenceOrder = $state<LedSequenceOrder>('rows');
+  let sequenceReversed = $state(false);
+  let savingSequenceReverse = $state(false);
+  let sequenceReverseError = $state('');
+  let sequenceReverseChange = 0;
+  let phase = $state<number | null>(null);
+  let showPhase = $state(false);
+  const phaseKey = $derived(`sparkly.device-preview.show-phase:${page.params.id}`);
   let outputLedCount = $state(0);
+  let deviceName = $state('');
   let mode = $state('');
   let nextMode = $state('');
   let error = $state('');
@@ -39,9 +62,18 @@
   let draft = $state<VirtualLayoutUpdate>();
   let layoutError = $state('');
   let savingLayout = $state(false);
+  const status = $derived(
+    error ||
+      modeError ||
+      (displayMode === '2d-mapping' ? layoutError || (savingLayout ? 'Saving layout…' : '') : sequenceReverseError)
+  );
+  const visiblePhase = $derived(showPhase && !error ? phase : null);
   let layoutRequest: AbortController | undefined;
   let width = $state(0);
   let height = $state(0);
+  const sequenceGrid = $derived(
+    displayMode === 'sequence' ? getLedSequenceGrid(width, outputLedCount, height) : undefined
+  );
   let modeChange = 0;
   let modeLabel = $derived(modeLabels[mode] ?? t('virtualDevices.id.connecting'));
   let modeAction = $derived(
@@ -55,6 +87,7 @@
   );
   let graphGeometry = $derived(selectedGraph && geometry ? fitGraph(selectedGraph, geometry.points) : undefined);
   let previewLabel = $derived.by(() => {
+    if (displayMode === 'sequence') return t('devicePreview.sequence');
     if (lineView === 'falling-graph') return t('virtualDevices.id.fallingGraphDescription');
     if (lineView === 'graph' && layout)
       return t('virtualDevices.id.graphDescription', { index: layout.graph.startIndex });
@@ -69,6 +102,18 @@
       lineView = parseLineView(localStorage.getItem(key));
     } catch {
       lineView = 'wiring';
+    }
+  });
+
+  $effect(() => {
+    const deviceId = page.params.id!;
+    displayMode = readPreviewDisplayMode(deviceId, '2d-mapping');
+    sequenceOrder = readLedSequenceOrder(deviceId);
+    const key = phaseKey;
+    try {
+      showPhase = localStorage.getItem(key) === 'true';
+    } catch {
+      showPhase = false;
     }
   });
 
@@ -119,7 +164,14 @@
     let timer: ReturnType<typeof setTimeout>;
     mode = '';
     nextMode = '';
+    deviceName = '';
     frame = '';
+    frameDisplayMode = undefined;
+    sequenceReversed = false;
+    savingSequenceReverse = false;
+    sequenceReverseError = '';
+    sequenceReverseChange++;
+    phase = null;
     outputLedCount = 0;
     error = '';
     modeError = '';
@@ -127,24 +179,40 @@
     async function poll() {
       const start = performance.now();
       const previousModeChange = modeChange;
+      const previousSequenceReverseChange = sequenceReverseChange;
+      const requestedDisplayMode = displayMode;
       try {
         const result = await backendClient.getVirtualOutput({
-          query: { device_id: deviceId },
+          query: { device_id: deviceId, view: requestedDisplayMode },
           fetchOptions: { signal: request.signal },
         });
-        if (request.signal.aborted || previousModeChange !== modeChange || updating) return;
+        if (
+          request.signal.aborted ||
+          previousModeChange !== modeChange ||
+          updating ||
+          requestedDisplayMode !== displayMode
+        )
+          return;
+        const sequenceChanged = savingSequenceReverse || previousSequenceReverseChange !== sequenceReverseChange;
+        if (sequenceChanged && requestedDisplayMode === 'sequence') return;
         if (result.status === 200) {
+          deviceName = result.body.device_name ?? '';
           mode = result.body.mode;
           nextMode = result.body.next_mode;
           frame = atob(result.body.base64_encoded);
+          frameDisplayMode = requestedDisplayMode;
+          phase = result.body.phase ?? null;
+          if (!sequenceChanged) sequenceReversed = result.body.sequence_reversed ?? false;
           outputLedCount = frame.length / 3;
           error = '';
         } else {
           if (result.status === 404) {
             frame = '';
             outputLedCount = 0;
+            deviceName = '';
             mode = '';
             nextMode = '';
+            phase = null;
           }
           error = result.status === 404 ? t('virtualDevices.id.unavailable') : t('virtualDevices.id.waiting');
         }
@@ -158,7 +226,7 @@
       }
     }
 
-    void poll();
+    void untrack(poll);
     return () => {
       request.abort();
       clearTimeout(timer);
@@ -177,6 +245,7 @@
       if (page.params.id !== deviceId) return;
       if (result.status !== 200) throw new Error('Mode change failed');
       mode = target;
+      phase = null;
       if (target === 'off') frame = '\0'.repeat(frame.length);
       nextMode = '';
     } catch {
@@ -200,6 +269,51 @@
       localStorage.setItem(lineViewKey, lineView);
     } catch {
       // The preview remains usable when storage is unavailable.
+    }
+  }
+
+  function changeDisplayMode(event: Event & { currentTarget: HTMLSelectElement }) {
+    displayMode = event.currentTarget.value === 'sequence' ? 'sequence' : '2d-mapping';
+    savePreviewDisplayMode(page.params.id!, displayMode);
+  }
+
+  function changeSequenceOrder(event: Event & { currentTarget: HTMLSelectElement }) {
+    sequenceOrder = event.currentTarget.value === 'columns' ? 'columns' : 'rows';
+    saveLedSequenceOrder(page.params.id!, sequenceOrder);
+  }
+
+  async function changeSequenceReverse(event: Event & { currentTarget: HTMLInputElement }) {
+    const deviceId = page.params.id!;
+    const previous = sequenceReversed;
+    const reversed = event.currentTarget.checked;
+    const change = ++sequenceReverseChange;
+    sequenceReversed = reversed;
+    savingSequenceReverse = true;
+    sequenceReverseError = '';
+    try {
+      const result = await backendClient.setParameters({
+        body: { device_id: deviceId, parameters: [{ id: 'device.reverseSequencePreview', value: reversed }] },
+      });
+      if (result.status !== 200) throw new Error('Could not save sequence direction');
+    } catch {
+      if (change === sequenceReverseChange) {
+        sequenceReversed = previous;
+        sequenceReverseError = t('devicePreview.reverseSequenceFailed');
+      }
+    } finally {
+      if (change === sequenceReverseChange) {
+        sequenceReverseChange++;
+        savingSequenceReverse = false;
+      }
+    }
+  }
+
+  function changeShowPhase(event: Event & { currentTarget: HTMLInputElement }) {
+    showPhase = event.currentTarget.checked;
+    try {
+      localStorage.setItem(phaseKey, String(showPhase));
+    } catch {
+      // The selected option still applies to the current view.
     }
   }
 
@@ -477,7 +591,22 @@
   }
 
   $effect(() => {
-    if (canvas) drawStrip(canvas, width, height, frame, geometry, graphGeometry, lineView);
+    if (canvas)
+      drawStrip(
+        canvas,
+        width,
+        height,
+        frameDisplayMode === displayMode ? frame : '',
+        geometry,
+        graphGeometry,
+        lineView
+      );
+    if (sequenceCanvas && frameDisplayMode === displayMode && frame) {
+      drawLedSequence(sequenceCanvas, sequenceGrid, outputLedCount, sequenceOrder, (id) => {
+        const offset = id * 3;
+        return `rgb(${frame.charCodeAt(offset)}, ${frame.charCodeAt(offset + 1)}, ${frame.charCodeAt(offset + 2)})`;
+      });
+    }
   });
 </script>
 
@@ -487,29 +616,62 @@
 
 <svelte:window onclick={closePanelsOnOutsideClick} />
 
-<main>
+<main class:with-phase={visiblePhase !== null}>
   <header>
-    {#if error || modeError || layoutError || savingLayout}
-      <span role="status">{error || modeError || layoutError || 'Saving layout…'}</span>
+    <span class="device-name" title={deviceName}>{deviceName}</span>
+    {#if status}
+      <span role="status">{status}</span>
     {/if}
-    <details name="device-preview-settings" bind:this={displayPanel}>
+    <details
+      class="display-menu"
+      class:sequence-menu={displayMode === 'sequence'}
+      name="device-preview-settings"
+      bind:this={displayPanel}
+    >
       <summary>{t('devicePreview.display')}</summary>
       <fieldset aria-label={t('devicePreview.display')}>
-        {#if outputLedCount}
-          <span>{outputLedCount} {t('devicePreview.leds')}</span>
-        {/if}
         <label>
-          {t('devicePreview.showLines')}
-          <select value={lineView} onchange={changeLineView}>
-            <option value="wiring">{t('devicePreview.wiring')}</option>
-            <option value="graph">{t('devicePreview.graph')}</option>
-            <option value="falling-graph">{t('devicePreview.fallingGraph')}</option>
-            <option value="hidden">{t('devicePreview.ledsOnly')}</option>
+          {t('devicePreview.displayMode')}
+          <select value={displayMode} onchange={changeDisplayMode}>
+            <option value="2d-mapping">{t('devicePreview.actualLayout')}</option>
+            <option value="sequence">{t('devicePreview.sequence')}</option>
           </select>
+        </label>
+        {#if displayMode === 'sequence'}
+          <label>
+            {t('devicePreview.sequenceOrder')}
+            <select value={sequenceOrder} onchange={changeSequenceOrder}>
+              <option value="rows">{t('devicePreview.byRows')}</option>
+              <option value="columns">{t('devicePreview.byColumns')}</option>
+            </select>
+          </label>
+          <label class="flip">
+            <input
+              type="checkbox"
+              checked={sequenceReversed}
+              disabled={savingSequenceReverse || !mode}
+              onchange={changeSequenceReverse}
+            />
+            {t('devicePreview.reverseSequence')}
+          </label>
+        {:else}
+          <label>
+            {t('devicePreview.showLines')}
+            <select value={lineView} onchange={changeLineView}>
+              <option value="wiring">{t('devicePreview.wiring')}</option>
+              <option value="graph">{t('devicePreview.graph')}</option>
+              <option value="falling-graph">{t('devicePreview.fallingGraph')}</option>
+              <option value="hidden">{t('devicePreview.ledsOnly')}</option>
+            </select>
+          </label>
+        {/if}
+        <label class="flip">
+          <input type="checkbox" checked={showPhase} onchange={changeShowPhase} />
+          {t('devicePreview.showPhase')}
         </label>
       </fieldset>
     </details>
-    {#if draft}
+    {#if displayMode === '2d-mapping' && draft}
       <details name="device-preview-settings" bind:this={layoutPanel}>
         <summary>{t('virtualdevices.id.layout')}</summary>
         <fieldset aria-label={t('virtualdevices.id.layoutSettings')} onchange={saveLayout}>
@@ -577,21 +739,81 @@
       {modeLabel}
     </button>
   </header>
-  <div class="strip" bind:clientWidth={width} bind:clientHeight={height} role="img" aria-label={previewLabel}>
-    <canvas bind:this={canvas} aria-hidden="true"></canvas>
+  <div
+    class="strip"
+    class:sequence={displayMode === 'sequence'}
+    bind:clientWidth={width}
+    bind:clientHeight={height}
+    role="img"
+    aria-label={previewLabel}
+  >
+    {#if displayMode === 'sequence'}
+      {#if frame && frameDisplayMode === displayMode}
+        <canvas bind:this={sequenceCanvas} aria-hidden="true"></canvas>
+      {/if}
+    {:else}
+      <canvas class="layout-canvas" bind:this={canvas} aria-hidden="true"></canvas>
+    {/if}
   </div>
+  {#if visiblePhase !== null}
+    <div class="phase-bar">
+      <label for="preview-phase">{t('deviceBufferViewer.phase')}</label>
+      <progress id="preview-phase" max="1" value={visiblePhase}></progress>
+      <span>{(visiblePhase * 100).toFixed(1)}%</span>
+    </div>
+  {/if}
 </main>
 
 <style>
   main {
+    position: fixed;
+    inset: 0;
     box-sizing: border-box;
-    block-size: 100dvh;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0.25rem;
     padding: 0.5rem;
     background: #101318;
     color: #e8edf5;
+  }
+
+  main.with-phase {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .phase-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .phase-bar progress {
+    flex: 1;
+    min-width: 0;
+    height: 12px;
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 6px;
+    background: #303e50;
+  }
+
+  .phase-bar progress::-webkit-progress-bar {
+    background: #303e50;
+  }
+
+  .phase-bar progress::-webkit-progress-value {
+    background: #84b5f7;
+  }
+
+  .phase-bar progress::-moz-progress-bar {
+    background: #84b5f7;
+  }
+
+  .phase-bar span {
+    min-width: 4.5em;
+    text-align: right;
   }
 
   header {
@@ -601,6 +823,29 @@
     align-items: center;
     justify-content: flex-end;
     gap: 0.75rem;
+  }
+
+  .device-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #a0adbf;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 36rem) {
+    header {
+      flex-wrap: wrap;
+    }
+
+    .device-name {
+      flex-basis: 100%;
+    }
+
+    .device-name:empty {
+      display: none;
+    }
   }
 
   button,
@@ -648,6 +893,20 @@
     gap: 0.7rem;
   }
 
+  .display-menu {
+    position: relative;
+  }
+
+  .display-menu fieldset {
+    left: 0;
+    right: auto;
+  }
+
+  .sequence-menu fieldset {
+    left: auto;
+    right: 0;
+  }
+
   label {
     display: grid;
     gap: 0.3rem;
@@ -672,7 +931,14 @@
     min-width: 0;
   }
 
-  canvas {
+  .sequence {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+  }
+
+  .layout-canvas {
     position: absolute;
     inset: 0;
     width: 100%;

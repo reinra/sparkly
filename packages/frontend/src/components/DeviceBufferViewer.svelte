@@ -5,6 +5,16 @@
   import { onMount, tick } from 'svelte';
   import { backendClient } from '../FrontendApiClient';
   import { deviceStore } from '../stores/DeviceStore.svelte';
+  import {
+    drawLedSequence,
+    getLedSequenceGrid,
+    readLedSequenceOrder,
+    readPreviewDisplayMode,
+    saveLedSequenceOrder,
+    savePreviewDisplayMode,
+    type LedSequenceOrder,
+    type PreviewDisplayMode,
+  } from '../utils/DevicePreview';
   import EffectParameters from './EffectParameters.svelte';
 
   const { t } = useI18n();
@@ -19,16 +29,15 @@
 
   let { deviceId, disableLive = false, supportsMapping, startLive }: Props = $props();
 
-  type DisplayMode = 'sequence' | '2d-mapping';
-
-  let displayMode = $state<DisplayMode>('sequence');
+  let displayMode = $state<PreviewDisplayMode>('sequence');
+  let sequenceOrder = $state<LedSequenceOrder>('rows');
   const sequencePreviewLayout = $derived(
     deviceStore.getDevice(deviceId)?.parameterLayouts?.[ParameterGroup.SEQUENCE_PREVIEW]
   );
   let sequencePreviewParameters = $derived(
     deviceStore.getDevice(deviceId)?.parameters.filter((param) => param.group === ParameterGroup.SEQUENCE_PREVIEW) ?? []
   );
-  let bufferView = $state<{ deviceId: string; mode: DisplayMode } | null>(null);
+  let bufferView = $state<{ deviceId: string; mode: PreviewDisplayMode } | null>(null);
   let bufferMatchesView = $derived(bufferView?.deviceId === deviceId && bufferView.mode === displayMode);
   let bufferRequest: Promise<void> | null = null;
   let phase = $state<number | null>(null);
@@ -36,11 +45,13 @@
   let colorCount = $state(0);
   let ledMapping = $state<Array<{ id: number; x: number; y: number }> | null>(null);
   let fetchingMapping = $state(false);
+  const mappingUnavailable = $derived(!supportsMapping || ledMapping?.length === 0);
   let isLiveEnabled = $state(false);
   let liveIntervalId: number | null = null;
   let canvas = $state<HTMLCanvasElement | null>(null);
   let sequenceCanvas = $state<HTMLCanvasElement | null>(null);
   let canvasContainerEl = $state<HTMLDivElement | null>(null);
+  let canvasContainerWidth = $state(0);
   let liveFps = $state<number | null>(null);
   const FPS_WINDOW_MS = 5000;
   let frameTimestamps: number[] = [];
@@ -85,7 +96,7 @@
   }
 
   async function fetchLedMapping() {
-    if (fetchingMapping || ledMapping !== null) return;
+    if (fetchingMapping || ledMapping?.length) return;
 
     fetchingMapping = true;
     try {
@@ -107,74 +118,23 @@
       ledMapping = []; // Set to empty array to indicate fetch completed but failed
     } finally {
       fetchingMapping = false;
+      if (mappingUnavailable && displayMode === '2d-mapping') {
+        displayMode = 'sequence';
+        void refreshBuffer();
+      }
     }
   }
-
-  // Sequence mode: box size to match the original CSS (.color-box 24px + 4px gap)
-  const SEQ_BOX = 24;
-  const SEQ_GAP = 4;
-  const SEQ_PAD = 8; // canvas internal padding
-  const SEQ_RADIUS = 3;
-
-  let lastSeqCols = 0;
-  let lastSeqRows = 0;
-  let lastSeqDpr = 0;
 
   function renderSequenceCanvas() {
     if (!sequenceCanvas || !canvasContainerEl || colors.length === 0) return;
 
-    const dpr = window.devicePixelRatio || 1;
-
-    // Get the container's content width (clientWidth includes padding — subtract it)
     const style = getComputedStyle(canvasContainerEl);
-    const contentWidth = canvasContainerEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-
-    // Compute grid layout based on actual content width
-    const availableWidth = contentWidth - SEQ_PAD * 2;
-    const cols = Math.max(1, Math.floor((availableWidth + SEQ_GAP) / (SEQ_BOX + SEQ_GAP)));
-    const rows = Math.ceil(colors.length / cols);
-
-    // CSS (logical) display size
-    const displayW = SEQ_PAD * 2 + cols * SEQ_BOX + (cols - 1) * SEQ_GAP;
-    const displayH = SEQ_PAD * 2 + rows * SEQ_BOX + (rows - 1) * SEQ_GAP;
-
-    // Only resize canvas when grid dimensions or DPR change (resizing resets GPU state)
-    if (cols !== lastSeqCols || rows !== lastSeqRows || dpr !== lastSeqDpr) {
-      // Backing-store size scaled for HiDPI
-      sequenceCanvas.width = Math.round(displayW * dpr);
-      sequenceCanvas.height = Math.round(displayH * dpr);
-      // Explicit CSS size so the browser doesn't scale the canvas
-      sequenceCanvas.style.width = displayW + 'px';
-      sequenceCanvas.style.height = displayH + 'px';
-      lastSeqCols = cols;
-      lastSeqRows = rows;
-      lastSeqDpr = dpr;
-    }
-
-    const ctx = sequenceCanvas.getContext('2d');
-    if (!ctx) return;
-
-    // Scale drawing commands so we can keep using logical pixels
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, displayW, displayH);
-
-    for (let i = 0; i < colors.length; i++) {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const x = SEQ_PAD + col * (SEQ_BOX + SEQ_GAP);
-      const y = SEQ_PAD + row * (SEQ_BOX + SEQ_GAP);
-      const c = colors[i];
-
-      ctx.fillStyle = `rgb(${c.r},${c.g},${c.b})`;
-      ctx.beginPath();
-      ctx.roundRect(x, y, SEQ_BOX, SEQ_BOX, SEQ_RADIUS);
-      ctx.fill();
-
-      // Subtle border like the original
-      ctx.strokeStyle = 'rgba(0,0,0,0.1)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
+    const contentWidth = canvasContainerWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const grid = getLedSequenceGrid(contentWidth, colors.length);
+    drawLedSequence(sequenceCanvas, grid, colors.length, sequenceOrder, (index) => {
+      const { r, g, b } = colors[index];
+      return `rgb(${r}, ${g}, ${b})`;
+    });
   }
 
   function render2DCanvas() {
@@ -324,6 +284,9 @@
   }
 
   onMount(() => {
+    displayMode = supportsMapping ? readPreviewDisplayMode(deviceId, '2d-mapping') : 'sequence';
+    sequenceOrder = readLedSequenceOrder(deviceId);
+    if (displayMode === '2d-mapping') void fetchLedMapping();
     if (startLive && !disableLive) toggleLiveMode();
     return () => {
       isLiveEnabled = false;
@@ -331,19 +294,16 @@
     };
   });
 
-  async function switchDisplayMode(mode: DisplayMode) {
+  async function switchDisplayMode(mode: PreviewDisplayMode) {
     if (mode === displayMode) return;
     displayMode = mode;
+    savePreviewDisplayMode(deviceId, mode);
+    await Promise.all([mode === '2d-mapping' ? fetchLedMapping() : undefined, refreshBuffer()]);
+  }
 
-    // The {#if} block destroys/recreates canvas elements on mode switch,
-    // so reset cached dimensions to force a proper resize on the new canvas.
-    if (mode === 'sequence') {
-      lastSeqCols = 0;
-      lastSeqRows = 0;
-      lastSeqDpr = 0;
-    }
-
-    await Promise.all([mode === '2d-mapping' && ledMapping === null ? fetchLedMapping() : undefined, refreshBuffer()]);
+  function changeSequenceOrder(event: Event & { currentTarget: HTMLSelectElement }) {
+    sequenceOrder = event.currentTarget.value === 'columns' ? 'columns' : 'rows';
+    saveLedSequenceOrder(deviceId, sequenceOrder);
   }
 
   // Auto-disable live mode when disableLive becomes true, re-enable when it becomes false
@@ -386,20 +346,38 @@
     {/if}
   </div>
 
-  {#if supportsMapping}
-    <div class="mode-toggle">
-      <button onclick={() => switchDisplayMode('sequence')} class="mode-btn" class:active={displayMode === 'sequence'}>
-        {t('deviceBufferViewer.sequence')}
-      </button>
-      <button
-        onclick={() => switchDisplayMode('2d-mapping')}
-        class="mode-btn"
-        class:active={displayMode === '2d-mapping'}
-        disabled={fetchingMapping}
-      >
-        {fetchingMapping ? t('deviceBufferViewer.loading') : t('deviceBufferViewer.mapping')}
-      </button>
-    </div>
+  <div class="mode-toggle">
+    <button
+      onclick={() => switchDisplayMode('2d-mapping')}
+      class="mode-btn"
+      class:active={displayMode === '2d-mapping'}
+      aria-pressed={displayMode === '2d-mapping'}
+      disabled={mappingUnavailable || fetchingMapping}
+    >
+      {t('devicePreview.actualLayout')}
+    </button>
+    <button
+      onclick={() => switchDisplayMode('sequence')}
+      class="mode-btn"
+      class:active={displayMode === 'sequence'}
+      aria-pressed={displayMode === 'sequence'}
+    >
+      {t('devicePreview.sequence')}
+    </button>
+  </div>
+  {#if mappingUnavailable}
+    <p>{t('devicePreview.layoutUnavailable')}</p>
+  {/if}
+  {#if displayMode === 'sequence'}
+    <label class="sequence-order">
+      {t('devicePreview.sequenceOrder')}
+      <select value={sequenceOrder} onchange={changeSequenceOrder}>
+        <option value="rows">{t('devicePreview.byRows')}</option>
+        <option value="columns">{t('devicePreview.byColumns')}</option>
+      </select>
+    </label>
+  {:else if fetchingMapping}
+    <p role="status">{t('deviceBufferViewer.loadingLedMapping')}</p>
   {/if}
 
   <div hidden={displayMode !== 'sequence'}>
@@ -429,20 +407,12 @@
       <strong>{t('deviceBufferViewer.colorCount', { count: colorCount })}</strong>
 
       {#if displayMode === 'sequence'}
-        <div class="canvas-container" bind:this={canvasContainerEl}>
+        <div class="canvas-container" bind:this={canvasContainerEl} bind:clientWidth={canvasContainerWidth}>
           <canvas bind:this={sequenceCanvas} class="sequence-canvas"></canvas>
         </div>
-      {:else if displayMode === '2d-mapping'}
+      {:else if ledMapping?.length}
         <div class="canvas-container">
-          {#if fetchingMapping}
-            <p>{t('deviceBufferViewer.loadingLedMapping')}</p>
-          {:else if ledMapping === null}
-            <p>{t('deviceBufferViewer.ledMappingNotLoadedYet')}</p>
-          {:else if ledMapping.length === 0}
-            <p>{t('deviceBufferViewer.failedToLoadLedMappingCheckConsole')}</p>
-          {:else}
-            <canvas bind:this={canvas} class="mapping-canvas" width="600" height="600"></canvas>
-          {/if}
+          <canvas bind:this={canvas} class="mapping-canvas" width="600" height="600"></canvas>
         </div>
       {/if}
     </div>
@@ -510,6 +480,14 @@
 
   .mode-toggle {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .sequence-order {
+    display: flex;
+    align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
   }

@@ -68,6 +68,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MOVIE_CANCELLED = 'Movie task was cancelled.';
 
+function reverseRgbFrame(bytes: Buffer): Buffer {
+  const reversed = Buffer.alloc(bytes.length);
+  for (let offset = 0; offset < bytes.length; offset += 3) {
+    bytes.copy(reversed, bytes.length - offset - 3, offset, offset + 3);
+  }
+  return reversed;
+}
+
 // ── Changelog ─────────────────────────────────────────────────────────
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -521,26 +529,25 @@ export class DeviceService {
 
     const bytes = Buffer.from(buffer.base64_encoded, 'base64');
     applyOutputFilters(bytes, brightness, saturation);
-    if (!reverse) return { ...buffer, base64_encoded: bytes.toString('base64') };
-
-    const reversed = Buffer.alloc(bytes.length);
-    for (let offset = 0; offset < bytes.length; offset += 3) {
-      bytes.copy(reversed, bytes.length - offset - 3, offset, offset + 3);
-    }
-
-    return { ...buffer, base64_encoded: reversed.toString('base64') };
+    return { ...buffer, base64_encoded: (reverse ? reverseRgbFrame(bytes) : bytes).toString('base64') };
   }
 
-  getVirtualOutput(deviceId: string) {
+  getVirtualOutput(deviceId: string, sequencePreview = false) {
     const device = this.getOnlineDevice(deviceId);
     if (!device.driver.getOutputBuffer) throw new DeviceNotFoundError(deviceId);
     const mode = device.getMode();
     const modes = device.driver.supportedModes;
     const nextMode = modes[(modes.indexOf(mode) + 1) % modes.length];
+    const frame = device.driver.getOutputBuffer();
+    const sequenceReversed = device.isSequencePreviewReversed();
     return {
+      device_name: device.alias,
+      sequence_reversed: sequenceReversed,
+      phase: mode === 'rt' && !device.playbackPaused ? device.buffer.phase : null,
       mode,
       next_mode: nextMode,
-      base64_encoded: device.driver.getOutputBuffer(),
+      base64_encoded:
+        sequencePreview && sequenceReversed ? reverseRgbFrame(Buffer.from(frame, 'base64')).toString('base64') : frame,
     };
   }
 

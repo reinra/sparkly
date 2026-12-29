@@ -32,10 +32,14 @@ test('Preview filters preserve the source frame, phase, and sequence order', asy
   parameters.setValue('device.saturation', 0);
   parameters.setValue('device.reverseSequencePreview', true);
   const filtered = encoded([27, 27, 27, 91, 91, 91]);
+  const reversed = encoded([91, 91, 91, 27, 27, 27]);
   assert.deepEqual(service.getBuffer(id), { base64_encoded: filtered, phase: 0.25 });
   assert.equal(service.getVirtualOutput(id).base64_encoded, filtered);
+  assert.equal(service.getVirtualOutput(id).sequence_reversed, true);
+  assert.equal(service.getVirtualOutput(id).phase, 0.25);
+  assert.equal(service.getVirtualOutput(id, true).base64_encoded, reversed);
   assert.deepEqual(service.getBuffer(id, true), {
-    base64_encoded: encoded([91, 91, 91, 27, 27, 27]),
+    base64_encoded: reversed,
     phase: 0.25,
   });
   assert.equal(device.buffer.base64_encoded, encoded(source));
@@ -44,4 +48,7 @@ test('Preview filters preserve the source frame, phase, and sequence order', asy
   parameters.setValue('device.saturation', 100);
   assert.equal(service.getBuffer(id).base64_encoded, encoded(source));
   assert.equal(service.getVirtualOutput(id).base64_encoded, encoded(source));
+
+  await device.setMode('off');
+  assert.equal(service.getVirtualOutput(id).phase, null);
 });

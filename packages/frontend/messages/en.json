@@ -395,32 +395,12 @@
     "text": "Enable Live",
     "context": "Controls and states for the device LED buffer preview."
   },
-  "deviceBufferViewer.failedToLoadLedMappingCheckConsole": {
-    "text": "Failed to load LED mapping. Check console for errors.",
-    "context": "Used as visible interface text in the DeviceBufferViewer component."
-  },
-  "deviceBufferViewer.ledMappingNotLoadedYet": {
-    "text": "LED mapping not loaded yet",
-    "context": "Used as visible interface text in the DeviceBufferViewer component."
-  },
-  "deviceBufferViewer.loading": {
-    "text": "Loading...",
-    "context": "Controls and states for the device LED buffer preview."
-  },
   "deviceBufferViewer.loadingLedMapping": {
     "text": "Loading LED mapping...",
     "context": "Used as visible interface text in the DeviceBufferViewer component."
   },
-  "deviceBufferViewer.mapping": {
-    "text": "2D Mapping",
-    "context": "Controls and states for the device LED buffer preview."
-  },
   "deviceBufferViewer.phase": {
     "text": "Phase:",
-    "context": "Used as visible interface text in the DeviceBufferViewer component."
-  },
-  "deviceBufferViewer.sequence": {
-    "text": "Sequence",
     "context": "Used as visible interface text in the DeviceBufferViewer component."
   },
   "deviceCard.brightness": {
@@ -551,9 +531,25 @@
     "text": "Stream the selected effect",
     "context": "Used as tooltip in the DevicePlaybackControl component."
   },
+  "devicePreview.actualLayout": {
+    "text": "Actual layout",
+    "context": "Preview mode that draws LEDs at their mapped positions."
+  },
+  "devicePreview.byColumns": {
+    "text": "By column",
+    "context": "Fills each column from top to bottom before moving to the next column."
+  },
+  "devicePreview.byRows": {
+    "text": "By row",
+    "context": "Fills each row from left to right before moving to the next row."
+  },
   "devicePreview.display": {
     "text": "Display",
     "context": "Menu for display options in the standalone device preview."
+  },
+  "devicePreview.displayMode": {
+    "text": "View",
+    "context": "Label for choosing between the LED sequence and the actual layout."
   },
   "devicePreview.fallingGraph": {
     "text": "Falling graph",
@@ -563,17 +559,37 @@
     "text": "Undirected graph",
     "context": "Line display option for the undirected graph in the device preview."
   },
-  "devicePreview.leds": {
-    "text": "LEDs",
-    "context": "Unit shown after the LED count in the device preview."
-  },
   "devicePreview.ledsOnly": {
     "text": "LEDs only",
     "context": "Line display option that hides all lines in the device preview."
   },
+  "devicePreview.reverseSequence": {
+    "text": "Reverse LED sequence",
+    "context": "Preview setting that displays the LEDs from last to first."
+  },
+  "devicePreview.reverseSequenceFailed": {
+    "text": "Could not save the LED sequence direction.",
+    "context": "Shown when the preview could not save the device's reverse sequence setting."
+  },
+  "devicePreview.layoutUnavailable": {
+    "text": "This device has no 2D layout available.",
+    "context": "Explains why the actual layout view cannot be selected in the LED preview."
+  },
+  "devicePreview.sequence": {
+    "text": "LED sequence",
+    "context": "Preview mode that draws LEDs in index order."
+  },
+  "devicePreview.sequenceOrder": {
+    "text": "Order",
+    "context": "Label for choosing whether the LED sequence fills the grid by row or by column."
+  },
   "devicePreview.showLines": {
     "text": "Show lines",
     "context": "Label for choosing which lines are drawn in the device preview."
+  },
+  "devicePreview.showPhase": {
+    "text": "Show phase",
+    "context": "Preview setting that shows the current phase of a looping effect."
   },
   "devicePreview.wiring": {
     "text": "Wiring",
