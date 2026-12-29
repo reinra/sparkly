@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { VirtualDeviceLayoutSettingsSchema } from '@sparkly/common';
 import { DeviceHelper } from '../src/DeviceHelper';
 import { EffectWrapper } from '../src/EffectWrapper';
 import { LedType } from '../src/color/Color8bit';
@@ -108,6 +109,30 @@ test('Falling graph follows a rotated virtual layout and preserves its measured 
     const originalB = initial.device.coordinates[to];
     const originalDistance = Math.hypot(originalA.x - originalB.x, originalA.y - originalB.y);
     assert(Math.abs(distance - originalDistance) < 1e-12);
+  }
+});
+
+test('Portrait ratios keep the right-angle spiral inside its frame before and after rotation', () => {
+  const driver = new VirtualDeviceDriver(150);
+  const cases = [
+    { aspectRatio: '9:16', width: 9, height: 16 },
+    { aspectRatio: '3:4', width: 3, height: 4 },
+    { aspectRatio: '1:2', width: 1, height: 2 },
+  ];
+  for (const { aspectRatio, width, height } of cases) {
+    for (const rotation of [0, 90] as const) {
+      const settings = VirtualDeviceLayoutSettingsSchema.parse({
+        ...DEFAULT_VIRTUAL_DEVICE_LAYOUT,
+        aspect_ratio: aspectRatio,
+        mode: 'right-angle-spiral',
+        rotation,
+      });
+      const { preview } = driver.setVirtualLayout({ settings }, () => {});
+      assert.equal(preview.aspect_ratio, rotation === 0 ? width / height : height / width);
+      assert.equal(preview.coordinates.length, 150);
+      assert(preview.coordinates.every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1));
+      assert.deepEqual(preview.coordinates[149], { id: 149, x: 0.5, y: 0.5 });
+    }
   }
 });
 

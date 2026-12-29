@@ -31,7 +31,7 @@ export function createVirtualCurtainLayout(settings: VirtualCurtainLayoutSetting
 }
 
 export const DEFAULT_VIRTUAL_DEVICE_LAYOUT: Readonly<VirtualDeviceLayoutSettings> = {
-  aspect_ratio: '16:9',
+  aspect_ratio: '9:16',
   mode: 'zig-zag',
   rotation: 0,
   flip: false,
@@ -42,6 +42,9 @@ const ASPECT_RATIOS: Record<VirtualDeviceLayoutSettings['aspect_ratio'], number>
   '1:1': 1,
   '4:3': 4 / 3,
   '2:1': 2,
+  '9:16': 9 / 16,
+  '3:4': 3 / 4,
+  '1:2': 1 / 2,
 };
 
 const PRESET_GEOMETRY: {
@@ -146,8 +149,8 @@ function curvedSpiralPoints(count: number, ratio: number): Point[] {
 
 function rightAngleSpiralPoints(count: number, ratio: number): Point[] {
   const turns = Math.ceil(SPIRAL_TURNS);
-  // Measure the gap in height units so the turns are equally spaced along both axes.
-  const yPitch = 0.5 / turns;
+  // Use the shorter side to keep the turns equally spaced without crossing in portrait layouts.
+  const yPitch = (0.5 * Math.min(1, ratio)) / turns;
   const xPitch = yPitch / ratio;
   const corners = [{ x: 0, y: 0 }];
   for (let turn = 0; turn < turns; turn++) {

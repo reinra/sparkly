@@ -5,6 +5,7 @@
   import type { FallingLedGraph, LedGraph, VirtualDeviceLayoutResponse } from '@sparkly/common';
   import {
     getVirtualStringLayoutPreset,
+    VIRTUAL_LAYOUT_ASPECT_RATIOS,
     VIRTUAL_STRING_LAYOUT_PRESETS,
     type VirtualDeviceLayout,
     type VirtualLayoutUpdate,
@@ -525,17 +526,6 @@
               {t('virtualdevices.id.flipHorizontally')}
             </label>
           {:else}
-            {#if !getVirtualStringLayoutPreset(draft.settings.mode)}
-              <label>
-                {t('virtualdevices.id.aspectRatio')}
-                <select bind:value={draft.settings.aspect_ratio}>
-                  <option value="16:9">16:9</option>
-                  <option value="1:1">{t('virtualdevices.id.square11')}</option>
-                  <option value="4:3">4:3</option>
-                  <option value="2:1">2:1</option>
-                </select>
-              </label>
-            {/if}
             <label>
               {t('virtualdevices.id.wiring')}
               <select bind:value={draft.settings.mode}>
@@ -550,6 +540,16 @@
                 {/each}
               </select>
             </label>
+            {#if !getVirtualStringLayoutPreset(draft.settings.mode)}
+              <label>
+                {t('virtualdevices.id.aspectRatio')}
+                <select bind:value={draft.settings.aspect_ratio}>
+                  {#each VIRTUAL_LAYOUT_ASPECT_RATIOS as ratio (ratio)}
+                    <option value={ratio}>{ratio === '1:1' ? t('virtualdevices.id.square11') : ratio}</option>
+                  {/each}
+                </select>
+              </label>
+            {/if}
             <label>
               {t('virtualdevices.id.rotation')}
               <select bind:value={draft.settings.rotation}>

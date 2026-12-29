@@ -4,7 +4,7 @@ export const CURTAIN_210 = { columns: 10, rows: 21, ledCount: 210 } as const;
 export const VIRTUAL_DEVICE_KINDS = ['string', 'curtain'] as const;
 export type VirtualDeviceKind = (typeof VIRTUAL_DEVICE_KINDS)[number];
 
-export const VIRTUAL_LAYOUT_ASPECT_RATIOS = ['16:9', '1:1', '4:3', '2:1'] as const;
+export const VIRTUAL_LAYOUT_ASPECT_RATIOS = ['16:9', '1:1', '4:3', '2:1', '9:16', '3:4', '1:2'] as const;
 export const VIRTUAL_STRING_LAYOUT_PRESETS = [
   { mode: 'christmas-tree-example', name: 'Christmas tree example', ledCount: 150 },
 ] as const;
