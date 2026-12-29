@@ -140,6 +140,7 @@
   "devicePreview.fallingGraph": "Langemisgraaf",
   "devicePreview.graph": "Suunamata graaf",
   "devicePreview.layoutUnavailable": "Selle seadme 2D-paigutus pole saadaval.",
+  "devicePreview.openDetailsInNewTab": "Ava seadme detailvaade uuel vahelehel",
   "devicePreview.ledsOnly": "Ainult LED-id",
   "devicePreview.reverseSequence": "Pööra LED-ide jada ümber",
   "devicePreview.reverseSequenceFailed": "LED-ide jada suunda ei õnnestunud salvestada.",

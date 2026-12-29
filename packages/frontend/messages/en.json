@@ -575,6 +575,10 @@
     "text": "This device has no 2D layout available.",
     "context": "Explains why the actual layout view cannot be selected in the LED preview."
   },
+  "devicePreview.openDetailsInNewTab": {
+    "text": "Open device details in a new tab",
+    "context": "Tooltip and accessible name for the link next to the device name in the standalone preview."
+  },
   "devicePreview.sequence": {
     "text": "LED sequence",
     "context": "Preview mode that draws LEDs in index order."

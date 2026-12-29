@@ -618,7 +618,32 @@
 
 <main class:with-phase={visiblePhase !== null}>
   <header>
-    <span class="device-name" title={deviceName}>{deviceName}</span>
+    <div class="device-title" class:unnamed={!deviceName}>
+      {#if deviceName && page.params.id}
+        <span class="device-name" title={deviceName}>{deviceName}</span>
+        <a
+          class="device-details-link"
+          href="/devices/{encodeURIComponent(page.params.id)}"
+          target="_blank"
+          rel="noopener"
+          aria-label={t('devicePreview.openDetailsInNewTab')}
+          title={t('devicePreview.openDetailsInNewTab')}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 2h5v5M14 2 7 9M6 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" />
+          </svg>
+        </a>
+      {/if}
+    </div>
     {#if status}
       <span role="status">{status}</span>
     {/if}
@@ -825,13 +850,34 @@
     gap: 0.75rem;
   }
 
-  .device-name {
+  .device-title {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     color: #a0adbf;
+  }
+
+  .device-name {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .device-details-link {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.25rem;
+    color: inherit;
+  }
+
+  .device-details-link:hover {
+    color: #e8edf5;
+    background: #232c38;
   }
 
   @media (max-width: 36rem) {
@@ -839,11 +885,11 @@
       flex-wrap: wrap;
     }
 
-    .device-name {
+    .device-title {
       flex-basis: 100%;
     }
 
-    .device-name:empty {
+    .device-title.unnamed {
       display: none;
     }
   }
@@ -867,6 +913,7 @@
 
   button:focus-visible,
   summary:focus-visible,
+  .device-details-link:focus-visible,
   select:focus-visible,
   input:focus-visible {
     outline: 2px solid #a3d8ff;
