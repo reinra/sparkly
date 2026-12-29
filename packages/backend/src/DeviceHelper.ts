@@ -1,4 +1,5 @@
 import { ParameterGroup, RangeTrack } from '@sparkly/common';
+import { CURTAIN_210 } from '@sparkly/common/virtual-device';
 import type { TranslationKey } from './i18n/Metadata';
 import {
   BooleanEffectParameter,
@@ -85,7 +86,8 @@ export class DeviceHelper {
   public readonly buffer: FrameBuffer = { base64_encoded: null, phase: null };
 
   private layoutCache?: { revision: number | undefined; layout: Promise<DeviceLayout> };
-  private points2DCache: { revision: number | undefined; points: PixelPoint2D[] } | null = null;
+  private layoutRefresh?: Promise<DeviceLayout>;
+  private points2DCache?: { source: DeviceLayout; points: PixelPoint2D[] };
   private gridCache?: { source: PixelPoint2D[]; points: PixelPoint2DGrid[] };
   private gestaltCache: Awaited<ReturnType<DeviceDriver['gestalt']>> | null = null;
   private summaryCache: Awaited<ReturnType<DeviceDriver['getSummary']>> | null = null;
@@ -96,6 +98,7 @@ export class DeviceHelper {
   private points1DCache: { revision: number | undefined; layout: PixelLayout; points: Promise<PixelPoint1D[]> } | null =
     null;
   private firstStringMapper?: LedMapper | null;
+  private stringLengths: number[] = [];
   private currentMode: DeviceModeType = DeviceModeSchema.Values.off;
   private modeLifetime = new AbortController();
   private modeCommand = Promise.resolve();
@@ -489,6 +492,7 @@ export class DeviceHelper {
   private async detectFirstStringMapper(): Promise<void> {
     try {
       const { strings } = await this.driver.getLedConfig();
+      this.stringLengths = strings.map(({ length }) => length);
       if (strings.length === 2) {
         const firstStringLength = strings[0].length;
         this.firstStringMapper = new SegmentedLedMapper([
@@ -728,14 +732,52 @@ export class DeviceHelper {
     return { coordinates: points.map(({ index, x, y }) => ({ id: index, x, y })) };
   }
 
+  public async getPhysicalPreviewGeometry(refresh = false) {
+    const ledCount = await this.getLedCount();
+    const layout = refresh ? await this.refreshPhysicalLayout(ledCount) : await this.getGraphLayout(ledCount);
+    const bounds = this.getLayoutBounds(layout);
+    const points = this.getNormalizedPoints(layout, bounds);
+    const curtainDropLength = this.capabilities.gridMapping ? this.getPreviewCurtainDropLength(points) : undefined;
+    const stringLengths = curtainDropLength ? [] : this.stringLengths;
+    const validWiring =
+      stringLengths.every((length) => Number.isSafeInteger(length) && length > 0) &&
+      stringLengths.reduce((total, length) => total + length, 0) === ledCount;
+    return {
+      layout,
+      // The physical preview displays the normalized mapping in a square. Effects use the raw device coordinates.
+      aspect_ratio: 1,
+      coordinates: points.map(({ index, x, y }) => ({
+        id: index,
+        x: bounds.rangeX > 0 ? x : 0.5,
+        y: bounds.rangeY > 0 ? y : 0.5,
+      })),
+      stringLengths: validWiring ? stringLengths : [],
+      curtainDropLength,
+    };
+  }
+
+  private getPreviewCurtainDropLength(source: PixelPoint2D[]): number | undefined {
+    try {
+      const points = this.getCachedCurtainGrid(source, source.length);
+      return points.find(({ index, row }) => index > 0 && row === 0)?.index;
+    } catch (error) {
+      logError(error).debug(`Could not resolve Curtain drop wiring for ${this.id}`);
+      // The known Curtain keeps its physical drop count even if measured positions contain false resets.
+      return source.length === CURTAIN_210.ledCount ? CURTAIN_210.rows : undefined;
+    }
+  }
+
   private async getGridPoints(): Promise<PixelPoint2DGrid[]> {
     const gestalt = await this.getGestalt();
     if (!this.capabilities.gridMapping) {
       throw new Error('This effect requires a Curtain with a 2D mapping');
     }
-    const source = await this.getPoints2D();
+    return this.getCachedCurtainGrid(await this.getPoints2D(), gestalt.number_of_led);
+  }
+
+  private getCachedCurtainGrid(source: PixelPoint2D[], ledCount: number): PixelPoint2DGrid[] {
     if (this.gridCache?.source === source) return this.gridCache.points;
-    const points = getCurtainGridPoints(source, gestalt.number_of_led, this.driver.gridFlipX);
+    const points = getCurtainGridPoints(source, ledCount, this.driver.gridFlipX);
     this.gridCache = { source, points };
     return points;
   }
@@ -749,6 +791,7 @@ export class DeviceHelper {
   private getLayout(): Promise<DeviceLayout> {
     const revision = this.driver.layoutRevision;
     if (this.layoutCache && this.layoutCache.revision === revision) return this.layoutCache.layout;
+    if (this.layoutRefresh) return this.layoutRefresh;
     if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
     const layout = this.driver.getLayout().catch((error) => {
       if (this.layoutCache?.layout === layout) this.layoutCache = undefined;
@@ -758,14 +801,51 @@ export class DeviceHelper {
     return layout;
   }
 
-  private async getPoints2D(): Promise<PixelPoint2D[]> {
+  private refreshPhysicalLayout(ledCount: number): Promise<DeviceLayout> {
+    if (this.layoutRefresh) return this.layoutRefresh;
+    if (!this.driver.getLayout) throw new Error('This device does not support 2D mapping');
     const revision = this.driver.layoutRevision;
-    if (this.points2DCache && this.points2DCache.revision === revision) {
-      return this.points2DCache.points;
-    }
-    const layout = await this.getLayout();
+    this.layoutRefresh = this.driver
+      .getLayout()
+      .then((layout) => {
+        if (
+          !ledCount ||
+          layout.coordinates.length !== ledCount ||
+          layout.coordinates.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))
+        ) {
+          throw new Error('The device did not return a valid position for every LED');
+        }
+        if (this.driver.layoutRevision !== revision) throw new Error('The device layout changed during refresh');
+        this.layoutCache = { revision, layout: Promise.resolve(layout) };
+        this.invalidatePoints1DCache();
+        return layout;
+      })
+      .finally(() => {
+        this.layoutRefresh = undefined;
+      });
+    return this.layoutRefresh;
+  }
 
-    // Find min/max for normalization
+  private async getPoints2D(): Promise<PixelPoint2D[]> {
+    return this.getNormalizedPoints(await this.getLayout());
+  }
+
+  private getNormalizedPoints(
+    layout: DeviceLayout,
+    bounds?: ReturnType<DeviceHelper['getLayoutBounds']>
+  ): PixelPoint2D[] {
+    if (this.points2DCache?.source === layout) return this.points2DCache.points;
+    const { minX, minY, rangeX, rangeY } = bounds ?? this.getLayoutBounds(layout);
+    const points = layout.coordinates.map((led, index) => {
+      const normalizedX = rangeX > 0 ? (led.x - minX) / rangeX : 0;
+      const normalizedY = rangeY > 0 ? (led.y - minY) / rangeY : 0;
+      return { index, x: normalizedX, y: normalizedY };
+    });
+    this.points2DCache = { source: layout, points };
+    return points;
+  }
+
+  private getLayoutBounds(layout: DeviceLayout) {
     let minX = Infinity,
       maxX = -Infinity;
     let minY = Infinity,
@@ -778,17 +858,7 @@ export class DeviceHelper {
       maxY = Math.max(maxY, led.y);
     }
 
-    const rangeX = maxX - minX;
-    const rangeY = maxY - minY;
-
-    // Normalize coordinates to 0...1
-    const points = layout.coordinates.map((led, index) => {
-      const normalizedX = rangeX > 0 ? (led.x - minX) / rangeX : 0;
-      const normalizedY = rangeY > 0 ? (led.y - minY) / rangeY : 0;
-      return { index, x: normalizedX, y: normalizedY };
-    });
-    if (this.driver.layoutRevision === revision) this.points2DCache = { revision, points };
-    return points;
+    return { minX, minY, rangeX: maxX - minX, rangeY: maxY - minY };
   }
 
   public floatTo8bitColor(
@@ -825,17 +895,25 @@ export class DeviceHelper {
     // Graph points already address the LEDs at their mapped positions.
     if (wrapper.effect.pointType === 'graph') return new IdentityLedMapper();
     const reverseMapper = new ReverseLedMapper(await this.getLedCount());
-    const movieStringMapper = output === 'movie' && this.reverseFirstLedString.value ? this.firstStringMapper : null;
+    const movieStringMapper = output === 'movie' ? this.getStringWiringMapper() : undefined;
 
     return {
       mapLedIndex: (index: number) => {
         const shouldMirror = this.mirror.value !== wrapper.getMirror();
         const mirroredIndex = shouldMirror ? reverseMapper.mapLedIndex(index) : index;
-        const stringMapper =
-          output === 'live' && this.reverseFirstLedString.value ? this.firstStringMapper : movieStringMapper;
+        const stringMapper = output === 'live' ? this.getStringWiringMapper() : movieStringMapper;
         return stringMapper?.mapLedIndex(mirroredIndex) ?? mirroredIndex;
       },
     };
+  }
+
+  public getPreviewWiringMapper(): LedMapper | undefined {
+    if (!this.currentEffect || this.currentEffect.effect.pointType === 'graph') return;
+    return this.getStringWiringMapper();
+  }
+
+  private getStringWiringMapper(): LedMapper | undefined {
+    return this.reverseFirstLedString.value ? (this.firstStringMapper ?? undefined) : undefined;
   }
 
   private readonly onMappingModeChange = () => this.invalidatePoints1DCache();

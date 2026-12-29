@@ -8,7 +8,7 @@
   import DevicePlaybackControl from '../../../components/DevicePlaybackControl.svelte';
   import EffectParameters from '../../../components/EffectParameters.svelte';
   import SendMovieDialog from '../../../components/SendMovieDialog.svelte';
-  import OpenVirtualDeviceLink from '../../../components/OpenVirtualDeviceLink.svelte';
+  import OpenDevicePreviewLink from '../../../components/OpenDevicePreviewLink.svelte';
   import DeleteEffectDialog from '../../../components/DeleteEffectDialog.svelte';
   import RemoveDeviceDialog from '../../../components/RemoveDeviceDialog.svelte';
   import { deviceStore } from '../../../stores/DeviceStore.svelte';
@@ -512,9 +512,7 @@
           {/if}
         </div>
 
-        {#if device.capabilities.virtualOutput}
-          <OpenVirtualDeviceLink deviceId={device.id} />
-        {/if}
+        <OpenDevicePreviewLink deviceId={device.id} />
 
         {#if deviceParams.length}
           <EffectParameters

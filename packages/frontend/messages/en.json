@@ -535,6 +535,18 @@
     "text": "Actual layout",
     "context": "Preview mode that draws LEDs at their mapped positions."
   },
+  "devicePreview.aspectRatio": {
+    "text": "Aspect ratio",
+    "context": "Display setting for the mapped LED layout in the standalone view."
+  },
+  "devicePreview.originalAspectRatio": {
+    "text": "Original",
+    "context": "Keeps the original proportions of the mapped LED layout."
+  },
+  "devicePreview.fitToView": {
+    "text": "Fit to view",
+    "context": "Stretches the mapped LED layout to use the available width and height independently."
+  },
   "devicePreview.byColumns": {
     "text": "By column",
     "context": "Fills each column from top to bottom before moving to the next column."
@@ -555,6 +567,18 @@
     "text": "Falling graph",
     "context": "Line display option for the directed graph used for falling snow."
   },
+  "devicePreview.frameRate": {
+    "text": "Frame requests",
+    "context": "Preview setting that selects how often new frames are requested."
+  },
+  "devicePreview.frameRateAdaptive": {
+    "text": "Based on performance",
+    "context": "Frame request option: the pause between requests grows when the browser or server is slow."
+  },
+  "devicePreview.frameRateFixed": {
+    "text": "Up to 30 FPS",
+    "context": "Frame request option with a fixed maximum rate."
+  },
   "devicePreview.graph": {
     "text": "Undirected graph",
     "context": "Line display option for the undirected graph in the device preview."
@@ -562,6 +586,18 @@
   "devicePreview.ledsOnly": {
     "text": "LEDs only",
     "context": "Line display option that hides all lines in the device preview."
+  },
+  "devicePreview.ledIndexOrder": {
+    "text": "LED index order",
+    "context": "Preview setting for logical or hardware-corrected LED indices."
+  },
+  "devicePreview.logicalOrder": {
+    "text": "Logical",
+    "context": "Shows the logical LED order before applying the device's wiring correction."
+  },
+  "devicePreview.wiringOrder": {
+    "text": "Wiring order",
+    "context": "Shows the LED order after applying the device's wiring correction."
   },
   "devicePreview.reverseSequence": {
     "text": "Reverse LED sequence",
@@ -579,9 +615,59 @@
     "text": "Open device details in a new tab",
     "context": "Tooltip and accessible name for the link next to the device name in the standalone preview."
   },
+  "devicePreview.open": { "text": "Open LED view", "context": "Link to the standalone LED preview for a device." },
+  "devicePreview.openInNewTab": {
+    "text": "Open LED view in a new tab",
+    "context": "Tooltip for the standalone LED preview link."
+  },
+  "devicePreview.title": { "text": "LED view · Sparkly", "context": "Title of the standalone device preview." },
+  "devicePreview.disconnected": {
+    "text": "Device offline",
+    "context": "Status shown when a preview device is offline."
+  },
+  "devicePreview.unavailable": {
+    "text": "Device unavailable",
+    "context": "Status shown when a device no longer exists."
+  },
+  "devicePreview.noLiveFrame": {
+    "text": "Live preview unavailable in this mode.",
+    "context": "Status when a physical device is controlling its own output."
+  },
+  "devicePreview.deviceMovie": {
+    "text": "The device is playing a movie independently. Sparkly cannot show its live frames.",
+    "context": "Status shown for a movie running on a physical device."
+  },
+  "devicePreview.waitingForFrame": {
+    "text": "Waiting for a live frame…",
+    "context": "Status in real-time mode before a frame is available."
+  },
+  "devicePreview.modeColor": { "text": "Color", "context": "Physical device mode using a fixed color." },
+  "devicePreview.modeDemo": { "text": "Demo", "context": "Physical device demo mode." },
+  "devicePreview.modeEffect": { "text": "Effect", "context": "Physical device mode playing a built-in effect." },
+  "devicePreview.modePlaylist": { "text": "Playlist", "context": "Physical device playlist mode." },
   "devicePreview.sequence": {
     "text": "LED sequence",
     "context": "Preview mode that draws LEDs in index order."
+  },
+  "devicePreview.selectDevice": {
+    "text": "Select device",
+    "context": "Accessible label for selecting another device in the standalone LED preview."
+  },
+  "devicePreview.refreshLayout": {
+    "text": "Reload layout from device",
+    "context": "Tooltip and accessible name for the button that fetches a fresh physical LED mapping."
+  },
+  "devicePreview.refreshingLayout": {
+    "text": "Loading layout from device…",
+    "context": "Status while requesting a fresh physical LED mapping."
+  },
+  "devicePreview.layoutRefreshed": {
+    "text": "Layout refreshed",
+    "context": "Status after the latest physical LED mapping has been loaded."
+  },
+  "devicePreview.refreshLayoutFailed": {
+    "text": "Could not reload the layout from the device.",
+    "context": "Status when a manual physical LED mapping reload fails."
   },
   "devicePreview.sequenceOrder": {
     "text": "Order",
@@ -590,6 +676,10 @@
   "devicePreview.showLines": {
     "text": "Show lines",
     "context": "Label for choosing which lines are drawn in the device preview."
+  },
+  "devicePreview.showFps": {
+    "text": "Show FPS",
+    "context": "Preview setting that shows how many frames per second the preview receives."
   },
   "devicePreview.showPhase": {
     "text": "Show phase",
@@ -1299,14 +1389,6 @@
     "text": "Remove color",
     "context": "Used as tooltip in the MultiHslParameter component."
   },
-  "openVirtualDeviceLink.openVirtualDevice": {
-    "text": "Open virtual device",
-    "context": "Used as visible interface text in the OpenVirtualDeviceLink component."
-  },
-  "openVirtualDeviceLink.openVirtualDeviceInANewTab": {
-    "text": "Open virtual device in a new tab",
-    "context": "Used as tooltip in the OpenVirtualDeviceLink component."
-  },
   "rangeEndpoint.allLedsOff": {
     "text": "All LEDs off",
     "context": "Tooltip for the maximum dark area setting."
@@ -1591,10 +1673,6 @@
     "text": "Falling graph. Arrows point down along the connections. Green rings mark the starting LEDs. Orange dots mark LEDs with no outgoing connections.",
     "context": "Accessible description of the falling graph in the virtual device preview."
   },
-  "virtualDevices.id.hiddenDescription": {
-    "text": "Virtual LED layout with lines hidden.",
-    "context": "Playback, layout, or connection information in the standalone virtual device window."
-  },
   "virtualdevices.id.ideal": {
     "text": "Ideal",
     "context": "Used as visible interface text in the virtualdevices / id page or layout."
@@ -1679,25 +1757,13 @@
     "text": "Switch off",
     "context": "Playback, layout, or connection information in the standalone virtual device window."
   },
-  "virtualDevices.id.unavailable": {
-    "text": "Virtual device unavailable.",
-    "context": "Playback, layout, or connection information in the standalone virtual device window."
-  },
-  "virtualdevices.id.virtualDeviceSparkly": {
-    "text": "Virtual Device · Sparkly",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
-  },
-  "virtualDevices.id.waiting": {
-    "text": "Waiting for virtual device…",
-    "context": "Playback, layout, or connection information in the standalone virtual device window."
-  },
   "virtualdevices.id.wiring": {
     "text": "Wiring pattern",
     "context": "Setting that changes the layout of a virtual LED string."
   },
-  "virtualDevices.id.wiringDescription": {
-    "text": "Virtual LED layout. The outlined first LED marks the start of the wiring path.",
-    "context": "Playback, layout, or connection information in the standalone virtual device window."
+  "devicePreview.wiringDescription": {
+    "text": "LED layout with wiring lines. Outlined LEDs mark the starts of the strings.",
+    "context": "Accessible description of the wiring overlay in the standalone LED preview."
   },
   "virtualdevices.id.zigZag": {
     "text": "Zig-zag",

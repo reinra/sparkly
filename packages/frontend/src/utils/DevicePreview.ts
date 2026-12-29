@@ -1,5 +1,36 @@
 export type PreviewDisplayMode = 'sequence' | '2d-mapping';
 export type LedSequenceOrder = 'rows' | 'columns';
+export type LineView = 'wiring' | 'graph' | 'falling-graph' | 'hidden';
+
+export function getLedMarkerSizes(
+  points: readonly { x: number; y: number }[],
+  availableSpan: number,
+  captured: boolean,
+  spiral: boolean
+) {
+  const squaredDistances = points.map(() => availableSpan ** 2);
+  for (const [index, point] of points.entries()) {
+    for (let otherIndex = index + 1; otherIndex < points.length; otherIndex++) {
+      const other = points[otherIndex];
+      const squared = (point.x - other.x) ** 2 + (point.y - other.y) ** 2;
+      squaredDistances[index] = Math.min(squaredDistances[index], squared);
+      squaredDistances[otherIndex] = Math.min(squaredDistances[otherIndex], squared);
+    }
+  }
+
+  if (!captured) {
+    const spacing = Math.sqrt(Math.min(availableSpan ** 2, ...squaredDistances));
+    const radius = spacing * (spiral ? 0.48 : 0.37);
+    return { spacing, radius, radii: points.map(() => radius) };
+  }
+
+  // Use the lower quartile of positive nearest-neighbor distances so a few crowded spots do not shrink the entire layout.
+  const ordered = squaredDistances.filter((distance) => distance > 0).sort((a, b) => a - b);
+  const spacing = Math.sqrt(ordered[Math.floor(ordered.length / 4)] ?? availableSpan ** 2);
+  const radius = Math.min(spacing * 0.32, availableSpan * 0.12);
+  const radii = squaredDistances.map((distance) => Math.min(radius, Math.max(1, Math.sqrt(distance) * 0.4)));
+  return { spacing, radius, radii };
+}
 
 export function readPreviewDisplayMode(deviceId: string, fallback: PreviewDisplayMode): PreviewDisplayMode {
   try {

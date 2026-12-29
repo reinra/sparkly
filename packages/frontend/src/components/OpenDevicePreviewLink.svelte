@@ -6,12 +6,12 @@
 </script>
 
 <a
-  href="/virtual-devices/{deviceId}"
+  href="/devices/{encodeURIComponent(deviceId)}/preview"
   target="_blank"
   rel="noopener"
-  title={t('openVirtualDeviceLink.openVirtualDeviceInANewTab')}
+  title={t('devicePreview.openInNewTab')}
 >
-  {t('openVirtualDeviceLink.openVirtualDevice')}
+  {t('devicePreview.open')}
 </a>
 
 <style>

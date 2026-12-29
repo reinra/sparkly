@@ -15,7 +15,7 @@
   const { t } = i18n;
   if (browser) initializeDeviceLocale(i18n.locale);
   let buildDate = $state<string | undefined>(undefined);
-  let standalone = $derived(page.route.id === '/virtual-devices/[id]');
+  let standalone = $derived(page.route.id === '/devices/[id]/preview');
 
   async function loadSystemInfo(locale: Locale) {
     try {

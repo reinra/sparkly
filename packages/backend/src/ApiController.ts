@@ -61,6 +61,33 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json(buffer);
   },
 
+  getDevicePreview: (req, res) => {
+    const output = deviceService.getDevicePreview(
+      req.query.device_id,
+      req.query.view === 'sequence',
+      req.query.led_order === 'wiring'
+    );
+    res.set('Cache-Control', 'no-store').json(output);
+  },
+
+  getDevicePreviewDevices: (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ devices: deviceService.getDevicePreviewDevices() });
+  },
+
+  getDevicePreviewLayout: async (req, res) => {
+    const layout = await deviceService.getDevicePreviewLayout(req.query.device_id);
+    res.set('Cache-Control', 'no-store').json({ layout });
+  },
+
+  refreshDevicePreviewLayout: async (req, res) => {
+    const layout = await deviceService.refreshDevicePreviewLayout(req.body.device_id);
+    if (!layout) {
+      res.status(400).json({ error: 'Layout refresh is available only for physical devices with 2D mapping.' });
+      return;
+    }
+    res.set('Cache-Control', 'no-store').json({ layout });
+  },
+
   getVirtualOutput: (req, res) => {
     const output = deviceService.getVirtualOutput(req.query.device_id, req.query.view === 'sequence');
     res.set('Cache-Control', 'no-store').json(output);

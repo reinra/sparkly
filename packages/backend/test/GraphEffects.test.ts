@@ -3,11 +3,14 @@ import { test } from 'node:test';
 import { VirtualDeviceLayoutSettingsSchema } from '@sparkly/common';
 import { DeviceHelper } from '../src/DeviceHelper';
 import { EffectWrapper } from '../src/EffectWrapper';
+import { hslColorValue } from '../src/ParameterTypes';
 import { LedType } from '../src/color/Color8bit';
+import { BLUE_HSL_COLOR, RED_HSL_COLOR } from '../src/color/Hsl';
 import { DeviceRenderContext } from '../src/deviceClient/DeviceRenderContext';
 import { VirtualDeviceDriver } from '../src/deviceClient/VirtualDeviceDriver';
 import { DEFAULT_VIRTUAL_DEVICE_LAYOUT } from '../src/deviceClient/VirtualDeviceLayout';
 import { effects } from '../src/effects/EffectLibrary';
+import { StaticAlternatingColorEffect } from '../src/effects/library/Effects1D';
 import { GraphDegreeEffect } from '../src/effects/library/GraphDegreeEffect';
 import { GraphSnowEffect } from '../src/effects/library/snow/GraphSnowEffect';
 import { GraphWormEffect } from '../src/effects/library/GraphWormEffect';
@@ -110,6 +113,17 @@ test('Falling graph follows a rotated virtual layout and preserves its measured 
     const originalDistance = Math.hypot(originalA.x - originalB.x, originalA.y - originalB.y);
     assert(Math.abs(distance - originalDistance) < 1e-12);
   }
+});
+
+test('The normalized physical tree preview uses the same proportions as its virtual preset', async () => {
+  const driver = new VirtualDeviceDriver(150, { ...DEFAULT_VIRTUAL_DEVICE_LAYOUT, mode: 'christmas-tree-example' });
+  const device = new DeviceHelper('tree-preview-test', driver, 'Christmas tree');
+  const { preview } = driver.getVirtualLayout();
+  const physical = await device.getPhysicalPreviewGeometry();
+
+  assert.equal(physical.aspect_ratio, preview.aspect_ratio);
+  assert.deepEqual(physical.coordinates, preview.coordinates);
+  assert.equal(Math.max(...physical.layout.coordinates.map(({ x }) => x)), 2);
 });
 
 test('Portrait ratios keep the right-angle spiral inside its frame before and after rotation', () => {
@@ -219,19 +233,21 @@ test('Graph Snow renders a complete movie cycle using the virtual tree falling g
   assert(movie.data.subarray(-150 * 3).every((value) => value === 0));
 });
 
-test('Graph Degree preserves mapped LED positions in live output and preview with device mirroring enabled', async () => {
+test('Hardware string reversal leaves the logical preview unchanged', async (t) => {
   const driver = new VirtualDeviceDriver(150, { ...DEFAULT_VIRTUAL_DEVICE_LAYOUT, mode: 'christmas-tree-example' });
+  t.mock.method(driver, 'getLedConfig', async () => ({ strings: [{ length: 60 }, { length: 90 }] }));
   const device = new DeviceHelper('virtual-strip', driver, 'Christmas tree');
   const effect = new GraphDegreeEffect();
   const wrapper = new EffectWrapper(effect.effectId, effect, { key: effect.effectNameKey });
   const context = new DeviceRenderContext(device, wrapper, { frameDelayMs: 1, speedMultiplier: 1 });
   const parameters = await device.getParameters();
+  device.setCurrentEffect(wrapper);
 
-  async function renderFrame() {
+  async function renderFrame(renderContext = context) {
     const preview: FrameBuffer = { base64_encoded: null, phase: null };
     const frames: number[][] = [];
     await launchLiveEffect(
-      context,
+      renderContext,
       preview,
       new AbortController().signal,
       {
@@ -252,6 +268,32 @@ test('Graph Degree preserves mapped LED positions in live output and preview wit
   assert.deepEqual(baseline.preview, baseline.live);
   parameters.setValue('device.mirror', true);
   assert.deepEqual(await renderFrame(), baseline);
+
+  parameters.setValue('device.mirror', false);
+  const alternating = new StaticAlternatingColorEffect();
+  const stringWrapper = new EffectWrapper('alternating', alternating, { custom: 'Alternating' });
+  stringWrapper
+    .getEffectParameters()
+    .setValue('custom.colors', [hslColorValue(RED_HSL_COLOR), hslColorValue(BLUE_HSL_COLOR)]);
+  const stringContext = new DeviceRenderContext(device, stringWrapper, { frameDelayMs: 1, speedMultiplier: 1 });
+  device.setCurrentEffect(stringWrapper);
+  assert.equal(device.getPreviewWiringMapper(), undefined);
+  const uncorrected = await renderFrame(stringContext);
+  parameters.setValue('device.reverseFirstLedString', true);
+  const corrected = await renderFrame(stringContext);
+  assert.deepEqual(corrected.preview, uncorrected.preview);
+  assert.notDeepEqual(corrected.live, uncorrected.live);
+  const leds = Array.from({ length: 150 }, (_, index) => uncorrected.live.slice(index * 3, index * 3 + 3));
+  assert.deepEqual(corrected.live, [...leds.slice(0, 60).reverse(), ...leds.slice(60)].flat());
+
+  const mapper = device.getPreviewWiringMapper();
+  assert(mapper);
+  const previewInWiringOrder = leds.slice();
+  for (const [id, color] of leds.entries()) previewInWiringOrder[mapper.mapLedIndex(id)] = color;
+  assert.deepEqual(previewInWiringOrder.flat(), corrected.live);
+
+  device.setCurrentEffect(wrapper);
+  assert.equal(device.getPreviewWiringMapper(), undefined);
 });
 
 test('Graph Worm staggers retry times when two dead ends lead to the same junction', (t) => {

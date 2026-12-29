@@ -19,6 +19,7 @@ import {
   DeviceErrorCode,
   type AddDeviceResponse,
   type DeviceInfo,
+  type DevicePreviewLayout,
   type DiscoveredDevice,
   type EffectClassification,
   type Locale,
@@ -35,6 +36,7 @@ import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
 import { createLiveEffectTarget, createMovieTarget, type MovieUploadProgress } from './deviceClient/DevicePlayback';
 import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
+import type { DeviceLayout } from './deviceClient/DeviceDriver';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
 import { getFallingLayoutGraph } from './render/FallingLedGraph';
@@ -48,6 +50,7 @@ import {
   type PixelPointType,
 } from './effects/Effect';
 import type { FrameBuffer } from './render/FrameOutputStream';
+import type { LedMapper } from './render/LedMapper';
 import { applyOutputFilters } from './render/OutputFilters';
 import type { ParameterValue } from './EffectParameters';
 import {
@@ -68,12 +71,16 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MOVIE_CANCELLED = 'Movie task was cancelled.';
 
-function reverseRgbFrame(bytes: Buffer): Buffer {
-  const reversed = Buffer.alloc(bytes.length);
+function mapRgbFrame(bytes: Buffer, mapLedIndex: (index: number) => number): Buffer {
+  const mapped = Buffer.alloc(bytes.length);
   for (let offset = 0; offset < bytes.length; offset += 3) {
-    bytes.copy(reversed, bytes.length - offset - 3, offset, offset + 3);
+    bytes.copy(mapped, mapLedIndex(offset / 3) * 3, offset, offset + 3);
   }
-  return reversed;
+  return mapped;
+}
+
+function reverseRgbFrame(bytes: Buffer): Buffer {
+  return mapRgbFrame(bytes, (index) => bytes.length / 3 - index - 1);
 }
 
 // ── Changelog ─────────────────────────────────────────────────────────
@@ -519,17 +526,57 @@ export class DeviceService {
 
   getBuffer(deviceId: string, sequencePreview = false): FrameBuffer {
     const device = this.getOnlineDevice(deviceId);
-    const buffer = device.buffer;
+    return this.formatPreviewBuffer(device, device.buffer, sequencePreview);
+  }
+
+  private formatPreviewBuffer(
+    device: DeviceHelper,
+    buffer: FrameBuffer,
+    sequencePreview: boolean,
+    wiringMapper?: LedMapper
+  ): FrameBuffer {
     const brightness = device.getBrightness();
     const saturation = device.getSaturation();
     const reverse = sequencePreview && device.isSequencePreviewReversed();
-    if (!buffer.base64_encoded || (brightness === 100 && saturation === 100 && !reverse)) {
+    if (!buffer.base64_encoded || (brightness === 100 && saturation === 100 && !reverse && !wiringMapper)) {
       return buffer;
     }
 
-    const bytes = Buffer.from(buffer.base64_encoded, 'base64');
+    const source = Buffer.from(buffer.base64_encoded, 'base64');
+    const bytes = wiringMapper ? mapRgbFrame(source, (index) => wiringMapper.mapLedIndex(index)) : source;
     applyOutputFilters(bytes, brightness, saturation);
     return { ...buffer, base64_encoded: (reverse ? reverseRgbFrame(bytes) : bytes).toString('base64') };
+  }
+
+  getDevicePreview(deviceId: string, sequencePreview: boolean, useWiringOrder = false) {
+    const device = this.getDevice(deviceId);
+    const online = device.isOnline();
+    const virtualOutput = device.capabilities.virtualOutput;
+    const mode = online ? device.getMode() : null;
+    const wiringMapper = online && !virtualOutput ? device.getPreviewWiringMapper() : undefined;
+    const control = {
+      device_name: device.alias,
+      online,
+      virtual_output: virtualOutput,
+      layout_refresh_available: online && !virtualOutput && device.capabilities.mapping,
+      sequence_reversed: device.isSequencePreviewReversed(),
+      wiring_order_available: Boolean(wiringMapper),
+      mode,
+      next_mode: null,
+    };
+    if (online && virtualOutput) return { ...control, ...this.getVirtualOutput(deviceId, sequencePreview) };
+
+    const streaming = mode === 'rt' && !device.playbackPaused && this.liveTasks.has(device);
+    return {
+      ...control,
+      ...(streaming
+        ? this.formatPreviewBuffer(device, device.buffer, sequencePreview, useWiringOrder ? wiringMapper : undefined)
+        : { base64_encoded: null, phase: null }),
+    };
+  }
+
+  getDevicePreviewDevices() {
+    return Object.values(devices).map(({ id, alias }) => ({ id, alias }));
   }
 
   getVirtualOutput(deviceId: string, sequencePreview = false) {
@@ -561,6 +608,29 @@ export class DeviceService {
     return this.getVirtualLayoutResponse(this.getVirtualDriver(deviceId).getVirtualLayout());
   }
 
+  async getDevicePreviewLayout(deviceId: string): Promise<DevicePreviewLayout | null> {
+    const device = this.getOnlineDevice(deviceId);
+    if (device.driver instanceof VirtualDeviceDriver) return this.getVirtualLayout(deviceId);
+    if (!device.capabilities.mapping) return null;
+    try {
+      return await this.getPhysicalPreviewLayout(device, false);
+    } catch (error) {
+      logError(error).debug(`Could not load preview geometry for ${deviceId}`);
+      return null;
+    }
+  }
+
+  async refreshDevicePreviewLayout(deviceId: string) {
+    const device = this.getOnlineDevice(deviceId);
+    if (device.capabilities.virtualOutput || !device.capabilities.mapping) return null;
+    return this.getPhysicalPreviewLayout(device, true);
+  }
+
+  private async getPhysicalPreviewLayout(device: DeviceHelper, refresh: boolean) {
+    const { layout, ...geometry } = await device.getPhysicalPreviewGeometry(refresh);
+    return { ...geometry, ...this.getPreviewGraphs(layout) };
+  }
+
   setVirtualLayout(deviceId: string, update: VirtualLayoutUpdate) {
     return this.getVirtualLayoutResponse(
       this.getVirtualDriver(deviceId).setVirtualLayout(update, saveVirtualDeviceLayout)
@@ -568,10 +638,13 @@ export class DeviceService {
   }
 
   private getVirtualLayoutResponse({ preview, device }: ReturnType<VirtualDeviceDriver['getVirtualLayout']>) {
-    const { edges, startIndices } = getFallingLayoutGraph(device);
+    return { ...preview, ...this.getPreviewGraphs(device) };
+  }
+
+  private getPreviewGraphs(layout: DeviceLayout) {
+    const { edges, startIndices } = getFallingLayoutGraph(layout);
     return {
-      ...preview,
-      graph: getLayoutGraph(device),
+      graph: getLayoutGraph(layout),
       fallingGraph: { edges, startIndices },
     };
   }

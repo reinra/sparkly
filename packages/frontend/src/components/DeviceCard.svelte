@@ -3,9 +3,8 @@
 
   import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
-  import DeviceBufferViewer from './DeviceBufferViewer.svelte';
   import DevicePlaybackControl from './DevicePlaybackControl.svelte';
-  import OpenVirtualDeviceLink from './OpenVirtualDeviceLink.svelte';
+  import OpenDevicePreviewLink from './OpenDevicePreviewLink.svelte';
   import SendMovieDialog from './SendMovieDialog.svelte';
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
@@ -167,9 +166,7 @@
         {isOnline ? t('deviceStatus.online') : isOffline ? t('deviceStatus.offline') : t('deviceStatus.connecting')}
       </span>
       <a href="/devices/{device.id}" class="details-button">{t('deviceCard.details')}</a>
-      {#if device.capabilities.virtualOutput}
-        <OpenVirtualDeviceLink deviceId={device.id} />
-      {/if}
+      <OpenDevicePreviewLink deviceId={device.id} />
     </div>
   </div>
   {#if !isOnline}
@@ -245,12 +242,6 @@
           {t('deviceCard.sendMovie')}
         </button>
       {/if}
-      <DeviceBufferViewer
-        deviceId={device.id}
-        disableLive={showMovieDialog}
-        supportsMapping={device.capabilities.mapping}
-        startLive={device.capabilities.previewByDefault}
-      />
     </div>
   {/if}
 </div>

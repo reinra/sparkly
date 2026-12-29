@@ -566,7 +566,7 @@ const FallingLedGraphSchema = z.object({
 
 export type FallingLedGraph = z.infer<typeof FallingLedGraphSchema>;
 
-const VirtualLayoutGeometrySchema = z.object({
+const PreviewLayoutGeometrySchema = z.object({
   /** Width-to-height ratio after rotation. */
   aspect_ratio: z.number().positive(),
   /** LED coordinates in a unit rectangle, in RGB frame order, with Y increasing upward. */
@@ -576,11 +576,32 @@ const VirtualLayoutGeometrySchema = z.object({
 });
 
 const VirtualDeviceLayoutSchema = z.union([
-  VirtualLayoutGeometrySchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }),
-  VirtualLayoutGeometrySchema.extend({ settings: z.null(), curtain_settings: VirtualCurtainLayoutSettingsSchema }),
+  PreviewLayoutGeometrySchema.extend({ settings: VirtualDeviceLayoutSettingsSchema }),
+  PreviewLayoutGeometrySchema.extend({ settings: z.null(), curtain_settings: VirtualCurtainLayoutSettingsSchema }),
 ]);
 
 export type VirtualDeviceLayoutResponse = z.infer<typeof VirtualDeviceLayoutSchema>;
+const PhysicalPreviewLayoutSchema = PreviewLayoutGeometrySchema.extend({
+  /** Number of consecutive LED indices in each physical string, in device order. */
+  stringLengths: z.array(z.number().int().positive()),
+  /** Number of consecutive LED indices in a Curtain drop, when recognized from the mapping. */
+  curtainDropLength: z.number().int().positive().optional(),
+});
+const DevicePreviewLayoutSchema = z.union([VirtualDeviceLayoutSchema, PhysicalPreviewLayoutSchema]);
+export type DevicePreviewLayout = z.infer<typeof DevicePreviewLayoutSchema>;
+
+const DevicePreviewFrameSchema = GetBufferResponseSchema.extend({
+  device_name: z.string(),
+  virtual_output: z.boolean(),
+  layout_refresh_available: z.boolean(),
+  online: z.boolean(),
+  sequence_reversed: z.boolean(),
+  wiring_order_available: z.boolean(),
+  /** Current playback mode key, or null until the device is online. */
+  mode: z.string().nullable(),
+  /** Next mode key for virtual-device playback, or null for physical devices. */
+  next_mode: z.string().nullable(),
+});
 const GenericSuccessResponseSchema = z.object({
   success: z.boolean(),
 });
@@ -826,6 +847,41 @@ export const backendApiContract = c.router({
     query: DevicePreviewRequestSchema,
     responses: {
       200: GetBufferResponseSchema,
+      500: ErrorResponseSchema,
+    },
+  },
+  getDevicePreview: {
+    method: 'GET',
+    path: '/api/devicePreview',
+    query: DevicePreviewRequestSchema.extend({
+      /** LED index order for the preview frame. The default is logical order. */
+      led_order: z.enum(['logical', 'wiring']).optional(),
+    }),
+    responses: { 200: DevicePreviewFrameSchema, 500: ErrorResponseSchema },
+  },
+  getDevicePreviewDevices: {
+    method: 'GET',
+    path: '/api/devicePreview/devices',
+    responses: {
+      200: z.object({
+        devices: z.array(DeviceInfoResponseSchema.pick({ id: true, alias: true })),
+      }),
+      500: ErrorResponseSchema,
+    },
+  },
+  getDevicePreviewLayout: {
+    method: 'GET',
+    path: '/api/devicePreview/layout',
+    query: DeviceRequestBaseSchema,
+    responses: { 200: z.object({ layout: DevicePreviewLayoutSchema.nullable() }), 500: ErrorResponseSchema },
+  },
+  refreshDevicePreviewLayout: {
+    method: 'POST',
+    path: '/api/devicePreview/layout/refresh',
+    body: DeviceRequestBaseSchema,
+    responses: {
+      200: z.object({ layout: PhysicalPreviewLayoutSchema }),
+      400: ErrorResponseSchema,
       500: ErrorResponseSchema,
     },
   },
