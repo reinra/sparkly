@@ -11,6 +11,7 @@ Grouped by week, labeled with the Monday date.
 - Added **Snow on graph** for mapped LED layouts. Snowflakes fall from the graph's starting LEDs, follow the most direct downhill connection with room, and settle when they cannot go farther. Choose stepped movement or a smooth fade between LEDs. The snow fades out once all starting LEDs have filled, then a new snowfall begins.
 - Added **Falling graph** under **Layout → Show lines** in the virtual device preview. Arrows mark downhill connections, green rings mark starting LEDs, and orange dots mark LEDs with no outgoing connection. Downhill connections pass through nearby LEDs along their path where possible. The existing **Graph** option is now **Undirected graph**.
 - Renamed the grid-based **Snow** effect to **Snow on curtain**.
+- **Undirected graph** now connects LEDs that have no other LED between them, so neighboring strands join in several places. This changes how **Graph Degree** and **Graph Worm** look.
 
 ## Week of 2026-12-21
 

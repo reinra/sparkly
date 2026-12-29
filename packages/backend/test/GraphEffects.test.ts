@@ -72,6 +72,23 @@ test('Falling graph removes a shortcut through a nearby LED only when both steps
   }
 });
 
+test('Undirected graph connects LEDs that have no other LED between them', () => {
+  const edgesOf = (coordinates: { x: number; y: number }[]) =>
+    getLayoutGraph({ coordinates }).edges.map(({ from, to }) => `${from}-${to}`);
+
+  const square = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 1, y: 1 },
+  ];
+  assert.deepEqual(edgesOf(square), ['0-1', '0-2', '1-3', '2-3']);
+
+  // Two columns with tightly spaced LEDs join at every level.
+  const columns = [0, 3].flatMap((x) => [0, 1, 2].map((y) => ({ x, y })));
+  assert.deepEqual(edgesOf(columns), ['0-1', '0-3', '1-2', '1-4', '2-5', '3-4', '4-5']);
+});
+
 test('Falling graph starts at every LED with outgoing edges and no incoming edges', () => {
   const graph = getFallingLayoutGraph({
     coordinates: [

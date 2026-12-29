@@ -1,7 +1,9 @@
 import type { DeviceLayout } from '../deviceClient/DeviceDriver';
 import type { GraphEdge, GraphNeighbor, PixelPointGraph } from '../effects/Effect';
 
-const NEIGHBOR_DISTANCE_RATIO = 1.2;
+/** Longest direct connection, as a multiple of the median distance between nearest LEDs. */
+const MAX_EDGE_LENGTH_RATIO = 6;
+const ROUNDING_TOLERANCE = 16 * Number.EPSILON;
 
 interface LedGraph {
   startIndex: number;
@@ -27,7 +29,7 @@ function buildLedGraph(coordinates: DeviceLayout['coordinates']): LedGraph {
 
   let startIndex = 0;
   const candidates: GraphEdge[] = [];
-  const nearest = new Array<GraphEdge | undefined>(coordinates.length);
+  const nearest = new Array<number>(coordinates.length).fill(Infinity);
   for (const [from, point] of coordinates.entries()) {
     const start = coordinates[startIndex];
     if (point.y > start.y || (point.y === start.y && point.x < start.x)) startIndex = from;
@@ -36,9 +38,9 @@ function buildLedGraph(coordinates: DeviceLayout['coordinates']): LedGraph {
       const distance = Math.hypot(point.x - other.x, point.y - other.y);
       const edge = { from, to, distance };
       candidates.push(edge);
-      // Pair iteration orders equal-distance neighbors by LED index.
-      if (distance < (nearest[from]?.distance ?? Infinity)) nearest[from] = edge;
-      if (distance < (nearest[to]?.distance ?? Infinity)) nearest[to] = edge;
+      if (distance === 0) continue;
+      nearest[from] = Math.min(nearest[from], distance);
+      nearest[to] = Math.min(nearest[to], distance);
     }
   }
 
@@ -67,11 +69,9 @@ function buildLedGraph(coordinates: DeviceLayout['coordinates']): LedGraph {
     componentCount--;
   }
 
+  const maxLength = MAX_EDGE_LENGTH_RATIO * median(nearest.filter(Number.isFinite));
   for (const edge of candidates) {
-    const fromNearest = nearest[edge.from]!;
-    const toNearest = nearest[edge.to]!;
-    const threshold = NEIGHBOR_DISTANCE_RATIO * Math.max(fromNearest.distance, toNearest.distance);
-    if (edge === fromNearest || edge === toNearest || edge.distance < threshold) addEdge(edge);
+    if (edge.distance <= maxLength && !hasPointBetween(coordinates, edge)) addEdge(edge);
   }
 
   const bridgeEdges: LedGraph['bridgeEdges'] = [];
@@ -89,9 +89,25 @@ function buildLedGraph(coordinates: DeviceLayout['coordinates']): LedGraph {
   return { startIndex, points, edges, bridgeEdges, medianEdgeDistance: medianPositiveDistance(edges) };
 }
 
+/** Whether another LED lies inside or on the circle that has the edge as its diameter. */
+function hasPointBetween(coordinates: DeviceLayout['coordinates'], { from, to, distance }: GraphEdge) {
+  const start = coordinates[from];
+  const end = coordinates[to];
+  const limit = distance * distance * (1 + ROUNDING_TOLERANCE);
+  return coordinates.some((point) => {
+    const toStart = (point.x - start.x) ** 2 + (point.y - start.y) ** 2;
+    const toEnd = (point.x - end.x) ** 2 + (point.y - end.y) ** 2;
+    // LEDs sharing a position with an end do not separate the ends.
+    return toStart > 0 && toEnd > 0 && toStart + toEnd <= limit;
+  });
+}
+
 export function medianPositiveDistance(edges: readonly GraphEdge[]): number {
-  const distances = edges.map(({ distance }) => distance).filter((distance) => distance > 0);
-  if (!distances.length) return 0;
-  distances.sort((a, b) => a - b);
-  return (distances[Math.floor((distances.length - 1) / 2)] + distances[Math.floor(distances.length / 2)]) / 2;
+  return median(edges.map(({ distance }) => distance).filter((distance) => distance > 0));
+}
+
+function median(values: number[]): number {
+  if (!values.length) return 0;
+  values.sort((a, b) => a - b);
+  return (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2;
 }
