@@ -551,6 +551,34 @@
     "text": "Stream the selected effect",
     "context": "Used as tooltip in the DevicePlaybackControl component."
   },
+  "devicePreview.display": {
+    "text": "Display",
+    "context": "Menu for display options in the standalone device preview."
+  },
+  "devicePreview.fallingGraph": {
+    "text": "Falling graph",
+    "context": "Line display option for the directed graph used for falling snow."
+  },
+  "devicePreview.graph": {
+    "text": "Undirected graph",
+    "context": "Line display option for the undirected graph in the device preview."
+  },
+  "devicePreview.leds": {
+    "text": "LEDs",
+    "context": "Unit shown after the LED count in the device preview."
+  },
+  "devicePreview.ledsOnly": {
+    "text": "LEDs only",
+    "context": "Line display option that hides all lines in the device preview."
+  },
+  "devicePreview.showLines": {
+    "text": "Show lines",
+    "context": "Label for choosing which lines are drawn in the device preview."
+  },
+  "devicePreview.wiring": {
+    "text": "Wiring",
+    "context": "Line display option that shows the LED wiring in the device preview."
+  },
   "devices.addDevice": {
     "text": "+ Add Device",
     "context": "Used as visible interface text in the devices page or layout."
@@ -1535,17 +1563,9 @@
     "text": "Flip horizontally",
     "context": "Used as visible interface text in the virtualdevices / id page or layout."
   },
-  "virtualdevices.id.graph": {
-    "text": "Undirected graph",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
-  },
   "virtualDevices.id.graphDescription": {
     "text": "LED graph. LED {index} is the green starting point. Orange lines connect groups.",
     "context": "Accessible description of the graph preview. {index} is the LED index at the start of the wiring path."
-  },
-  "virtualDevices.id.fallingGraph": {
-    "text": "Falling graph",
-    "context": "Line display option for the directed graph used for falling snow."
   },
   "virtualDevices.id.fallingGraphDescription": {
     "text": "Falling graph. Arrows point down along the connections. Green rings mark the starting LEDs. Orange dots mark LEDs with no outgoing connections.",
@@ -1575,10 +1595,6 @@
     "text": "Layout settings",
     "context": "Used as accessible label in the virtualdevices / id page or layout."
   },
-  "virtualdevices.id.leds": {
-    "text": "LEDs",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
-  },
   "virtualdevices.id.lineByLine": {
     "text": "Line by line",
     "context": "Used as visible interface text in the virtualdevices / id page or layout."
@@ -1607,17 +1623,13 @@
     "text": "next mode",
     "context": "Playback, layout, or connection information in the standalone virtual device window."
   },
-  "virtualdevices.id.noLines": {
-    "text": "No lines",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
-  },
   "virtualDevices.id.off": {
     "text": "Off",
     "context": "Playback, layout, or connection information in the standalone virtual device window."
   },
-  "virtualdevices.id.physicalWiring": {
-    "text": "Physical wiring",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+  "virtualdevices.id.preset.christmas-tree-example": {
+    "text": "Christmas tree example",
+    "context": "Virtual LED string layout preset based on a mapped Christmas tree."
   },
   "virtualDevices.id.realTime": {
     "text": "Real-time",
@@ -1634,10 +1646,6 @@
   "virtualDevices.id.saveFailed": {
     "text": "Could not save the layout.",
     "context": "Playback, layout, or connection information in the standalone virtual device window."
-  },
-  "virtualdevices.id.showLines": {
-    "text": "Show lines",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
   },
   "virtualdevices.id.square11": {
     "text": "Square (1:1)",
@@ -1664,8 +1672,8 @@
     "context": "Playback, layout, or connection information in the standalone virtual device window."
   },
   "virtualdevices.id.wiring": {
-    "text": "Wiring",
-    "context": "Used as visible interface text in the virtualdevices / id page or layout."
+    "text": "Wiring pattern",
+    "context": "Setting that changes the layout of a virtual LED string."
   },
   "virtualDevices.id.wiringDescription": {
     "text": "Virtual LED layout. The outlined first LED marks the start of the wiring path.",

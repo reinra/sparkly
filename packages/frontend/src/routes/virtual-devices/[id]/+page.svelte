@@ -23,6 +23,7 @@
   type LineView = 'wiring' | 'graph' | 'falling-graph' | 'hidden';
 
   let canvas = $state<HTMLCanvasElement>();
+  let displayPanel = $state<HTMLDetailsElement>();
   let layoutPanel = $state<HTMLDetailsElement>();
   let frame = $state('');
   let outputLedCount = $state(0);
@@ -185,12 +186,14 @@
     }
   }
 
-  function closeLayoutOnOutsideClick(event: MouseEvent) {
-    if (layoutPanel?.open && !event.composedPath().includes(layoutPanel)) layoutPanel.open = false;
+  function closePanelsOnOutsideClick(event: MouseEvent) {
+    const path = event.composedPath();
+    for (const panel of [displayPanel, layoutPanel]) {
+      if (panel?.open && !path.includes(panel)) panel.open = false;
+    }
   }
 
   function changeLineView(event: Event & { currentTarget: HTMLSelectElement }) {
-    event.stopPropagation();
     lineView = parseLineView(event.currentTarget.value);
     try {
       localStorage.setItem(lineViewKey, lineView);
@@ -481,27 +484,34 @@
   <title>{t('virtualdevices.id.virtualDeviceSparkly')}</title>
 </svelte:head>
 
-<svelte:window onclick={closeLayoutOnOutsideClick} />
+<svelte:window onclick={closePanelsOnOutsideClick} />
 
 <main>
   <header>
     {#if error || modeError || layoutError || savingLayout}
       <span role="status">{error || modeError || layoutError || 'Saving layout…'}</span>
     {/if}
+    <details name="device-preview-settings" bind:this={displayPanel}>
+      <summary>{t('devicePreview.display')}</summary>
+      <fieldset aria-label={t('devicePreview.display')}>
+        {#if outputLedCount}
+          <span>{outputLedCount} {t('devicePreview.leds')}</span>
+        {/if}
+        <label>
+          {t('devicePreview.showLines')}
+          <select value={lineView} onchange={changeLineView}>
+            <option value="wiring">{t('devicePreview.wiring')}</option>
+            <option value="graph">{t('devicePreview.graph')}</option>
+            <option value="falling-graph">{t('devicePreview.fallingGraph')}</option>
+            <option value="hidden">{t('devicePreview.ledsOnly')}</option>
+          </select>
+        </label>
+      </fieldset>
+    </details>
     {#if draft}
-      <details bind:this={layoutPanel}>
+      <details name="device-preview-settings" bind:this={layoutPanel}>
         <summary>{t('virtualdevices.id.layout')}</summary>
         <fieldset aria-label={t('virtualdevices.id.layoutSettings')} onchange={saveLayout}>
-          <span>{outputLedCount} {t('virtualdevices.id.leds')}</span>
-          <label>
-            {t('virtualdevices.id.showLines')}
-            <select value={lineView} onchange={changeLineView}>
-              <option value="wiring">{t('virtualdevices.id.physicalWiring')}</option>
-              <option value="graph">{t('virtualdevices.id.graph')}</option>
-              <option value="falling-graph">{t('virtualDevices.id.fallingGraph')}</option>
-              <option value="hidden">{t('virtualdevices.id.noLines')}</option>
-            </select>
-          </label>
           {#if 'curtain_settings' in draft}
             <label>
               {t('virtualdevices.id.layoutMode')}
@@ -536,7 +546,7 @@
                 <option value="curved-spiral">{t('virtualdevices.id.curvedSpiral')}</option>
                 <option value="right-angle-spiral">{t('virtualdevices.id.90Spiral')}</option>
                 {#each availablePresets as preset (preset.mode)}
-                  <option value={preset.mode}>{preset.name}</option>
+                  <option value={preset.mode}>{t(`virtualdevices.id.preset.${preset.mode}`)}</option>
                 {/each}
               </select>
             </label>
