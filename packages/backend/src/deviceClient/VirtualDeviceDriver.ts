@@ -10,6 +10,7 @@ import {
 } from '@sparkly/common/virtual-device';
 import { LedType } from '../color/Color8bit';
 import type { MovieInstallRequest } from '../render/FrameOutputStream';
+import { applyOutputFilters } from '../render/OutputFilters';
 import type { DeviceModeType } from './ApiClient';
 import type { DeviceDriver, DeviceLayout } from './DeviceDriver';
 import {
@@ -170,14 +171,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
     if (this.brightness === 100 && this.saturation === 100) return frame.toString('base64');
 
     const bytes = Buffer.from(frame);
-    const brightness = this.brightness / 100;
-    const saturation = this.saturation / 100;
-    for (let i = 0; i < bytes.length; i += 3) {
-      const gray = 0.2126 * bytes[i] + 0.7152 * bytes[i + 1] + 0.0722 * bytes[i + 2];
-      for (let channel = i; channel < i + 3; channel++) {
-        bytes[channel] = Math.round(brightness * (gray + saturation * (bytes[channel] - gray)));
-      }
-    }
+    applyOutputFilters(bytes, this.brightness, this.saturation);
     return bytes.toString('base64');
   }
 }

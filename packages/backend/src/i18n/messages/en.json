@@ -124,12 +124,12 @@
     "context": "Label of an editable parameter. How long auto-rotate displays a static effect in Movie length mode."
   },
   "deviceParameters.brightness.description": {
-    "text": "Current brightness of LEDs regardless of mode, not shown in previews",
+    "text": "LED brightness in all modes. The preview also reflects this setting.",
     "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for brightness."
   },
   "deviceParameters.brightness.label": {
     "text": "Brightness",
-    "context": "Label of an editable parameter. Current brightness of LEDs regardless of mode, not shown in previews."
+    "context": "Label of the editable LED brightness setting."
   },
   "deviceParameters.fps.description": {
     "text": "Maximum frames per second for effect rendering",
@@ -196,12 +196,12 @@
     "context": "Label of an editable parameter. Show the LEDs from last to first in the Sequence preview for this device."
   },
   "deviceParameters.saturation.description": {
-    "text": "Current saturation of LEDs regardless of mode, not shown in previews",
+    "text": "LED color saturation in all modes. The preview also reflects this setting.",
     "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for saturation."
   },
   "deviceParameters.saturation.label": {
     "text": "Saturation",
-    "context": "Label of an editable parameter. Current saturation of LEDs regardless of mode, not shown in previews."
+    "context": "Label of the editable LED color saturation setting."
   },
   "deviceParameters.sections.colorCalibration": {
     "text": "Color calibration",

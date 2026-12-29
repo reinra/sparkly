@@ -48,6 +48,7 @@ import {
   type PixelPointType,
 } from './effects/Effect';
 import type { FrameBuffer } from './render/FrameOutputStream';
+import { applyOutputFilters } from './render/OutputFilters';
 import type { ParameterValue } from './EffectParameters';
 import {
   startMovieTask,
@@ -511,11 +512,17 @@ export class DeviceService {
   getBuffer(deviceId: string, sequencePreview = false): FrameBuffer {
     const device = this.getOnlineDevice(deviceId);
     const buffer = device.buffer;
-    if (!sequencePreview || !device.isSequencePreviewReversed() || !buffer.base64_encoded) {
+    const brightness = device.getBrightness();
+    const saturation = device.getSaturation();
+    const reverse = sequencePreview && device.isSequencePreviewReversed();
+    if (!buffer.base64_encoded || (brightness === 100 && saturation === 100 && !reverse)) {
       return buffer;
     }
 
     const bytes = Buffer.from(buffer.base64_encoded, 'base64');
+    applyOutputFilters(bytes, brightness, saturation);
+    if (!reverse) return { ...buffer, base64_encoded: bytes.toString('base64') };
+
     const reversed = Buffer.alloc(bytes.length);
     for (let offset = 0; offset < bytes.length; offset += 3) {
       bytes.copy(reversed, bytes.length - offset - 3, offset, offset + 3);

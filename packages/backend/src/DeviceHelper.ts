@@ -557,6 +557,10 @@ export class DeviceHelper {
     return this.brightness.value;
   }
 
+  public getSaturation(): number {
+    return this.saturation.value;
+  }
+
   private connectPromise: Promise<void> | null = null;
 
   private async ensureConnected(): Promise<void> {
