@@ -255,9 +255,49 @@
     "text": "No debug data returned for this device.",
     "context": "Used as visible interface text in the debug / deviceId page or layout."
   },
+  "debug.deviceId.playlist.duration": {
+    "text": "Play time (s)",
+    "context": "Column showing how long a stored playlist entry plays, in seconds."
+  },
+  "debug.deviceId.playlist.empty": {
+    "text": "The playlist is empty.",
+    "context": "The controller returned a playlist with no entries."
+  },
   "debug.deviceId.refresh": {
     "text": "Refresh",
     "context": "Used as visible interface text in the debug / deviceId page or layout."
+  },
+  "debug.deviceId.storedMovies.capacity": {
+    "text": "{available} of {total} frames free",
+    "context": "Remaining and maximum frame capacity of the controller's movie library."
+  },
+  "debug.deviceId.storedMovies.duration": {
+    "text": "Duration",
+    "context": "Column showing the duration of one movie loop as minutes, seconds, and remaining frames."
+  },
+  "debug.deviceId.storedMovies.durationUnknown": {
+    "text": "Duration unavailable because the controller reported no positive frame rate.",
+    "context": "Tooltip for a stored movie whose duration cannot be calculated."
+  },
+  "debug.deviceId.storedMovies.empty": {
+    "text": "No movies stored.",
+    "context": "The controller returned an empty movie library."
+  },
+  "debug.deviceId.storedMovies.format": {
+    "text": "Format",
+    "context": "Column showing the controller's movie format key, such as rgb_raw."
+  },
+  "debug.deviceId.storedMovies.frames": {
+    "text": "Frames",
+    "context": "Column showing the number of frames in a stored movie."
+  },
+  "debug.deviceId.storedMovies.ledsPerFrame": {
+    "text": "LEDs per frame",
+    "context": "Column showing how many LEDs each frame addresses."
+  },
+  "debug.deviceId.storedMovies.name": {
+    "text": "Name",
+    "context": "Column showing the stored movie's name."
   },
   "debug.effectLibrary": {
     "text": "Effect library",

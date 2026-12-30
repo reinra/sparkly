@@ -929,8 +929,8 @@ export class DeviceHelper {
     effect?.addMappingModeChangeListener(this.onMappingModeChange);
   }
 
-  public async getDebugInfo(): Promise<{ titleKey: TranslationKey; content: any }[]> {
-    return [
+  public async getDebugInfo(): Promise<{ titleKey: TranslationKey; content: unknown }[]> {
+    const sections: { titleKey: TranslationKey; content: unknown }[] = [
       {
         titleKey: 'deviceDebug.local.label',
         content: {
@@ -939,34 +939,23 @@ export class DeviceHelper {
           currentEffect: this.currentEffect?.id ?? null,
         },
       },
-      {
-        titleKey: 'deviceDebug.deviceDetails.label',
-        content: await this.driver.gestalt(),
-      },
-      {
-        titleKey: 'deviceDebug.summary.label',
-        content: await this.driver.getSummary(),
-      },
-      {
-        titleKey: 'deviceDebug.ledConfiguration.label',
-        content: await this.driver.getLedConfig(),
-      },
-      ...(this.driver.getLedMovieConfig
-        ? [
-            {
-              titleKey: 'deviceDebug.movieConfiguration.label' as const,
-              content: await this.driver.getLedMovieConfig(),
-            },
-          ]
-        : []),
-      ...(this.driver.getLedEffects
-        ? [
-            {
-              titleKey: 'deviceDebug.effects.label' as const,
-              content: await this.driver.getLedEffects(),
-            },
-          ]
-        : []),
     ];
+    const reads: [TranslationKey, (() => Promise<unknown>) | undefined][] = [
+      ['deviceDebug.deviceDetails.label', this.driver.gestalt],
+      ['deviceDebug.firmwareVersion.label', this.driver.getFirmwareVersion],
+      ['deviceDebug.summary.label', this.driver.getSummary],
+      ['deviceDebug.ledConfiguration.label', this.driver.getLedConfig],
+      ['deviceDebug.movieConfiguration.label', this.driver.getLedMovieConfig],
+      ['deviceDebug.effects.label', this.driver.getLedEffects],
+    ];
+    for (const [titleKey, read] of reads) {
+      if (!read) continue;
+      try {
+        sections.push({ titleKey, content: await read.call(this.driver) });
+      } catch (error) {
+        sections.push({ titleKey, content: { error: error instanceof Error ? error.message : String(error) } });
+      }
+    }
+    return sections;
   }
 }

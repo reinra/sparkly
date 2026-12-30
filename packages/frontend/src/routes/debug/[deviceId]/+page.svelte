@@ -16,6 +16,14 @@
   let deviceId = $state('');
   let deviceLabel = $state('');
 
+  function formatMovieDuration(frameCount: number, fps: number): string {
+    const totalSeconds = Math.floor(frameCount / fps);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const frames = Math.max(0, Math.floor(frameCount - totalSeconds * fps));
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(frames).padStart(2, '0')}`;
+  }
+
   async function fetchDeviceDebug(id: string, locale: Locale) {
     if (!id) {
       error = t('debug.deviceId.missingDevice');
@@ -78,7 +86,83 @@
       {#each sections as section (section.title)}
         <section class="debug-section">
           <h3>{section.title}</h3>
-          <pre>{section.content}</pre>
+          {#if typeof section.content === 'string'}
+            <pre>{section.content}</pre>
+          {:else if 'movies' in section.content}
+            {@const library = section.content}
+            <p class="movie-capacity">
+              {t('debug.deviceId.storedMovies.capacity', {
+                available: library.available_frames,
+                total: library.max_capacity,
+              })}
+              {#if library.max !== undefined}
+                <code>max={library.max}</code>
+              {/if}
+            </p>
+            {#if library.movies.length}
+              <div class="table-scroll">
+                <table aria-label={section.title}>
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">{t('debug.deviceId.storedMovies.name')}</th>
+                      <th scope="col">UUID</th>
+                      <th scope="col">{t('debug.deviceId.storedMovies.format')}</th>
+                      <th scope="col" class="numeric">{t('debug.deviceId.storedMovies.ledsPerFrame')}</th>
+                      <th scope="col" class="numeric">{t('debug.deviceId.storedMovies.frames')}</th>
+                      <th scope="col" class="numeric">FPS</th>
+                      <th scope="col" class="numeric">{t('debug.deviceId.storedMovies.duration')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {#each library.movies as movie}
+                      <tr>
+                        <td>{movie.id}</td>
+                        <td>{movie.name}</td>
+                        <td><code>{movie.unique_id}</code></td>
+                        <td><code>{movie.descriptor_type}</code></td>
+                        <td class="numeric">{movie.leds_per_frame}</td>
+                        <td class="numeric">{movie.frames_number}</td>
+                        <td class="numeric">{movie.fps}</td>
+                        <td class="numeric">
+                          {#if movie.fps > 0}
+                            {formatMovieDuration(movie.frames_number, movie.fps)}
+                          {:else}
+                            <span title={t('debug.deviceId.storedMovies.durationUnknown')}>—</span>
+                          {/if}
+                        </td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {:else}
+              <p class="empty-state">{t('debug.deviceId.storedMovies.empty')}</p>
+            {/if}
+          {:else if section.content.entries.length}
+            <div class="table-scroll">
+              <table aria-label={section.title}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('debug.deviceId.storedMovies.name')}</th>
+                    <th scope="col">UUID</th>
+                    <th scope="col" class="numeric">{t('debug.deviceId.playlist.duration')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each section.content.entries as entry}
+                    <tr>
+                      <td>{entry.name || '—'}</td>
+                      <td><code>{entry.unique_id}</code></td>
+                      <td class="numeric">{entry.duration}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          {:else}
+            <p class="empty-state">{t('debug.deviceId.playlist.empty')}</p>
+          {/if}
         </section>
       {/each}
     </div>
@@ -141,6 +225,7 @@
   }
 
   .debug-section {
+    min-width: 0;
     background: var(--color-bg-card);
     border-radius: 8px;
     padding: 1.25rem;
@@ -160,6 +245,40 @@
     overflow-x: auto;
     font-size: 0.9rem;
     margin: 0;
+  }
+
+  .movie-capacity {
+    margin: 0 0 0.75rem;
+  }
+
+  .movie-capacity code {
+    margin-inline-start: 0.5rem;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding: 0.5rem;
+    text-align: left;
+  }
+
+  th {
+    white-space: nowrap;
+  }
+
+  .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
   .actions {

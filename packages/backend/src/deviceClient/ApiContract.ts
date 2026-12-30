@@ -108,12 +108,14 @@ const SetBrightnessRequestSchema = z.object({
   value: z.number().min(-100).max(100),
 });
 
-const ListMoviesResponseSchema = BasicResponseSchema.extend({
+export const ListMoviesResponseSchema = BasicResponseSchema.extend({
   movies: z.array(
     z.object({
       id: z.number(),
       name: z.string(),
+      /** UUID reported by the controller. */
       unique_id: z.string(),
+      /** Controller format key, such as rgb_raw or rgbw_raw. */
       descriptor_type: z.string(),
       leds_per_frame: z.number(),
       frames_number: z.number(),
@@ -122,7 +124,23 @@ const ListMoviesResponseSchema = BasicResponseSchema.extend({
   ),
   available_frames: z.number(),
   max_capacity: z.number(),
-  max: z.number(),
+  max: z.number().optional(),
+});
+
+export const FirmwareVersionResponseSchema = BasicResponseSchema.extend({
+  /** Firmware version as reported by the controller, such as 2.8.9. */
+  version: z.string(),
+});
+
+export const PlaylistResponseSchema = BasicResponseSchema.extend({
+  entries: z.array(
+    z.object({
+      /** UUID of the referenced movie on the controller. */
+      unique_id: z.string(),
+      /** Playback duration in seconds. */
+      duration: z.number().int(),
+    })
+  ),
 });
 
 const GetLayoutResponseSchema = BasicResponseSchema.extend({
@@ -186,9 +204,7 @@ const SetLedMovieConfigRequestSchema = z.object({
 
 const GetLedEffectsResponseSchema = BasicResponseSchema.extend({
   effects_number: z.number(),
-  effects: z.array(
-    z.string()  
-  ),
+  effects: z.array(z.string()),
 });
 
 const authHeaders = z.object({
@@ -262,6 +278,23 @@ export const apiContract = c.router({
     headers: authHeaders,
     responses: {
       200: ListMoviesResponseSchema,
+      404: c.type<unknown>(),
+    },
+  },
+  getPlaylist: {
+    method: 'GET',
+    path: '/xled/v1/playlist',
+    headers: authHeaders,
+    responses: {
+      200: PlaylistResponseSchema,
+      404: c.type<unknown>(),
+    },
+  },
+  firmwareVersion: {
+    method: 'GET',
+    path: '/xled/v1/fw/version',
+    responses: {
+      200: FirmwareVersionResponseSchema,
     },
   },
   getLayout: {

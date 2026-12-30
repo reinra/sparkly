@@ -368,11 +368,43 @@ const GetInfoResponseSchema = z.object({
   ),
 });
 
+const DebugMovieListSchema = z.object({
+  available_frames: z.number(),
+  max_capacity: z.number(),
+  max: z.number().optional(),
+  movies: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      /** UUID reported by the controller. */
+      unique_id: z.string(),
+      /** Controller format key, such as rgb_raw or rgbw_raw. */
+      descriptor_type: z.string(),
+      leds_per_frame: z.number(),
+      frames_number: z.number(),
+      fps: z.number(),
+    })
+  ),
+});
+
+const DebugPlaylistSchema = z.object({
+  entries: z.array(
+    z.object({
+      /** UUID of the movie referenced by this playlist entry. */
+      unique_id: z.string(),
+      /** Playback duration in seconds. */
+      duration: z.number(),
+      name: z.string().optional(),
+    })
+  ),
+});
+
 const DeviceDebugResponseSchema = z.object({
   sections: z.array(
     z.object({
       title: z.string(),
-      content: z.string(),
+      /** Formatted JSON or diagnostic text for general sections, structured data for movie and playlist tables. */
+      content: z.union([z.string(), DebugMovieListSchema, DebugPlaylistSchema]),
     })
   ),
 });

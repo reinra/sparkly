@@ -7,6 +7,10 @@
     "text": "Effects",
     "context": "Heading above the Effects diagnostic payload for one device."
   },
+  "deviceDebug.firmwareVersion.label": {
+    "text": "Firmware version",
+    "context": "Debug section showing the firmware version reported by a Twinkly controller."
+  },
   "deviceDebug.ledConfiguration.label": {
     "text": "LED Config",
     "context": "Heading above the LED Config diagnostic payload for one device."
@@ -18,6 +22,22 @@
   "deviceDebug.movieConfiguration.label": {
     "text": "Movie Config",
     "context": "Heading above the Movie Config diagnostic payload for one device."
+  },
+  "deviceDebug.playlist.label": {
+    "text": "Playlist",
+    "context": "Debug section showing the playlist stored on a Twinkly controller."
+  },
+  "deviceDebug.playlist.unsupported": {
+    "text": "This controller did not expose the playlist endpoint (HTTP 404).",
+    "context": "Shown when a Twinkly controller reports that the playlist endpoint does not exist."
+  },
+  "deviceDebug.storedMovies.label": {
+    "text": "Stored movies",
+    "context": "Debug section showing the movies stored on a Twinkly controller."
+  },
+  "deviceDebug.storedMovies.unsupported": {
+    "text": "This controller did not expose the stored-movies endpoint (HTTP 404).",
+    "context": "Shown when a Twinkly controller reports that the movies list endpoint does not exist."
   },
   "deviceDebug.summary.label": {
     "text": "Summary",

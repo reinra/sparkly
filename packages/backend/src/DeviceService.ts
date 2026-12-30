@@ -18,6 +18,7 @@ import {
   DEFAULT_LOCALE,
   DeviceErrorCode,
   type AddDeviceResponse,
+  type DeviceDebugResponse,
   type DeviceInfo,
   type DevicePreviewLayout,
   type DiscoveredDevice,
@@ -123,11 +124,6 @@ export interface EffectSummary {
 export interface InfoResult {
   devices: DeviceInfo[];
   effects: EffectSummary[];
-}
-
-export interface DebugSection {
-  title: string;
-  content: string;
 }
 
 export interface DebugEffectEntry {
@@ -399,14 +395,51 @@ export class DeviceService {
     };
   }
 
-  async debugDevice(deviceId: string, locale: Locale = DEFAULT_LOCALE): Promise<DebugSection[]> {
+  async debugDevice(deviceId: string, locale: Locale = DEFAULT_LOCALE): Promise<DeviceDebugResponse['sections']> {
     const translate = createMetadataTranslator(locale);
     const device = this.getOnlineDevice(deviceId);
     const debugInfo = await device.getDebugInfo();
-    return debugInfo.map((section) => ({
+    const sections: DeviceDebugResponse['sections'] = debugInfo.map((section) => ({
       title: translate(section.titleKey),
       content: JSON.stringify(section.content, null, 2),
     }));
+    const movieNames = new Map<string, string>();
+    if (device.driver.listMovies) {
+      const title = translate('deviceDebug.storedMovies.label');
+      try {
+        const result = await device.driver.listMovies();
+        if (result === null) {
+          sections.push({ title, content: translate('deviceDebug.storedMovies.unsupported') });
+        } else {
+          const { movies, available_frames, max_capacity, max } = result;
+          for (const movie of movies) movieNames.set(movie.unique_id.toLowerCase(), movie.name);
+          sections.push({ title, content: { movies, available_frames, max_capacity, max } });
+        }
+      } catch (error) {
+        sections.push({
+          title,
+          content: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    if (device.driver.getPlaylist) {
+      const title = translate('deviceDebug.playlist.label');
+      try {
+        const result = await device.driver.getPlaylist();
+        if (result === null) {
+          sections.push({ title, content: translate('deviceDebug.playlist.unsupported') });
+        } else {
+          const entries = result.entries.map((entry) => ({
+            ...entry,
+            name: movieNames.get(entry.unique_id.toLowerCase()),
+          }));
+          sections.push({ title, content: { entries } });
+        }
+      } catch (error) {
+        sections.push({ title, content: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return sections;
   }
 
   async setMode(deviceId: string, mode: string): Promise<void> {

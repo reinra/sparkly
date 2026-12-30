@@ -2,7 +2,15 @@ import { initClient, tsRestFetchApi } from '@ts-rest/core';
 import type { ApiFetcher } from '@ts-rest/core';
 import { z } from 'zod';
 import { closeUdpSocket, sendLedValues } from './UdpSend';
-import { apiContract, EnabledDisabledSchema, AbsoluteOrRelativeSchema, DeviceModeSchema } from './ApiContract';
+import {
+  apiContract,
+  EnabledDisabledSchema,
+  AbsoluteOrRelativeSchema,
+  DeviceModeSchema,
+  FirmwareVersionResponseSchema,
+  ListMoviesResponseSchema,
+  PlaylistResponseSchema,
+} from './ApiContract';
 import { logger } from '../logger';
 import type { DeviceDriver } from './DeviceDriver';
 
@@ -28,7 +36,7 @@ const NETWORK_ERROR_KEYWORDS = [
 
 function expect200(response: { status: number }): asserts response is { status: 200 } {
   if (response.status !== 200) {
-    throw new Error('Unexpected status code: ' + status);
+    throw new Error('Unexpected status code: ' + response.status);
   }
 }
 function expect1000(responseBody: { code: number }): asserts responseBody is { code: 1000 } {
@@ -376,10 +384,26 @@ export class TwinklyApiClient implements DeviceDriver {
     await this.ensureAuthenticated();
     logger.debug('Listing movies');
     const result = await this.client.listMovies();
+    if (result.status === 404) return null;
     expect200(result);
     expect1000(result.body);
-    logger.withMetadata({ response: result.body }).debug('List Movies Response validated');
-    return result.body;
+    return ListMoviesResponseSchema.parse(result.body);
+  }
+
+  async getPlaylist() {
+    await this.ensureAuthenticated();
+    const result = await this.client.getPlaylist();
+    if (result.status === 404) return null;
+    expect200(result);
+    expect1000(result.body);
+    return PlaylistResponseSchema.parse(result.body);
+  }
+
+  async getFirmwareVersion() {
+    const result = await this.clientNoAuth.firmwareVersion();
+    expect200(result);
+    expect1000(result.body);
+    return FirmwareVersionResponseSchema.parse(result.body);
   }
 
   async getLayout() {

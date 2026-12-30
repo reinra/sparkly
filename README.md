@@ -457,6 +457,7 @@ The backend REST API runs on port 3001.
 - [Architecture](docs/ARCHITECTURE.md) — Module structure and boundaries
 - [Build Executable](docs/BUILD_EXECUTABLE.md) — Building the self-contained executable
 - [Logging](docs/LOGGING.md) — Logger configuration and usage
+- [Twinkly movie firmware](docs/TWINKLY_MOVIE_FIRMWARE.md) — Firmware milestones, controller behavior, and open questions
 
 ## Acknowledgment
 
