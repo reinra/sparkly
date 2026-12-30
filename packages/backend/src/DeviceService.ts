@@ -56,6 +56,7 @@ import {
   resolveMovieOption,
 } from './deviceClient/MovieRenderSettings';
 import { MovieRecordings } from './MovieRecordings';
+import { deleteSavedEffects, getSavedEffects, playSavedEffect } from './deviceClient/SavedEffects';
 import type { DeviceLayout } from './deviceClient/DeviceDriver';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
@@ -704,6 +705,23 @@ export class DeviceService {
   async getLedMapping(deviceId: string): Promise<LedMapping> {
     const device = this.getOnlineDevice(deviceId);
     return device.getLedMapping();
+  }
+
+  getSavedEffects(deviceId: string) {
+    return getSavedEffects(this.getOnlineDevice(deviceId));
+  }
+
+  async playSavedEffect(deviceId: string, uniqueId: string) {
+    const device = this.getOnlineDevice(deviceId);
+    if (isMovieTaskActive(deviceId)) return { result: 'busy' as const };
+    const stopLiveOutput = () => this.taskExecutor.abortTask(deviceId);
+    return { result: await playSavedEffect(device, uniqueId, stopLiveOutput) };
+  }
+
+  async deleteSavedEffects(deviceId: string, uniqueIds: string[], target: 'newest' | 'all') {
+    const device = this.getOnlineDevice(deviceId);
+    if (isMovieTaskActive(deviceId)) return { result: 'busy' as const };
+    return { result: await deleteSavedEffects(device, uniqueIds, target) };
   }
 
   private readonly movieRecordings = new MovieRecordings();

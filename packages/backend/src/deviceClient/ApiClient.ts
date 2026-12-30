@@ -347,6 +347,38 @@ export class TwinklyApiClient implements DeviceDriver {
     return ListMoviesResponseSchema.parse(result.body);
   }
 
+  async deleteMovie(id: number): Promise<void> {
+    await this.ensureAuthenticated();
+    logger.debug(`Deleting movie ${id}`);
+    const result = await this.client.deleteMovie({ params: { id }, fetchOptions: movieCommandTimeout() });
+    expect200(result);
+    expect1000(result.body);
+  }
+
+  async deleteAllMovies(): Promise<void> {
+    await this.ensureAuthenticated();
+    logger.debug('Deleting all movies');
+    const result = await this.client.deleteAllMovies({ fetchOptions: movieCommandTimeout() });
+    expect200(result);
+    expect1000(result.body);
+  }
+
+  /** Returns the selected movie, or null if none is selected. */
+  async getCurrentMovie() {
+    await this.ensureAuthenticated();
+    try {
+      const result = await this.client.getCurrentMovie({ fetchOptions: movieCommandTimeout() });
+      if (result.status === 204 || result.status === 404) return null;
+      expect200(result);
+      expect1000(result.body);
+      return result.body;
+    } catch (error) {
+      // With nothing selected the controller answers 204 as JSON, and parsing the empty body fails.
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    }
+  }
+
   async getPlaylist() {
     await this.ensureAuthenticated();
     const result = await this.client.getPlaylist();

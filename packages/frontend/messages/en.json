@@ -1896,5 +1896,106 @@
   "devicePlaybackControl.idle": {
     "text": "Idle",
     "context": "Playback state when this Sparkly instance is not streaming or playing a movie."
+  },
+  "savedEffects.back": {
+    "text": "Back to device",
+    "context": "Link from the saved effects page to the device page."
+  },
+  "savedEffects.busy": {
+    "text": "An effect is being saved to the device. Try again when it has finished.",
+    "context": "Shown when deleting is refused during an upload."
+  },
+  "savedEffects.cancel": {
+    "text": "Cancel",
+    "context": "Button that closes the delete confirmation."
+  },
+  "savedEffects.restoreHint": {
+    "text": "You can send Sparkly effects again, and add Twinkly effects again in the Twinkly app.",
+    "context": "Note in the delete confirmation about getting deleted effects back."
+  },
+  "savedEffects.capacity": {
+    "text": "Free space: {available} of {total} frames ({percent}%)",
+    "context": "Device storage. {available} and {total} are frame counts, {percent} is the free share."
+  },
+  "savedEffects.changed": {
+    "text": "The stored effects had changed, so nothing was done. Check the list and try again.",
+    "context": "Shown when the device list differs from the one the user saw."
+  },
+  "savedEffects.delete": {
+    "text": "Delete",
+    "context": "Button that deletes the newest saved effect, the last one in the list, and the confirmation button."
+  },
+  "savedEffects.deleteAll": {
+    "text": "Delete all",
+    "context": "Button that deletes every saved effect."
+  },
+  "savedEffects.deleteFailed": {
+    "text": "Deleting failed. Check the list to see what is left.",
+    "context": "Shown after a failed delete."
+  },
+  "savedEffects.deleting": {
+    "text": "Deleting…",
+    "context": "Progress text."
+  },
+  "savedEffects.duration": {
+    "text": "Duration",
+    "context": "Column heading: playback length of one loop."
+  },
+  "savedEffects.empty": {
+    "text": "No saved effects.",
+    "context": "Shown when the device stores nothing."
+  },
+  "savedEffects.frames": {
+    "text": "Frames",
+    "context": "Column heading: number of animation frames."
+  },
+  "savedEffects.inPlaylist": {
+    "text": "In playlist",
+    "context": "Label on an effect that the device playlist includes."
+  },
+  "savedEffects.loadFailed": {
+    "text": "Could not load the saved effects.",
+    "context": "Error on the saved effects page."
+  },
+  "savedEffects.loading": {
+    "text": "Loading…",
+    "context": "Progress text."
+  },
+  "savedEffects.memory": {
+    "text": "Memory: {total} in total, {used} used, {free} free",
+    "context": "Device storage for saved effects. {total}, {used} and {free} are sizes such as 3.75 MB."
+  },
+  "savedEffects.play": { "text": "Play", "context": "Button that makes the device play this saved effect." },
+  "savedEffects.playFailed": {
+    "text": "Could not play the effect.",
+    "context": "Shown after a failed attempt to play a saved effect."
+  },
+  "savedEffects.size": {
+    "text": "Size",
+    "context": "Column heading: memory taken by the frames of an effect."
+  },
+  "savedEffects.name": {
+    "text": "Name",
+    "context": "Column heading."
+  },
+  "savedEffects.orderHint": {
+    "text": "The device can only delete one effect at a time from the end of the list: the newest one.",
+    "context": "Explanation above the list, which is ordered oldest first."
+  },
+  "savedEffects.playing": {
+    "text": "Playing",
+    "context": "Label on the effect that the device is playing."
+  },
+  "savedEffects.refresh": {
+    "text": "Refresh",
+    "context": "Button that reloads the list from the device."
+  },
+  "savedEffects.title": {
+    "text": "Saved effects",
+    "context": "Heading and link: effects stored on the device."
+  },
+  "savedEffects.unsupported": {
+    "text": "This device firmware does not keep a list of saved effects.",
+    "context": "Shown for older firmware."
   }
 }

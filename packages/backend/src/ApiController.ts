@@ -108,6 +108,19 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json(ledMapping);
   },
 
+  getSavedEffects: async (req, res) => {
+    res.json(await deviceService.getSavedEffects(req.query.device_id));
+  },
+
+  playSavedEffect: async (req, res) => {
+    res.json(await deviceService.playSavedEffect(req.body.device_id, req.body.unique_id));
+  },
+
+  deleteSavedEffects: async (req, res) => {
+    const { device_id, unique_ids, target } = req.body;
+    res.json(await deviceService.deleteSavedEffects(device_id, unique_ids, target));
+  },
+
   getMovieOptions: async (req, res) => {
     res.json(await deviceService.getMovieOptions(req.query.device_id, req.query.effect_id));
   },

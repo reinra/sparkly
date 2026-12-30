@@ -339,6 +339,8 @@ const DeviceInfoResponseSchema = z.object({
     mapping: z.boolean(),
     gridMapping: z.boolean(),
     movie: z.boolean(),
+    /** The device may keep a library of saved effects. Depends on its firmware. */
+    savedEffects: z.boolean(),
     previewByDefault: z.boolean(),
     virtualOutput: z.boolean(),
   }),
@@ -366,6 +368,47 @@ const GetInfoResponseSchema = z.object({
       classification: EffectClassificationSchema,
     })
   ),
+});
+
+const SavedEffectsResponseSchema = z.object({
+  /** False when the firmware has no movie library. */
+  supported: z.boolean(),
+  /** In storage order, oldest first. */
+  effects: z.array(
+    z.object({
+      unique_id: z.string(),
+      name: z.string(),
+      frames_number: z.number(),
+      fps: z.number(),
+      /** Size of the frame data. The controller may reserve somewhat more. */
+      bytes: z.number(),
+      playing: z.boolean(),
+      inPlaylist: z.boolean(),
+    })
+  ),
+  availableFrames: z.number(),
+  maxFrames: z.number(),
+  /** Size of one frame on this device, for showing the capacity in bytes. */
+  bytesPerFrame: z.number(),
+});
+
+const DeleteSavedEffectsRequestSchema = DeviceRequestBaseSchema.extend({
+  /** The list the user saw. Nothing is deleted if the device no longer matches it. */
+  unique_ids: z.array(z.string()),
+  /** `newest` deletes the last effect of the list, the only one the controller can delete on its own. */
+  target: z.enum(['newest', 'all']),
+});
+
+const PlaySavedEffectRequestSchema = DeviceRequestBaseSchema.extend({ unique_id: z.string() });
+
+const PlaySavedEffectResponseSchema = z.object({
+  /** `changed`: the effect is no longer stored. `busy`: an effect is being sent. */
+  result: z.enum(['playing', 'changed', 'busy']),
+});
+
+const DeleteSavedEffectsResponseSchema = z.object({
+  /** `changed`: the stored effects differ from the request. `busy`: an effect is being sent. */
+  result: z.enum(['deleted', 'changed', 'busy']),
 });
 
 const DebugMovieListSchema = z.object({
@@ -733,6 +776,8 @@ export type HelloResponse = z.infer<typeof HelloResponseSchema>;
 export type GetInfoResponse = z.infer<typeof GetInfoResponseSchema>;
 export type DeviceInfo = z.infer<typeof DeviceInfoResponseSchema>;
 export type DeviceConnectionStatus = z.infer<typeof DeviceConnectionStatusSchema>;
+export type SavedEffectsResponse = z.infer<typeof SavedEffectsResponseSchema>;
+export type DeleteSavedEffectsResponse = z.infer<typeof DeleteSavedEffectsResponseSchema>;
 export type DeviceDebugResponse = z.infer<typeof DeviceDebugResponseSchema>;
 export type SetModeRequest = z.infer<typeof SetModeRequestSchema>;
 export type SetModeResponse = z.infer<typeof SetModeResponseSchema>;
@@ -995,6 +1040,24 @@ export const backendApiContract = c.router({
       200: GetLedMappingResponseSchema,
       500: ErrorResponseSchema,
     },
+  },
+  getSavedEffects: {
+    method: 'GET',
+    path: '/api/savedEffects',
+    query: DeviceRequestBaseSchema,
+    responses: { 200: SavedEffectsResponseSchema, 500: ErrorResponseSchema },
+  },
+  playSavedEffect: {
+    method: 'POST',
+    path: '/api/savedEffects/play',
+    body: PlaySavedEffectRequestSchema,
+    responses: { 200: PlaySavedEffectResponseSchema, 500: ErrorResponseSchema },
+  },
+  deleteSavedEffects: {
+    method: 'POST',
+    path: '/api/savedEffects/delete',
+    body: DeleteSavedEffectsRequestSchema,
+    responses: { 200: DeleteSavedEffectsResponseSchema, 500: ErrorResponseSchema },
   },
   getMovieOptions: {
     method: 'GET',

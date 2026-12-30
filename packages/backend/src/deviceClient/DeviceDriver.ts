@@ -67,6 +67,10 @@ export interface DeviceDriver {
   getFirmwareVersion?(): Promise<z.infer<typeof FirmwareVersionResponseSchema>>;
   listMovies?(): Promise<z.infer<typeof ListMoviesResponseSchema> | null>;
   getPlaylist?(): Promise<z.infer<typeof PlaylistResponseSchema> | null>;
+  /** Deletes the newest movie in the library. */
+  deleteMovie?(id: number): Promise<void>;
+  deleteAllMovies?(): Promise<void>;
+  getCurrentMovie?(): Promise<{ id: number; unique_id: string } | null>;
   /** Current output for display as Base64-encoded RGB. Decodes to exactly 3 bytes per LED (R, G, B), with no separate white channel. */
   getOutputBuffer?(): string;
 }

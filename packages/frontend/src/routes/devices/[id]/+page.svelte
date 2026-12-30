@@ -8,6 +8,7 @@
   import DevicePlaybackControl from '../../../components/DevicePlaybackControl.svelte';
   import EffectParameters from '../../../components/EffectParameters.svelte';
   import SendMovieDialog from '../../../components/SendMovieDialog.svelte';
+  import SavedEffectsLink from '../../../components/SavedEffectsLink.svelte';
   import OpenDevicePreviewLink from '../../../components/OpenDevicePreviewLink.svelte';
   import DeleteEffectDialog from '../../../components/DeleteEffectDialog.svelte';
   import RemoveDeviceDialog from '../../../components/RemoveDeviceDialog.svelte';
@@ -504,6 +505,9 @@
         </div>
 
         <OpenDevicePreviewLink deviceId={device.id} />
+        {#if isOnline && device.capabilities.savedEffects}
+          <SavedEffectsLink deviceId={device.id} />
+        {/if}
 
         {#if deviceParams.length}
           <EffectParameters

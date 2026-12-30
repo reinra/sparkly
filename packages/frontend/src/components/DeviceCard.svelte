@@ -5,6 +5,7 @@
   import { handleApiUpdate } from '../utils/ApiHelper';
   import DevicePlaybackControl from './DevicePlaybackControl.svelte';
   import OpenDevicePreviewLink from './OpenDevicePreviewLink.svelte';
+  import SavedEffectsLink from './SavedEffectsLink.svelte';
   import SendMovieDialog from './SendMovieDialog.svelte';
   import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
@@ -226,6 +227,9 @@
         >
           {t('deviceActions.saveEffectToDevice')}
         </button>
+      {/if}
+      {#if device.capabilities.savedEffects}
+        <SavedEffectsLink deviceId={device.id} />
       {/if}
     </div>
   {/if}

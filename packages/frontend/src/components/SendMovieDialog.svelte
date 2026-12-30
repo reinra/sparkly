@@ -2,6 +2,7 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { backendClient } from '../FrontendApiClient';
+  import { formatBytes } from '../utils/FormatBytes';
   import { formatMovieDuration } from '../utils/MovieDuration';
   import {
     getMaxFittingMovieLength,
@@ -354,12 +355,6 @@
     if (!task || task.effectDurationMs === null || task.effectDurationMs === undefined) return '';
     return formatDuration(task.effectDurationMs);
   });
-
-  function formatBytes(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  }
 
   let uploadInfo = $derived.by(() => {
     if (!task || !task.uploadBytesTotal) return '';

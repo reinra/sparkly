@@ -30,4 +30,21 @@ Device Debug reads firmware and stored movies from a connected Twinkly controlle
 
 Device Debug also reads the stored playlist through `GET /xled/v1/playlist`. It shows movie UUIDs and play times in seconds in controller order, with names from the movie library when available.
 
+## Deleting stored movies
+
+Observed on 2026-12-31 on one controller (product `TWF020STP9`, 20 LEDs, firmware family F, version 2.9.1). Other firmware may differ.
+
+| Request                                                         | Result                                                                  |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `DELETE /xled/v1/movies/{id}`, newest movie (undocumented)      | `1000`, also in playlist mode. The movie leaves the playlist too.       |
+| Same, an older movie                                            | HTTP 412, code `1104`                                                   |
+| Same, the movie playing in `movie` mode                         | HTTP 412, code `1102`. With output off the selection moves to movie 0.  |
+| Same, unknown ID                                                | HTTP 412, code `1103`                                                   |
+| `DELETE /xled/v1/movies` in `movie` mode                        | HTTP 200 with code `1102`; nothing is deleted                           |
+| `DELETE /xled/v1/movies` with output off or in `rt` mode        | All movies are removed                                                  |
+| `GET /xled/v1/movies/current` with nothing selected             | HTTP 204 with a JSON content type and no body                           |
+| `POST /xled/v1/led/movie/full` and `/led/movie/config` (legacy) | The whole library is replaced by one movie named after the selected one |
+
+No request for reading stored frames back is documented, so a deleted movie has to be uploaded again from its source, such as Sparkly or the Twinkly app. Sparkly's **Saved effects** page deletes the newest movie or all of them, switching output off first when the controller would refuse, and then resumes playback if anything is left.
+
 To establish behavior on hardware, record the model, firmware family, version, stored movies, and playlist before and after two Sparkly sends on a controller with effects already saved through the Twinkly app. Confirm that the last film plays and the pre-existing entries and playlist are still present.

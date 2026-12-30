@@ -6,7 +6,7 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
-    "test": "tsx --test test/GraphEffects.test.ts test/MovieUpload.test.ts test/NoiseEffects.test.ts test/OutputFilters.test.ts test/WhiteSource.test.ts",
+    "test": "tsx --test test/GraphEffects.test.ts test/MovieUpload.test.ts test/NoiseEffects.test.ts test/OutputFilters.test.ts test/SavedEffects.test.ts test/WhiteSource.test.ts",
     "dev": "nodemon --watch src --watch ../common/src --ext ts,js,json --exec \"tsx --conditions=sparkly-dev\" src/server.ts",
     "start": "tsx src/server.ts",
     "start:production": "node dist/server-node.js"

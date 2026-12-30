@@ -365,6 +365,7 @@ export class DeviceHelper {
       mapping,
       gridMapping: mapping && this.ledType === TwinklyLedType.Curtain,
       movie: Boolean(this.driver.loadMovie || (this.driver.postMovieFull && this.driver.setLedMovieConfig)),
+      savedEffects: Boolean(this.driver.listMovies && this.driver.deleteMovie && this.driver.deleteAllMovies),
       previewByDefault: Boolean(this.driver.getOutputBuffer),
       virtualOutput: Boolean(this.driver.getOutputBuffer),
     };

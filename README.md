@@ -109,6 +109,7 @@ Each device card on the Devices page lets you:
 - **Choose an effect** — Pick from the built-in effect library
 - **Tune parameters** — Customize effect colors, speed, and other settings
 - **Send movie** — Render an effect and upload it directly to the device hardware
+- **Saved effects** — List the effects stored on the device, play and delete them
 
 ### LED Preview
 

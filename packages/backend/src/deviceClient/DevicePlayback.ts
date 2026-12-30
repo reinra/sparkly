@@ -9,7 +9,22 @@ import { createBufferedMovieTarget, type MovieTarget } from '../render/MovieTarg
 import type { DeviceDriver } from './DeviceDriver';
 
 const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
-const pendingMovieInstalls = new Map<string, Promise<void>>();
+const pendingLibraryChanges = new Map<string, Promise<void>>();
+
+/** Runs changes to one controller's stored movies one at a time. */
+export async function withMovieLibraryLock<T>(deviceId: string, change: () => Promise<T>): Promise<T> {
+  const current = (pendingLibraryChanges.get(deviceId) ?? Promise.resolve()).then(change);
+  const settled = current.then(
+    () => {},
+    () => {}
+  );
+  pendingLibraryChanges.set(deviceId, settled);
+  try {
+    return await current;
+  } finally {
+    if (pendingLibraryChanges.get(deviceId) === settled) pendingLibraryChanges.delete(deviceId);
+  }
+}
 
 export function createLiveEffectTarget(device: DeviceHelper, switchToRealtime: boolean): LiveEffectTarget | undefined {
   const sendLedValues = device.driver.sendLedValues?.bind(device.driver);
@@ -118,7 +133,7 @@ export function createMovieTarget(
           : undefined;
         const metadata = await record(writeFrame, checkFrameCount);
         const request = { movie: { ...metadata, data: await finish() }, initialFrameDelayMs };
-        const current = (pendingMovieInstalls.get(device.id) ?? Promise.resolve()).then(async () => {
+        await withMovieLibraryLock(device.id, async () => {
           signal.throwIfAborted();
           if (uploadLibrary) {
             await uploadLibraryMovie(device.driver, name, request, uploadLibrary.fps, signal, progress);
@@ -128,13 +143,6 @@ export function createMovieTarget(
           signal.throwIfAborted();
           await device.setMode('movie', signal);
         });
-        const settled = current.catch(() => {});
-        pendingMovieInstalls.set(device.id, settled);
-        try {
-          await current;
-        } finally {
-          if (pendingMovieInstalls.get(device.id) === settled) pendingMovieInstalls.delete(device.id);
-        }
         return metadata.frameCount;
       });
     },

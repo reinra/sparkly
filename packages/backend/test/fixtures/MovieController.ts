@@ -31,10 +31,13 @@ export async function startMovieController({
   beforeCreateResponse?: () => Promise<void>;
 }) {
   const movies = [{ ...existingMovie }];
+  const playlist: { unique_id: string; duration: number }[] = [];
+  const deletes: string[] = [];
   const writes: { path: string; body: unknown; contentLength?: string }[] = [];
   let reservedFrames = 0;
   let currentId: number | undefined;
   let mode = 'effect';
+  const selected = () => movies.find((movie) => movie.id === (currentId ?? 0));
   const server = createServer(async (request, response) => {
     const path = request.url!;
     const send = (body: object, status = 200) =>
@@ -51,6 +54,34 @@ export async function startMovieController({
     if (path === '/xled/v1/fw/version') return send({ code: 1000, version });
     if (path === '/xled/v1/gestalt') {
       return send({ code: 1000, number_of_led: 2, frame_rate: 28.57, led_profile: 'RGB', fw_family: family });
+    }
+    if (path === '/xled/v1/summary') return send({ code: 1000, led_mode: { mode }, filters: [] });
+    if (path === '/xled/v1/playlist') return send({ code: 1000, entries: playlist });
+    if (request.method === 'GET' && path === '/xled/v1/movies/current') {
+      const movie = selected();
+      if (movie) return send({ code: 1000, id: movie.id, unique_id: movie.unique_id });
+      // The controller announces JSON even though a 204 response has no body.
+      return response.writeHead(204, { 'Content-Type': 'application/json' }).end();
+    }
+    // Refusals as observed on firmware 2.9.1.
+    if (request.method === 'DELETE') {
+      deletes.push(path);
+      if (path === '/xled/v1/movies') {
+        if (mode === 'movie' || mode === 'playlist') return send({ code: 1102 });
+        movies.length = 0;
+        playlist.length = 0;
+        currentId = undefined;
+        return send({ code: 1000 });
+      }
+      const id = Number(path.split('/').pop());
+      if (id >= movies.length) return send({ code: 1103 }, 412);
+      if (id !== movies.length - 1) return send({ code: 1104 }, 412);
+      if (mode === 'movie' && selected()?.id === id) return send({ code: 1102 }, 412);
+      const [removed] = movies.splice(id);
+      const entry = playlist.findIndex((item) => item.unique_id === removed.unique_id);
+      if (entry >= 0) playlist.splice(entry, 1);
+      if (currentId === id) currentId = 0;
+      return send({ code: 1000 });
     }
     if (path === '/xled/v1/movies') {
       return send({
@@ -87,6 +118,7 @@ export async function startMovieController({
           currentId = body.id;
           return send({ code: 1000 });
         case '/xled/v1/led/mode':
+          if (body.mode === 'movie' && !movies.length) return send({ code: 1104 });
           mode = body.mode;
           return send({ code: 1000 });
         default:
@@ -103,6 +135,12 @@ export async function startMovieController({
     client,
     writes,
     movies,
+    playlist,
+    deletes,
+    select(id: number, outputMode: string) {
+      currentId = id;
+      mode = outputMode;
+    },
     reserveFrames(frames: number) {
       reservedFrames += frames;
     },

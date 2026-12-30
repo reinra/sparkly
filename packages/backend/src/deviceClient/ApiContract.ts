@@ -292,6 +292,33 @@ export const apiContract = c.router({
       404: c.type<unknown>(),
     },
   },
+  /** Undocumented. The controller only accepts the newest movie and refuses the one it is playing. */
+  deleteMovie: {
+    method: 'DELETE',
+    path: '/xled/v1/movies/:id',
+    pathParams: z.object({ id: z.number().int().nonnegative() }),
+    headers: authHeaders,
+    body: c.noBody(),
+    responses: { 200: BasicResponseSchema, 412: BasicResponseSchema },
+  },
+  /** Removes all movies and the playlist. A refusal can arrive with HTTP 200 and an error code. */
+  deleteAllMovies: {
+    method: 'DELETE',
+    path: '/xled/v1/movies',
+    headers: authHeaders,
+    body: c.noBody(),
+    responses: { 200: BasicResponseSchema, 412: BasicResponseSchema },
+  },
+  getCurrentMovie: {
+    method: 'GET',
+    path: '/xled/v1/movies/current',
+    headers: authHeaders,
+    responses: {
+      200: BasicResponseSchema.extend({ id: z.number(), unique_id: z.string() }),
+      204: c.noBody(),
+      404: c.type<unknown>(),
+    },
+  },
   getPlaylist: {
     method: 'GET',
     path: '/xled/v1/playlist',
