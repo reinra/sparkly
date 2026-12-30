@@ -227,17 +227,13 @@
     "text": "Color calibration",
     "context": "Visible option, section or diagnostic heading in DeviceHelper, for color-calibration."
   },
-  "deviceParameters.sections.movieSettings": {
-    "text": "Movie settings",
-    "context": "Visible option, section or diagnostic heading in DeviceHelper, for movie-settings."
-  },
   "deviceParameters.sequenceLength.description": {
-    "text": "Animation seconds for sequences without their own end, before applying effect speed. Used by Send Movie and Movie length rotation.",
+    "text": "Animation seconds before applying effect speed, for sequences without their own end in Movie length rotation.",
     "context": "Help text explaining what the corresponding setting, option or mode does in DeviceHelper, for sequenceLength."
   },
   "deviceParameters.sequenceLength.label": {
     "text": "Sequence length",
-    "context": "Label of an editable parameter. Animation seconds for sequences without their own end, before applying effect speed. Used by Send Movie and Movie length rotation."
+    "context": "Duration setting for sequences without their own end when using Movie length rotation."
   },
   "deviceParameters.temperature.description": {
     "text": "Color temperature adjustment for effects, where -1 is cool/blue, 0 is neutral, and 1 is warm/orange",
@@ -1218,6 +1214,10 @@
   "effects.white.name": {
     "text": "Single Color: White",
     "context": "All LEDs show the same steady white."
+  },
+  "movieUpload.capacity": {
+    "text": "The movie needs at least {required} frames, but the controller has room for only {available} more.",
+    "context": "Shown when trying to send a movie that is too large for the available device storage. Required and available are frame counts."
   },
   "units.cycles": {
     "text": "cycles",

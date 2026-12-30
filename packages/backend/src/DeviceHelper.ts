@@ -401,7 +401,7 @@ export class DeviceHelper {
       return false;
     }
     if (id === 'effect.wrapper.mode') return this.capabilities.mapping;
-    if (id === 'effect.wrapper.loopCycles') return this.capabilities.movie || Boolean(this.getMovieLengthRotation());
+    if (id === 'effect.wrapper.loopCycles') return Boolean(this.getMovieLengthRotation());
     return true;
   }
 
@@ -411,7 +411,7 @@ export class DeviceHelper {
     this.autoRotateMode.hidden = !enabled;
     this.autoRotateInterval.hidden = !enabled || movieRotation;
     this.autoRotateStaticHold.hidden = !movieRotation;
-    this.autoRotateSequenceLength.hidden = !movieRotation && !this.capabilities.movie;
+    this.autoRotateSequenceLength.hidden = !movieRotation;
   }
 
   public isOnline(): boolean {
@@ -623,13 +623,6 @@ export class DeviceHelper {
             this.autoRotateStaticHold.id,
             ...(movieRotation ? [sequenceLength] : []),
           ],
-        },
-        {
-          id: 'movie-settings',
-          labelKey: 'deviceParameters.sections.movieSettings',
-          icon: 'film',
-          defaultExpanded: true,
-          parameters: movieRotation ? [] : [sequenceLength],
         },
       ]),
       [ParameterGroup.SEQUENCE_PREVIEW]: prefixParameterLayout(DEVICE_PREFIX, [

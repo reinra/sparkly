@@ -47,6 +47,8 @@
   let maxSeconds = $state<number | undefined>(undefined);
   let showIncompatible = $state(false);
   let showMovieDialog = $state(false);
+  let movieEffect = $state<{ id: string; name: string } | null>(null);
+  let movieBusy = $state(false);
   let showRemoveDialog = $state(false);
   let showDeleteEffectDialog = $state(false);
   let effectDetailsExpanded = $state(false);
@@ -113,7 +115,8 @@
       const result = await backendClient.getMovieStatus({
         query: { device_id: devId },
       });
-      if (result.status === 200 && result.body.active) {
+      if (result.status === 200 && result.body.active && devId === deviceId && !showMovieDialog) {
+        movieEffect = null;
         showMovieDialog = true;
       }
     } catch {
@@ -202,28 +205,16 @@
     updating = false;
   }
 
-  async function sendMovie() {
+  function sendMovie() {
     if (!device || updating || !device.effect) return;
-
-    updating = true;
-    await handleApiUpdate(
-      () =>
-        backendClient.sendMovie({
-          body: {
-            device_id: deviceId,
-            effect_id: device.effect!.id,
-          },
-        }),
-      async () => {
-        showMovieDialog = true;
-      },
-      () => {}
-    );
-    updating = false;
+    movieEffect = { id: device.effect.id, name: device.effect.name };
+    showMovieDialog = true;
   }
 
   function closeMovieDialog() {
     showMovieDialog = false;
+    movieEffect = null;
+    movieBusy = false;
     // Refresh device state after movie task finishes
     deviceStore.fetchDevice(deviceId);
   }
@@ -532,7 +523,7 @@
               !isOnline ||
               (device.playback === 'paused' && !device.capabilities.virtualOutput)}
           >
-            {t('devices.id.sendMovie')}
+            {t('deviceActions.saveEffectToDevice')}
           </button>
         {/if}
       </div>
@@ -672,7 +663,7 @@
         {#key device.id}
           <DeviceBufferViewer
             deviceId={device.id}
-            disableLive={showMovieDialog}
+            disableLive={movieBusy}
             supportsMapping={device.capabilities.mapping}
             startLive={device.capabilities.previewByDefault}
           />
@@ -681,7 +672,13 @@
     </div>
 
     {#if showMovieDialog}
-      <SendMovieDialog {deviceId} onclose={closeMovieDialog} />
+      <SendMovieDialog
+        {deviceId}
+        effectId={movieEffect?.id}
+        effectName={movieEffect?.name}
+        onactive={(active) => (movieBusy = active)}
+        onclose={closeMovieDialog}
+      />
     {/if}
 
     {#if showRemoveDialog}

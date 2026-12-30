@@ -1,13 +1,14 @@
 import type { z } from 'zod';
 import type { LedType } from '../color/Color8bit';
 import type { MovieInstallRequest } from '../render/FrameOutputStream';
+import type { MovieFile } from '../render/MovieFile';
 import type {
   FirmwareVersionResponseSchema,
   ListMoviesResponseSchema,
   PlaylistResponseSchema,
   SummaryResponseSchema,
 } from './ApiContract';
-import type { DeviceModeType, SetLedMovieConfigRequestType } from './ApiClient';
+import type { CreateMovieEntryRequest, DeviceModeType, SetLedMovieConfigRequestType } from './ApiClient';
 
 export interface DeviceLayout {
   /** LED positions in frame order, using the same distance units on both axes. */
@@ -27,6 +28,8 @@ export interface DeviceDriver {
     frame_rate: number;
     led_profile: LedType;
     led_type?: number;
+    /** Firmware family key such as D, F or G. */
+    fw_family?: string;
   }>;
   getSummary(): Promise<{
     led_mode: { mode: DeviceModeType };
@@ -43,12 +46,20 @@ export interface DeviceDriver {
   getLayout?(): Promise<DeviceLayout>;
   sendLedValues?(values: number[]): Promise<unknown>;
   postMovieFull?(
-    data: Buffer,
-    onProgress?: (bytesSent: number, totalBytes: number) => void
+    data: MovieFile,
+    signal: AbortSignal,
+    onProgress: (bytesSent: number, totalBytes: number) => void
   ): Promise<{
-    frames_number: number;
+    frames_number?: number;
   }>;
   setLedMovieConfig?(config: SetLedMovieConfigRequestType): Promise<unknown>;
+  createMovieEntry?(request: CreateMovieEntryRequest): Promise<void>;
+  postLibraryMovieFull?(
+    data: MovieFile,
+    signal: AbortSignal,
+    onProgress: (bytesSent: number, totalBytes: number) => void
+  ): Promise<void>;
+  setCurrentMovie?(id: number): Promise<void>;
   /** Installs a complete recording and sets its initial local playback delay. */
   loadMovie?(request: MovieInstallRequest): void;
   getLedMovieConfig?(): Promise<unknown>;

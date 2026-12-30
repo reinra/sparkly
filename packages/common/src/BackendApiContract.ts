@@ -472,7 +472,24 @@ const ResetEffectRequestSchema = z.object({
 });
 
 const SendMovieRequestSchema = DeviceRequestBaseSchema.extend({
+  /** Sparkly effect identifier. */
   effect_id: z.string(),
+  fps: z.number().int().positive().optional(),
+  duration_seconds: z.number().int().positive().optional(),
+  loop_cycles: z.number().int().positive().optional(),
+});
+
+const MovieOptionRangeSchema = z.object({ min: z.number(), max: z.number(), value: z.number() });
+const MovieOptionsResponseSchema = z.object({
+  fps: MovieOptionRangeSchema,
+  length: z.union([
+    z.literal('singleFrame'),
+    z.literal('untilCycleEnds'),
+    z.object({ seconds: MovieOptionRangeSchema }),
+    z.object({ cycles: MovieOptionRangeSchema, secondsPerCycle: z.number().positive() }),
+  ]),
+  availableFrames: z.number().nullable(),
+  bytesPerFrame: z.number().positive(),
 });
 
 const MovieTaskStatusSchema = z.enum(['rendering', 'uploading', 'configuring', 'completed', 'error']);
@@ -714,6 +731,7 @@ export type SetParametersRequest = z.infer<typeof SetParametersRequestSchema>;
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 export type EffectInfo = z.infer<typeof EffectInfoSchema>;
 export type MovieTaskProgressResponse = z.infer<typeof MovieTaskProgressSchema>;
+export type MovieOptionsResponse = z.infer<typeof MovieOptionsResponseSchema>;
 export type GetMovieStatusResponse = z.infer<typeof GetMovieStatusResponseSchema>;
 export type DebugEffectEntry = z.infer<typeof DebugEffectEntrySchema>;
 export type DebugEffectsResponse = z.infer<typeof DebugEffectsResponseSchema>;
@@ -967,6 +985,12 @@ export const backendApiContract = c.router({
       200: GetLedMappingResponseSchema,
       500: ErrorResponseSchema,
     },
+  },
+  getMovieOptions: {
+    method: 'GET',
+    path: '/api/sendMovie/options',
+    query: SendMovieRequestSchema.pick({ device_id: true, effect_id: true }),
+    responses: { 200: MovieOptionsResponseSchema, 500: ErrorResponseSchema },
   },
   sendMovie: {
     method: 'POST',

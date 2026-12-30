@@ -491,9 +491,9 @@
     "text": "Remove device",
     "context": "Used as tooltip in the DeviceCard component."
   },
-  "deviceCard.sendMovie": {
-    "text": "Send movie",
-    "context": "Used as visible interface text in the DeviceCard component."
+  "deviceActions.saveEffectToDevice": {
+    "text": "Save effect to device",
+    "context": "Button that opens the dialog for saving the selected effect as a movie on the device."
   },
   "deviceCard.sparklyEffect": {
     "text": "Sparkly effect",
@@ -872,10 +872,6 @@
   "devices.id.searchEffects2": {
     "text": "Search effects…",
     "context": "Used as input placeholder in the devices / id page or layout."
-  },
-  "devices.id.sendMovie": {
-    "text": "Send Movie",
-    "context": "Used as visible interface text in the devices / id page or layout."
   },
   "devices.id.status": {
     "text": "Status:",
@@ -1616,6 +1612,74 @@
   "rgbColorPicker.selectColor": {
     "text": "Select color",
     "context": "Used as accessible label in the RgbColorPicker component."
+  },
+  "sendMovieDialog.availableDuration": {
+    "text": "Space available: {frames} frames · {duration} at this FPS",
+    "context": "Available storage shown as both a frame count and minutes, seconds and remaining frames at the selected FPS."
+  },
+  "sendMovieDialog.availableFrames": {
+    "text": "Space available: {frames} frames",
+    "context": "Number of additional movie frames the device can store."
+  },
+  "sendMovieDialog.cycleDuration": {
+    "text": "One cycle: {duration}",
+    "context": "Playback length of a single animation cycle at the selected frame rate."
+  },
+  "sendMovieDialog.createAndSend": {
+    "text": "Create and send",
+    "context": "Button confirming the movie settings and starting the upload task."
+  },
+  "sendMovieDialog.durationSeconds": {
+    "text": "Movie length (s)",
+    "context": "Playback duration in seconds for the movie being configured."
+  },
+  "sendMovieDialog.estimate": {
+    "text": "Estimated size: {frames} frames · {size}",
+    "context": "Live estimate of the number of frames and byte size for the selected movie settings."
+  },
+  "sendMovieDialog.estimateUnknown": {
+    "text": "The movie size will be known when the effect finishes its cycle.",
+    "context": "Shown for an effect whose cycle length cannot be predicted."
+  },
+  "sendMovieDialog.exceedsCapacity": {
+    "text": "The movie will not fit. Reduce the frame rate or shorten the movie if its length is adjustable.",
+    "context": "Shown when the movie exceeds the available device storage."
+  },
+  "sendMovieDialog.fps": {
+    "text": "Movie frame rate (FPS)",
+    "context": "Frame rate setting for this movie only."
+  },
+  "sendMovieDialog.loadingOptions": {
+    "text": "Checking movie settings and device storage…",
+    "context": "Shown while loading the initial movie settings."
+  },
+  "sendMovieDialog.loopCycles": {
+    "text": "Movie length (cycles)",
+    "context": "Number of complete animation cycles to include in a movie."
+  },
+  "sendMovieDialog.max": {
+    "text": "Max",
+    "context": "Quick button that selects the largest available value for a movie setting."
+  },
+  "sendMovieDialog.maxFps": {
+    "text": "Max frame rate",
+    "context": "Accessible name of the quick button that selects the highest movie frame rate."
+  },
+  "sendMovieDialog.maxFittingLength": {
+    "text": "Max fitting length",
+    "context": "Button that selects the longest movie that fits in available storage at the current frame rate."
+  },
+  "sendMovieDialog.optionsFailed": {
+    "text": "Could not load movie settings.",
+    "context": "Shown when the server does not return the movie settings."
+  },
+  "sendMovieDialog.playbackDuration": {
+    "text": "Playback length: {duration}",
+    "context": "Predicted playback duration with the selected frame rate and length."
+  },
+  "sendMovieDialog.retryEstimate": {
+    "text": "Retry estimate",
+    "context": "Button that reloads the movie settings after a failed request."
   },
   "sendMovieDialog.close": {
     "text": "Close",

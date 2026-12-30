@@ -1,5 +1,6 @@
 import { logger } from './logger';
 import { resolveEffectName, type EffectName } from './effects/EffectName';
+import type { TranslationKey, TranslationParams } from './i18n/Metadata';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -20,7 +21,7 @@ export interface MovieTaskProgress {
   /** Bytes uploaded so far. */
   uploadBytesSent: number;
   /** Error message if status is 'error'. */
-  error: string | null;
+  error: string | { key: TranslationKey; params: TranslationParams } | null;
   /** Effect's own duration in milliseconds (null for static effects). */
   effectDurationMs: number | null;
   /** Name source captured when the movie task starts. */
@@ -78,7 +79,7 @@ export function completeMovieTask(task: MovieTaskProgress, frameCount: number, e
     logger.withMetadata({ deviceId: task.deviceId, frameCount, effectDurationMs }).info('Movie task completed');
 }
 
-export function failMovieTask(task: MovieTaskProgress, error: string): void {
+export function failMovieTask(task: MovieTaskProgress, error: NonNullable<MovieTaskProgress['error']>): void {
   const updated = updateMovieTask(task, {
     status: 'error',
     error,

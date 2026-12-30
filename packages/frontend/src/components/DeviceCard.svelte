@@ -30,7 +30,7 @@
   let isConnecting = $derived(deviceStore.isConnecting(device));
   let updating = $state(false);
   let reconnecting = $state(false);
-  let showMovieDialog = $state(false);
+  let movieEffect = $state<{ id: string; name: string } | null>(null);
   let showRemoveDialog = $state(false);
 
   async function updateBrightness(event: Event & { currentTarget: HTMLInputElement }) {
@@ -102,28 +102,13 @@
     updating = false;
   }
 
-  async function sendMovie() {
+  function sendMovie() {
     if (updating || !effect) return;
-
-    updating = true;
-    await handleApiUpdate(
-      () =>
-        backendClient.sendMovie({
-          body: {
-            device_id: device.id,
-            effect_id: effect!.id,
-          },
-        }),
-      async () => {
-        showMovieDialog = true;
-      },
-      () => {}
-    );
-    updating = false;
+    movieEffect = { id: effect.id, name: effect.name };
   }
 
   function closeMovieDialog() {
-    showMovieDialog = false;
+    movieEffect = null;
     deviceStore.fetchDevice(device.id);
   }
 
@@ -239,15 +224,20 @@
           onclick={sendMovie}
           disabled={updating || !effect || (device.playback === 'paused' && !device.capabilities.virtualOutput)}
         >
-          {t('deviceCard.sendMovie')}
+          {t('deviceActions.saveEffectToDevice')}
         </button>
       {/if}
     </div>
   {/if}
 </div>
 
-{#if showMovieDialog}
-  <SendMovieDialog deviceId={device.id} onclose={closeMovieDialog} />
+{#if movieEffect}
+  <SendMovieDialog
+    deviceId={device.id}
+    effectId={movieEffect.id}
+    effectName={movieEffect.name}
+    onclose={closeMovieDialog}
+  />
 {/if}
 
 {#if showRemoveDialog}

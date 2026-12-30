@@ -108,9 +108,14 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json(ledMapping);
   },
 
+  getMovieOptions: async (req, res) => {
+    res.json(await deviceService.getMovieOptions(req.query.device_id, req.query.effect_id));
+  },
+
   sendMovie: async (req, res) => {
     // Fire-and-forget: starts the task in the background and returns immediately
-    await deviceService.sendMovie(req.body.device_id, req.body.effect_id);
+    const { device_id, effect_id, ...settings } = req.body;
+    await deviceService.sendMovie(device_id, effect_id, settings);
     res.json({ success: true });
   },
 

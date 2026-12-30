@@ -143,6 +143,17 @@ export const PlaylistResponseSchema = BasicResponseSchema.extend({
   ),
 });
 
+const CreateMovieEntrySchema = z.object({
+  name: z.string(),
+  /** UUID assigned by Sparkly for this upload. */
+  unique_id: z.string().uuid(),
+  /** Device-native RGB or RGBW frame encoding. */
+  descriptor_type: z.enum(['rgb_raw', 'rgbw_raw']),
+  leds_per_frame: z.number().int().positive(),
+  frames_number: z.number().int().positive(),
+  fps: z.number().int().positive(),
+});
+
 const GetLayoutResponseSchema = BasicResponseSchema.extend({
   aspectXY: z.number(),
   aspectXZ: z.number(),
@@ -168,7 +179,7 @@ const GetLedConfigResponseSchema = BasicResponseSchema.extend({
 });
 
 const MovieFullResponseSchema = BasicResponseSchema.extend({
-  frames_number: z.number(),
+  frames_number: z.number().optional(),
 });
 export type MovieFullResponseType = z.infer<typeof MovieFullResponseSchema>;
 
@@ -323,6 +334,34 @@ export const apiContract = c.router({
     responses: {
       200: MovieFullResponseSchema,
     },
+  },
+  createMovieEntry: {
+    method: 'POST',
+    path: '/xled/v1/movies/new',
+    headers: authHeaders,
+    body: CreateMovieEntrySchema,
+    responses: { 200: BasicResponseSchema },
+  },
+  postLibraryMovieFull: {
+    method: 'POST',
+    path: '/xled/v1/movies/full',
+    headers: authHeaders,
+    body: c.type<Uint8Array>(),
+    responses: { 200: BasicResponseSchema },
+  },
+  setCurrentMovie: {
+    method: 'POST',
+    path: '/xled/v1/led/movies/current',
+    headers: authHeaders,
+    body: z.object({ id: z.number().int().nonnegative() }),
+    responses: { 200: BasicResponseSchema, 404: c.type<unknown>() },
+  },
+  setCurrentMovieAlternate: {
+    method: 'POST',
+    path: '/xled/v1/movies/current',
+    headers: authHeaders,
+    body: z.object({ id: z.number().int().nonnegative() }),
+    responses: { 200: BasicResponseSchema },
   },
   getLedMovieConfig: {
     method: 'GET',

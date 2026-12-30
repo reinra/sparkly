@@ -1,4 +1,5 @@
 import { setTimeout as sleepUntilFrame } from 'node:timers/promises';
+import { getMovieFrameCount } from '@sparkly/common';
 import type { FrameOutputStream } from './FrameOutputStream';
 import {
   AnimationMode,
@@ -32,10 +33,10 @@ export function getFiniteEffectTiming(
   renderCtx: RenderContext,
   ledCount: number,
   sequenceDurationMs: number,
-  staticHoldMs?: number
+  staticHoldMs?: number,
+  frameDelayMs = renderCtx.getMinFrameTimeMs()
 ) {
   const effect = renderCtx.effect;
-  const frameDelayMs = renderCtx.getMinFrameTimeMs();
   const frameTimeMs = frameDelayMs * renderCtx.getCurrentSpeedMultiplier();
   const layout = renderCtx.getPixelLayout(ledCount);
   const loopDurationMs =
@@ -52,7 +53,7 @@ export function getFiniteEffectTiming(
   if (effect.animationMode === AnimationMode.Static && staticHoldMs !== undefined) {
     frameCount = Math.ceil(staticHoldMs / frameDelayMs);
   } else if (effect.animationMode !== AnimationMode.Static && frameTimeMs > 0) {
-    frameCount = Math.ceil(animationDurationMs / frameTimeMs);
+    frameCount = getMovieFrameCount(animationDurationMs / 1000, 1000 / frameTimeMs);
   }
 
   return { layout, frameDelayMs, frameTimeMs, loopDurationMs, stopOnCycleEnd, animationDurationMs, frameCount };
@@ -154,7 +155,8 @@ export class EffectRenderer {
     output: FrameOutputStream,
     signal: AbortSignal,
     timing: ReturnType<typeof getFiniteEffectTiming>,
-    paced: boolean
+    paced: boolean,
+    beforeFrame?: (frameNumber: number) => void
   ): Promise<void> {
     const effect = renderCtx.effect;
     const ledProfile = await renderCtx.getLedProfile();
@@ -167,6 +169,7 @@ export class EffectRenderer {
 
     for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
       signal.throwIfAborted();
+      beforeFrame?.(frameIndex + 1);
       const timeMs = frameIndex * frameTimeMs;
       const layout = paced ? renderCtx.getPixelLayout(timing.layout.ledCount) : timing.layout;
       const { points, ...graph } = movieGeometry ?? (await renderCtx.getGeometry(layout));

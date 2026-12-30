@@ -11,7 +11,7 @@ export class DeviceRenderContext implements RenderContext {
   constructor(
     private readonly deviceHelper: DeviceHelper,
     private readonly effectWrapper: EffectWrapper,
-    private readonly recordingTiming?: { frameDelayMs: number; speedMultiplier: number }
+    private readonly recordingTiming?: { frameDelayMs: number; speedMultiplier: number; loopCycles?: number }
   ) {}
 
   get effect(): AnyEffect {
@@ -62,7 +62,7 @@ export class DeviceRenderContext implements RenderContext {
   }
 
   getLoopCycles(): number {
-    return this.effectWrapper.getLoopCycles();
+    return this.recordingTiming?.loopCycles ?? this.effectWrapper.getLoopCycles();
   }
 
   async getLedMapper(output: LedMappingOutput): Promise<LedMapper> {

@@ -17,6 +17,7 @@ import { GraphWormEffect } from '../src/effects/library/GraphWormEffect';
 import { launchEffectAsMovie, launchLiveEffect } from '../src/render/EffectLauncher';
 import { getFallingLayoutGraph } from '../src/render/FallingLedGraph';
 import type { FrameBuffer, RecordedMovie } from '../src/render/FrameOutputStream';
+import { createBufferedMovieTarget } from '../src/render/MovieTarget';
 import { getLayoutGraph } from '../src/render/LedGraph';
 
 test('Falling graph uses downhill connections within 45 degrees and three nearest-neighbor distances', () => {
@@ -236,11 +237,9 @@ test('Graph Snow renders a complete movie cycle using the virtual tree falling g
   let movie: RecordedMovie | undefined;
   await launchEffectAsMovie(
     context,
-    {
-      async install(request) {
-        movie = request.movie;
-      },
-    },
+    createBufferedMovieTarget(async (request) => {
+      movie = request.movie;
+    }),
     new AbortController().signal,
     1000
   );

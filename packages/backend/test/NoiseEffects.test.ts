@@ -11,6 +11,7 @@ import { classifyEffect, getEffectCycleSeconds } from '../src/effects/EffectClas
 import { effects } from '../src/effects/EffectLibrary';
 import { launchEffectAsMovie } from '../src/render/EffectLauncher';
 import type { RecordedMovie } from '../src/render/FrameOutputStream';
+import { createBufferedMovieTarget } from '../src/render/MovieTarget';
 
 for (const { id, continuousId, name } of [
   { id: 'slime', continuousId: 'slime_continuous', name: 'Lima (pidev)' },
@@ -59,13 +60,11 @@ for (const { id, continuousId, name } of [
       let movie: RecordedMovie | undefined;
       const result = await launchEffectAsMovie(
         new DeviceRenderContext(device, wrapper, timing),
-        {
-          async install(request) {
-            movie = request.movie;
-            driver.loadMovie(request);
-            await driver.setMode('movie');
-          },
-        },
+        createBufferedMovieTarget(async (request) => {
+          movie = request.movie;
+          driver.loadMovie(request);
+          await driver.setMode('movie');
+        }),
         new AbortController().signal,
         clipDurationMs
       );

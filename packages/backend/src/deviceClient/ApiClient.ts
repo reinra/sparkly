@@ -13,6 +13,8 @@ import {
 } from './ApiContract';
 import { logger } from '../logger';
 import type { DeviceDriver } from './DeviceDriver';
+import type { MovieFile } from '../render/MovieFile';
+import { uploadMovieFile } from './MovieFileUpload';
 
 type ApiNoAuthClientType = typeof dummyNoAuthClient;
 type ApiClientType = typeof dummyClient;
@@ -20,11 +22,13 @@ export type GestaltResponseType = z.infer<(typeof apiContract.gestalt.responses)
 export type GetLedMovieConfigResponseType = z.infer<(typeof apiContract.getLedMovieConfig.responses)[200]>;
 export type SetLedMovieConfigRequestType = z.infer<typeof apiContract.setLedMovieConfig.body>;
 export type MovieFullResponseType = z.infer<(typeof apiContract.postMovieFull.responses)[200]>;
+export type CreateMovieEntryRequest = z.infer<typeof apiContract.createMovieEntry.body>;
 export type DeviceModeType = z.infer<typeof DeviceModeSchema>;
 
 const challenge = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 const UDP_PORT = 7777;
 const REQUEST_TIMEOUT_MS = 1000; // 1 second timeout for device requests
+const MOVIE_COMMAND_TIMEOUT_MS = 15_000;
 const NETWORK_ERROR_KEYWORDS = [
   'fetch failed',
   'econnrefused',
@@ -43,6 +47,10 @@ function expect1000(responseBody: { code: number }): asserts responseBody is { c
   if (responseBody.code !== 1000) {
     throw new Error('Unexpected response code: ' + responseBody.code);
   }
+}
+
+function movieCommandTimeout(): RequestInit {
+  return { signal: AbortSignal.timeout(MOVIE_COMMAND_TIMEOUT_MS) };
 }
 
 /**
@@ -148,80 +156,28 @@ export class TwinklyApiClient implements DeviceDriver {
     };
   }
 
-  /**
-   * Direct fetch for binary data bypassing ts-rest serialization
-   * Useful for endpoints that need to send raw binary data without JSON encoding
-   */
-  private async fetchBinary(
+  private async uploadMovieFile(
     path: string,
-    binaryData: Uint8Array,
-    options?: {
-      method?: string;
-      timeout?: number;
-      extraHeaders?: Record<string, string>;
-      /** Called as chunks of data are consumed by the request pipeline. */
-      onProgress?: (bytesSent: number, bytesTotal: number) => void;
-    }
-  ): Promise<any> {
-    const method = options?.method || 'POST';
-    const timeout = options?.timeout || REQUEST_TIMEOUT_MS;
-
-    logger
-      .withMetadata({
-        method,
-        path,
-        dataSize: binaryData.byteLength,
-        timeout,
-      })
-      .debug('Making direct binary fetch request');
-
-    // Build body: if onProgress is provided, wrap data in a ReadableStream
-    // that reports progress as chunks are consumed by the request pipeline.
-    let body: BodyInit;
-    if (options?.onProgress) {
-      const CHUNK_SIZE = 64 * 1024; // 64 KB chunks
-      const total = binaryData.byteLength;
-      const onProgress = options.onProgress;
-      let offset = 0;
-      body = new ReadableStream({
-        pull(controller) {
-          if (offset >= total) {
-            controller.close();
-            return;
-          }
-          const end = Math.min(offset + CHUNK_SIZE, total);
-          controller.enqueue(binaryData.subarray(offset, end));
-          offset = end;
-          onProgress(offset, total);
-        },
-      });
-    } else {
-      body = binaryData as BodyInit;
-    }
-
+    movie: MovieFile,
+    signal: AbortSignal,
+    onProgress: (bytesSent: number, bytesTotal: number) => void
+  ): Promise<unknown> {
+    await this.ensureAuthenticated();
+    signal.throwIfAborted();
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, {
-        method,
+      return await uploadMovieFile({
+        url: `${this.baseUrl}${path}`,
         headers: {
           'x-auth-token': this.authenticationToken!,
           'Content-Type': 'application/octet-stream',
-          'Content-Length': String(binaryData.byteLength),
-          ...options?.extraHeaders,
         },
-        body,
-        // @ts-ignore — needed for streaming request bodies in Node.js
-        duplex: 'half',
-        signal: AbortSignal.timeout(timeout),
+        filePath: movie.path,
+        byteLength: movie.byteLength,
+        signal,
+        onProgress,
       });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      return result;
     } catch (error) {
-      // Wrap network errors with DeviceUnreachableError
+      signal.throwIfAborted();
       if (error instanceof Error) {
         const message = error.message.toLowerCase();
         if (message.includes('aborted') || NETWORK_ERROR_KEYWORDS.some((keyword) => message.includes(keyword))) {
@@ -344,6 +300,7 @@ export class TwinklyApiClient implements DeviceDriver {
       body: {
         mode,
       },
+      fetchOptions: mode === 'movie' ? movieCommandTimeout() : undefined,
     });
     expect200(result);
     expect1000((result as any).body);
@@ -383,7 +340,7 @@ export class TwinklyApiClient implements DeviceDriver {
   async listMovies() {
     await this.ensureAuthenticated();
     logger.debug('Listing movies');
-    const result = await this.client.listMovies();
+    const result = await this.client.listMovies({ fetchOptions: movieCommandTimeout() });
     if (result.status === 404) return null;
     expect200(result);
     expect1000(result.body);
@@ -443,25 +400,45 @@ export class TwinklyApiClient implements DeviceDriver {
   }
 
   async postMovieFull(
-    movieData: Buffer,
-    onProgress?: (bytesSent: number, bytesTotal: number) => void
+    movie: MovieFile,
+    signal: AbortSignal,
+    onProgress: (bytesSent: number, bytesTotal: number) => void
   ): Promise<MovieFullResponseType> {
-    await this.ensureAuthenticated();
-
-    // Convert Buffer to Uint8Array for fetch API
-    const binaryData = new Uint8Array(movieData);
-
-    logger.debug('Posting full movie data');
-
-    // Use direct fetch to avoid ts-rest serializing the binary data
-    const result = await this.fetchBinary('/xled/v1/led/movie/full', binaryData, {
-      timeout: 2 * 60 * 1000, // 2 minutes
-      onProgress,
-    });
-
+    const result = apiContract.postMovieFull.responses[200].parse(
+      await this.uploadMovieFile(apiContract.postMovieFull.path, movie, signal, onProgress)
+    );
     expect1000(result);
-    logger.withMetadata({ response: result }).debug('Post Movie Full Response validated');
-    return result as MovieFullResponseType;
+    return result;
+  }
+
+  async createMovieEntry(body: CreateMovieEntryRequest): Promise<void> {
+    await this.ensureAuthenticated();
+    const response = await this.client.createMovieEntry({ body, fetchOptions: movieCommandTimeout() });
+    expect200(response);
+    expect1000(response.body);
+  }
+
+  async postLibraryMovieFull(
+    movie: MovieFile,
+    signal: AbortSignal,
+    onProgress: (bytesSent: number, bytesTotal: number) => void
+  ): Promise<void> {
+    const result = apiContract.postLibraryMovieFull.responses[200].parse(
+      await this.uploadMovieFile(apiContract.postLibraryMovieFull.path, movie, signal, onProgress)
+    );
+    expect1000(result);
+  }
+
+  async setCurrentMovie(id: number): Promise<void> {
+    await this.ensureAuthenticated();
+    const result = await this.client.setCurrentMovie({ body: { id }, fetchOptions: movieCommandTimeout() });
+    // The XLED reference and Python client use different paths for selecting a movie.
+    const response =
+      result.status === 404
+        ? await this.client.setCurrentMovieAlternate({ body: { id }, fetchOptions: movieCommandTimeout() })
+        : result;
+    expect200(response);
+    expect1000(response.body);
   }
 
   async getLedMovieConfig() {
@@ -479,6 +456,7 @@ export class TwinklyApiClient implements DeviceDriver {
     logger.debug('Setting LED movie config');
     const result = await this.client.setLedMovieConfig({
       body: config,
+      fetchOptions: movieCommandTimeout(),
     });
     expect200(result);
     expect1000(result.body);

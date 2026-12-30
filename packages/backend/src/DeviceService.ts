@@ -25,6 +25,7 @@ import {
   type EffectClassification,
   type Locale,
   type MovieTaskProgressResponse,
+  type MovieOptionsResponse,
   type RemoveDeviceResponse,
   type SystemInfoResponse,
 } from '@sparkly/common';
@@ -35,8 +36,20 @@ import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from 
 import { logger, logError } from './logger';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
-import { createLiveEffectTarget, createMovieTarget, type MovieUploadProgress } from './deviceClient/DevicePlayback';
+import {
+  createLiveEffectTarget,
+  createMovieTarget,
+  getMovieLibraryCapacity,
+  MovieCapacityError,
+  MovieLibraryUploadError,
+  type MovieUploadProgress,
+} from './deviceClient/DevicePlayback';
 import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
+import {
+  DEFAULT_MOVIE_LENGTH_LIMITS,
+  getMovieRenderOptions,
+  resolveMovieOption,
+} from './deviceClient/MovieRenderSettings';
 import type { DeviceLayout } from './deviceClient/DeviceDriver';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
@@ -687,12 +700,7 @@ export class DeviceService {
     return device.getLedMapping();
   }
 
-  /**
-   * Start sending an effect as a movie to the device.
-   * Returns immediately — the actual rendering + upload runs in the background.
-   * Progress can be polled via getMovieStatus().
-   */
-  async sendMovie(deviceId: string, effectId: string): Promise<void> {
+  private async getMovieSource(deviceId: string, effectId: string) {
     const device = this.getOnlineDevice(deviceId);
     if (device.playbackPaused && !device.driver.loadMovie) throw new Error('Resume Sparkly playback first');
     if (!device.capabilities.movie) throw new Error('This device does not support movies');
@@ -703,14 +711,42 @@ export class DeviceService {
     }
 
     await device.requireEffectSupport(effect.effect);
+    return { device, effect };
+  }
 
-    const task = startMovieTask(deviceId, effect.getNameSource());
-    const sequenceDurationMs = device.getSequenceDurationMs();
+  async getMovieOptions(deviceId: string, effectId: string): Promise<MovieOptionsResponse> {
+    const { device, effect } = await this.getMovieSource(deviceId, effectId);
+    const capacity = await getMovieLibraryCapacity(device);
+    const { fps, length, bytesPerFrame } = await getMovieRenderOptions(device, effect, capacity?.maxFrames);
+    return { fps, length, bytesPerFrame, availableFrames: capacity?.availableFrames ?? null };
+  }
 
+  /** Starts rendering and sending the movie in the background. */
+  async sendMovie(
+    deviceId: string,
+    effectId: string,
+    settings: { fps?: number; duration_seconds?: number; loop_cycles?: number } = {}
+  ): Promise<void> {
+    const { device, effect } = await this.getMovieSource(deviceId, effectId);
+    const exceedsDefaultLimits =
+      (settings.duration_seconds ?? 0) > DEFAULT_MOVIE_LENGTH_LIMITS.seconds ||
+      (settings.loop_cycles ?? 0) > DEFAULT_MOVIE_LENGTH_LIMITS.cycles;
+    const capacity = exceedsDefaultLimits ? await getMovieLibraryCapacity(device) : undefined;
+    const { fps, length, speedMultiplier } = await getMovieRenderOptions(device, effect, capacity?.maxFrames);
+    const secondsRange = typeof length === 'object' && 'seconds' in length ? length.seconds : undefined;
+    const cyclesRange = typeof length === 'object' && 'cycles' in length ? length.cycles : undefined;
+    if (settings.duration_seconds !== undefined && !secondsRange)
+      throw new Error('This effect has no movie duration setting');
+    if (settings.loop_cycles !== undefined && !cyclesRange) throw new Error('This effect has no movie cycle setting');
+    const sequenceDurationMs = secondsRange
+      ? resolveMovieOption(settings.duration_seconds, secondsRange) * 1000 * speedMultiplier
+      : 0;
     const renderCtx = new DeviceRenderContext(device, effect, {
-      frameDelayMs: device.getMinFrameTimeMs(),
-      speedMultiplier: effect.getCurrentSpeedMultiplier(),
+      frameDelayMs: 1000 / resolveMovieOption(settings.fps, fps),
+      speedMultiplier,
+      loopCycles: cyclesRange ? resolveMovieOption(settings.loop_cycles, cyclesRange) : undefined,
     });
+    const task = startMovieTask(deviceId, effect.getNameSource());
     const progressCb: MovieRenderProgress & MovieUploadProgress = {
       onRenderStart(totalFrames, effectDurationMs) {
         updateMovieTask(task, { totalFrames, effectDurationMs });
@@ -737,7 +773,7 @@ export class DeviceService {
       },
     };
 
-    const target = createMovieTarget(device, progressCb, {
+    const target = createMovieTarget(device, effect.getName(), progressCb, {
       beforeLoad() {
         if (effects[effectId] !== effect) throw new Error('The effect changed during movie rendering');
       },
@@ -745,7 +781,10 @@ export class DeviceService {
     });
     const playsLocally = Boolean(device.driver.loadMovie);
     const executor = playsLocally ? this.localMovieExecutor : this.taskExecutor;
-    const onCancel = () => failMovieTask(task, MOVIE_CANCELLED);
+    let taskStarted = false;
+    const onCancel = () => {
+      if (!taskStarted) failMovieTask(task, MOVIE_CANCELLED);
+    };
     const dispose = () => {
       target.dispose?.();
       target.cancellationSignal?.removeEventListener('abort', onCancel);
@@ -758,6 +797,7 @@ export class DeviceService {
     this.taskExecutor.abortTask(deviceId);
     const taskSignal = executor.startAndAbortPreviousTask(deviceId, {
       run: async (executorSignal) => {
+        taskStarted = true;
         const signal = target.cancellationSignal
           ? AbortSignal.any([executorSignal, target.cancellationSignal])
           : executorSignal;
@@ -769,11 +809,21 @@ export class DeviceService {
             sequenceDurationMs,
             progressCb
           );
+          signal.throwIfAborted();
           if (playsLocally) markDirty();
           completeMovieTask(task, frameCount, effectDurationMs);
         } catch (error: unknown) {
           const message = error instanceof Error ? error.message : 'Unknown error';
-          failMovieTask(task, signal.aborted ? MOVIE_CANCELLED : message);
+          if (signal.aborted && !(error instanceof MovieLibraryUploadError)) {
+            failMovieTask(task, MOVIE_CANCELLED);
+          } else if (error instanceof MovieCapacityError) {
+            failMovieTask(task, {
+              key: 'movieUpload.capacity',
+              params: { required: error.requiredFrames, available: error.availableFrames },
+            });
+          } else {
+            failMovieTask(task, message);
+          }
           throw error;
         } finally {
           dispose();
@@ -791,8 +841,12 @@ export class DeviceService {
     if (!devices[deviceId]) return null;
     const task = getMovieTaskProgress(deviceId);
     if (!task) return null;
-    const { effectName, ...progress } = task;
-    return { ...progress, effectName: resolveEffectName(effectName, locale) };
+    const { effectName, error, ...progress } = task;
+    return {
+      ...progress,
+      effectName: resolveEffectName(effectName, locale),
+      error: typeof error === 'object' && error ? createMetadataTranslator(locale)(error.key, error.params) : error,
+    };
   }
 
   async setParameters(deviceId: string, parameters: { id: string; value: ParameterValue }[]): Promise<void> {

@@ -5,8 +5,19 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-28
 
+- **Send Movie** is now opened with **Save effect to device**, on both the device list and the device page. Nothing is sent until you choose your settings and select **Create and send**.
+- Choose the movie frame rate and length in the send dialog, with quick buttons for common values and **Max**. The default is 30 FPS, or less if the device cannot do that. Effects with an adjustable duration default to 1 minute. Looping effects are measured in cycles, and the dialog shows how long one cycle plays.
+- The send dialog shows the estimated size, playback length, and free space on the device, and warns before a movie that does not fit is sent.
+- On Twinkly firmware 2.5.6 and newer (except firmware family D), a sent movie is added to the device’s movie library and selected for playback.
+- The **Movie settings** section has been removed from Device. **Sequence length** appears under Auto-rotate effects while movie-length rotation is active, and no longer affects Send Movie.
+- The Estonian interface now says “salvestus” instead of “film”.
+- Live output now stops as soon as a movie send starts.
+- Added a full-page **LED view** for physical and virtual devices, opened with **Open LED view**. It shows the LED sequence or the actual layout, frames per second, and frame request options, and links back to the device details. Device cards no longer show a live preview.
+- Virtual device display options and layout settings are now separate. Virtual LED strings can also use portrait layouts.
+- Device previews now reflect the Brightness and Saturation settings.
+- Device Debug now shows the firmware version, stored movies with free space, and the playlist of a Twinkly controller.
 - Added **Dark Areas** to Slime and Plasma. Increase the slider to grow moving black areas with soft edges.
-- Added **Slime (continuous)** and **Plasma (continuous)**. Their patterns keep evolving during live playback. Movies use the device's **Sequence length** setting and loop smoothly at the end of the clip.
+- Added **Slime (continuous)** and **Plasma (continuous)**. Their patterns keep evolving during live playback. Movies use the length chosen in the send dialog and loop smoothly at the end of the clip.
 - Added **White source** for effects that use only white, gray, and black on RGBW devices. Choose **R+G+B** (the default) or **Dedicated W LED** for live playback and movies sent to the device.
 - Added **Snow on graph** for mapped LED layouts. Snowflakes fall from the graph's starting LEDs, follow the most direct downhill connection with room, and settle when they cannot go farther. Choose stepped movement or a smooth fade between LEDs. The snow fades out once all starting LEDs have filled, then a new snowfall begins.
 - Added **Falling graph** under **Layout → Show lines** in the virtual device preview. Arrows mark downhill connections, green rings mark starting LEDs, and orange dots mark LEDs with no outgoing connection. Downhill connections pass through nearby LEDs along their path where possible. The existing **Graph** option is now **Undirected graph**.

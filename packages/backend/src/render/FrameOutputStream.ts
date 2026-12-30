@@ -6,15 +6,15 @@ export interface FrameFormat {
   led_count: number;
 }
 
-export interface RecordedMovie {
-  /** Contiguous frames in the device's native LED format. */
-  data: Buffer;
+export interface RecordedMovie<Storage = Buffer> {
+  /** Contiguous frames in the device's native LED format, in memory or on disk. */
+  data: Storage;
   format: FrameFormat;
   frameCount: number;
 }
 
-export interface MovieInstallRequest {
-  movie: RecordedMovie;
+export interface MovieInstallRequest<Storage = Buffer> {
+  movie: RecordedMovie<Storage>;
   /** Playback delay to apply when installing the recording, in milliseconds. */
   initialFrameDelayMs: number;
 }
@@ -82,29 +82,6 @@ export class BufferReplacingFrameOutputStream implements FrameOutputStream {
     }
     const buffer = Buffer.from(bytes);
     return buffer.toString('base64');
-  }
-}
-
-export class MovieBufferOutputStream implements FrameOutputStream {
-  private buffers: Buffer[] = []; // Array of frames, each frame is a Buffer
-  constructor(private readonly frameFormat: FrameFormat) {}
-  async writeFrame(frame: LedValue[]): Promise<void> {
-    if (frame.length !== this.frameFormat.led_count) {
-      throw new Error(
-        `Effect frame length ${frame.length} does not match number of LEDs ${this.frameFormat.led_count}`
-      );
-    }
-    const bytes: number[] = [];
-    for (const color of frame) {
-      await copyValues(color, this.frameFormat.led_type, bytes);
-    }
-    this.buffers.push(Buffer.from(bytes));
-  }
-  public getMovieBuffer(): Buffer {
-    return Buffer.concat(this.buffers);
-  }
-  public getFrameCount(): number {
-    return this.buffers.length;
   }
 }
 

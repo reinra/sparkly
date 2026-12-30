@@ -14,6 +14,7 @@ import { StaticAlternatingColorEffect } from '../src/effects/library/Effects1D';
 import { PaletteType } from '../src/effects/util/Palette';
 import { launchEffectAsMovie, launchLiveEffect } from '../src/render/EffectLauncher';
 import type { FrameBuffer, RecordedMovie } from '../src/render/FrameOutputStream';
+import { createBufferedMovieTarget } from '../src/render/MovieTarget';
 
 test('White source is available for neutral effects on RGBW devices, regardless of layout', async (t) => {
   const driver = new VirtualDeviceDriver(2);
@@ -69,11 +70,9 @@ test('White source is available for neutral effects on RGBW devices, regardless 
   let movie: RecordedMovie | undefined;
   await launchEffectAsMovie(
     context,
-    {
-      async install(request) {
-        movie = request.movie;
-      },
-    },
+    createBufferedMovieTarget(async (request) => {
+      movie = request.movie;
+    }),
     signal,
     1
   );

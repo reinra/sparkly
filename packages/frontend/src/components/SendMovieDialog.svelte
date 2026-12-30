@@ -2,24 +2,92 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { backendClient } from '../FrontendApiClient';
-  import type { MovieTaskProgressResponse } from '@sparkly/common';
+  import { formatMovieDuration } from '../utils/MovieDuration';
+  import {
+    getMaxFittingMovieLength,
+    getMovieFrameCount,
+    type MovieOptionsResponse,
+    type MovieTaskProgressResponse,
+  } from '@sparkly/common';
 
   const i18n = useI18n();
   const { t } = i18n;
+  const formId = $props.id();
+  const DEFAULT_FPS = 30;
+  const DEFAULT_DURATION_SECONDS = 60;
+  const fpsPresets = [10, 15, 20, 30];
+  const cyclePresets = [1, 2, 3, 5, 10];
+  const durationPresets = [
+    { seconds: 30, label: '30s' },
+    { seconds: 60, label: '1min' },
+    { seconds: 120, label: '2min' },
+    { seconds: 180, label: '3min' },
+    { seconds: 300, label: '5min' },
+  ];
 
   interface Props {
     deviceId: string;
+    effectId?: string;
+    effectName?: string;
+    onactive?: (active: boolean) => void;
     /** Called when the dialog should be closed */
     onclose: () => void;
   }
 
-  let { deviceId, onclose }: Props = $props();
+  let { deviceId, effectId, effectName, onactive, onclose }: Props = $props();
 
   let task = $state<MovieTaskProgressResponse | null>(null);
+  let options = $state<MovieOptionsResponse | null>(null);
+  let fps = $state<number | undefined>();
+  let length = $state<number | undefined>();
+  let starting = $state(false);
+  let monitoring = $state(false);
+  let statusLoaded = $state(false);
+  let optionsError = $state('');
+  let submitError = $state('');
+  let refreshOptions = $state(0);
 
   const POLL_INTERVAL_MS = 400;
 
   $effect(() => {
+    if (!effectId) return;
+    const query = { device_id: deviceId, effect_id: effectId };
+    const request = new AbortController();
+    void loadOptions(query, request.signal, refreshOptions === 0);
+    return () => request.abort();
+  });
+
+  async function loadOptions(query: { device_id: string; effect_id: string }, signal: AbortSignal, initial: boolean) {
+    optionsError = '';
+    try {
+      const response = await backendClient.getMovieOptions({ query, fetchOptions: { signal } });
+      if (signal.aborted) return;
+      if (response.status !== 200) {
+        optionsError = getResponseError(response.body, t('sendMovieDialog.optionsFailed'));
+        return;
+      }
+      const needsDefaults = initial || options === null;
+      options = response.body;
+      const duration = response.body.length;
+      const range = typeof duration === 'object' ? ('seconds' in duration ? duration.seconds : duration.cycles) : null;
+      if (needsDefaults) {
+        fps = Math.min(DEFAULT_FPS, response.body.fps.max);
+        length = range?.value;
+        if (typeof duration === 'object' && 'seconds' in duration) {
+          // Prefer the default duration, shortened to what the device can still hold.
+          const { min, max } = duration.seconds;
+          const { availableFrames } = response.body;
+          const fitting = availableFrames === null ? max : getMaxFittingMovieLength(availableFrames, fps, 1, max);
+          length = Math.max(min, Math.min(DEFAULT_DURATION_SECONDS, fitting));
+        }
+      }
+    } catch {
+      if (!signal.aborted) optionsError = t('sendMovieDialog.optionsFailed');
+    }
+  }
+
+  $effect(() => {
+    if (effectId && !monitoring) return;
     const query = { device_id: deviceId, locale: i18n.locale };
     const request = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -27,11 +95,24 @@
     async function pollStatus() {
       try {
         const result = await backendClient.getMovieStatus({ query, fetchOptions: { signal: request.signal } });
-        if (request.signal.aborted || result.status !== 200) return;
+        if (request.signal.aborted) return;
+        if (result.status !== 200) {
+          timer = setTimeout(pollStatus, POLL_INTERVAL_MS);
+          return;
+        }
         task = result.body.task;
-        if (result.body.active) timer = setTimeout(pollStatus, POLL_INTERVAL_MS);
+        statusLoaded = true;
+        if (result.body.active) {
+          timer = setTimeout(pollStatus, POLL_INTERVAL_MS);
+        } else {
+          monitoring = false;
+          if (effectId && task?.status === 'error') refreshOptions += 1;
+        }
       } catch (error) {
-        if (!request.signal.aborted) console.error('Failed to poll movie status:', error);
+        if (!request.signal.aborted) {
+          console.error('Failed to poll movie status:', error);
+          timer = setTimeout(pollStatus, POLL_INTERVAL_MS);
+        }
       }
     }
 
@@ -41,6 +122,94 @@
       clearTimeout(timer);
     };
   });
+
+  let lengthOptions = $derived(options?.length);
+  let lengthRange = $derived(
+    typeof lengthOptions === 'object'
+      ? 'seconds' in lengthOptions
+        ? lengthOptions.seconds
+        : lengthOptions.cycles
+      : null
+  );
+  let isCycleLength = $derived(typeof lengthOptions === 'object' && 'cycles' in lengthOptions);
+  let secondsPerUnit = $derived(
+    typeof lengthOptions === 'object' && 'cycles' in lengthOptions ? lengthOptions.secondsPerCycle : 1
+  );
+  let lengthPresets = $derived(
+    isCycleLength
+      ? cyclePresets.map((cycles) => ({ value: cycles, label: String(cycles) }))
+      : durationPresets.map(({ seconds, label }) => ({ value: seconds, label }))
+  );
+  let validFps = $derived(
+    !!options && fps !== undefined && Number.isInteger(fps) && fps >= options.fps.min && fps <= options.fps.max
+  );
+  let validSettings = $derived(
+    validFps &&
+      (!lengthRange ||
+        (length !== undefined && Number.isInteger(length) && length >= lengthRange.min && length <= lengthRange.max))
+  );
+  let predictedFrames = $derived.by(() => {
+    if (!validSettings || fps === undefined) return null;
+    if (lengthOptions === 'singleFrame') return 1;
+    if (typeof lengthOptions !== 'object' || length === undefined) return null;
+    return getMovieFrameCount('seconds' in lengthOptions ? length : length * lengthOptions.secondsPerCycle, fps);
+  });
+  let availableFrames = $derived(options?.availableFrames ?? null);
+  let maxFittingLength = $derived.by(() => {
+    if (!lengthRange || !validFps || fps === undefined || availableFrames === null) return null;
+    const fitting = getMaxFittingMovieLength(availableFrames, fps, secondsPerUnit, lengthRange.max);
+    return fitting >= lengthRange.min ? fitting : null;
+  });
+  let exceedsCapacity = $derived(
+    availableFrames !== null && (availableFrames < 1 || (predictedFrames !== null && predictedFrames > availableFrames))
+  );
+
+  function clearSendError() {
+    if (task?.status === 'error') task = null;
+    submitError = '';
+  }
+
+  function selectFps(value: number) {
+    if (fps === value) return;
+    fps = value;
+    clearSendError();
+  }
+
+  function selectLength(value: number | null) {
+    if (value === null || length === value) return;
+    length = value;
+    clearSendError();
+  }
+
+  async function sendMovie() {
+    if (!effectId || starting || monitoring || !validSettings || exceedsCapacity) return;
+    task = null;
+    submitError = '';
+    starting = true;
+    try {
+      const response = await backendClient.sendMovie({
+        body: {
+          device_id: deviceId,
+          effect_id: effectId,
+          fps,
+          duration_seconds: lengthRange && !isCycleLength ? length : undefined,
+          loop_cycles: isCycleLength ? length : undefined,
+        },
+      });
+      if (response.status === 200) monitoring = true;
+      else submitError = getResponseError(response.body, t('sendMovieDialog.sendFailed'));
+    } catch {
+      submitError = t('sendMovieDialog.sendFailed');
+    } finally {
+      starting = false;
+    }
+  }
+
+  function getResponseError(body: unknown, fallback: string): string {
+    return body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' && body.error
+      ? body.error
+      : fallback;
+  }
 
   let statusLabel = $derived.by(() => {
     if (!task) return t('sendMovieDialog.starting');
@@ -71,8 +240,12 @@
   let showProgressBar = $derived(task?.status === 'rendering' || task?.status === 'uploading');
 
   let isInProgress = $derived(
-    task?.status === 'rendering' || task?.status === 'uploading' || task?.status === 'configuring'
+    starting ||
+      monitoring ||
+      (!effectId && (!statusLoaded || (task !== null && task.status !== 'completed' && task.status !== 'error')))
   );
+  let canConfigure = $derived(Boolean(effectId) && !isInProgress && task?.status !== 'completed');
+  $effect(() => onactive?.(isInProgress));
 
   let isDone = $derived(task?.status === 'completed' || task?.status === 'error');
 
@@ -91,12 +264,11 @@
   });
 
   function formatDuration(ms: number): string {
-    if (ms < 1000) return `${ms} ms`;
+    if (ms < 1000) return `${Math.round(ms)} ms`;
     const seconds = ms / 1000;
     if (seconds < 60) return `${seconds.toFixed(1)} s`;
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes}m ${remainingSeconds.toFixed(0)}s`;
+    const wholeSeconds = Math.round(seconds);
+    return `${Math.floor(wholeSeconds / 60)}m ${wholeSeconds % 60}s`;
   }
 
   let durationInfo = $derived.by(() => {
@@ -126,10 +298,156 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="dialog" onclick={(e) => e.stopPropagation()}>
     <h3>{t('sendMovieDialog.sendMovie')}</h3>
+    {#if canConfigure || isDone || (!effectId && statusLoaded && !task)}
+      <button type="button" class="dialog-close" aria-label={t('sendMovieDialog.close')} onclick={onclose}>×</button>
+    {/if}
 
-    {#if task}
-      <div class="effect-name">{task.effectName}</div>
+    {#if effectName || task?.effectName}
+      <div class="effect-name">{task?.effectName ?? effectName}</div>
+    {/if}
 
+    {#if canConfigure}
+      {#if options}
+        <form
+          class="movie-settings"
+          onsubmit={(event) => {
+            event.preventDefault();
+            void sendMovie();
+          }}
+        >
+          <div class="movie-setting">
+            <label for={`${formId}-fps`}>{t('sendMovieDialog.fps')}</label>
+            <input
+              id={`${formId}-fps`}
+              type="number"
+              min={options.fps.min}
+              max={options.fps.max}
+              step="1"
+              bind:value={fps}
+              oninput={clearSendError}
+              required
+            />
+            <div class="quick-buttons">
+              {#each fpsPresets as preset}
+                <button
+                  type="button"
+                  class="quick-button"
+                  aria-label={`${preset} FPS`}
+                  aria-pressed={fps === preset}
+                  disabled={preset < options.fps.min || preset > options.fps.max}
+                  onclick={() => selectFps(preset)}>{preset}</button
+                >
+              {/each}
+              <button
+                type="button"
+                class="quick-button"
+                aria-label={t('sendMovieDialog.maxFps')}
+                aria-pressed={fps === options.fps.max}
+                onclick={() => selectFps(options!.fps.max)}
+              >
+                {t('sendMovieDialog.max')}
+              </button>
+            </div>
+          </div>
+          {#if lengthRange}
+            <div class="movie-setting">
+              <label for={`${formId}-length`}
+                >{t(isCycleLength ? 'sendMovieDialog.loopCycles' : 'sendMovieDialog.durationSeconds')}</label
+              >
+              <input
+                id={`${formId}-length`}
+                type="number"
+                min={lengthRange.min}
+                max={lengthRange.max}
+                step="1"
+                bind:value={length}
+                oninput={clearSendError}
+                required
+              />
+              <div class="quick-buttons">
+                {#each lengthPresets as { value, label }}
+                  <button
+                    type="button"
+                    class="quick-button"
+                    aria-pressed={length === value}
+                    disabled={!lengthRange || value < lengthRange.min || value > lengthRange.max}
+                    onclick={() => selectLength(value)}>{label}</button
+                  >
+                {/each}
+                <button
+                  type="button"
+                  class="quick-button"
+                  aria-label={t('sendMovieDialog.maxFittingLength')}
+                  aria-pressed={maxFittingLength !== null && length === maxFittingLength}
+                  disabled={maxFittingLength === null}
+                  onclick={() => selectLength(maxFittingLength)}
+                >
+                  {t('sendMovieDialog.max')}
+                </button>
+              </div>
+            </div>
+          {/if}
+          <div class="estimate" aria-live="polite">
+            {#if isCycleLength && validFps && fps !== undefined}
+              <div>
+                {t('sendMovieDialog.cycleDuration', {
+                  duration: formatMovieDuration(getMovieFrameCount(secondsPerUnit, fps), fps),
+                })}
+              </div>
+            {/if}
+            {#if predictedFrames !== null}
+              <div>
+                {t('sendMovieDialog.estimate', {
+                  frames: predictedFrames,
+                  size: formatBytes(predictedFrames * options.bytesPerFrame),
+                })}
+              </div>
+              {#if predictedFrames > 1 && fps}
+                <div>
+                  {t('sendMovieDialog.playbackDuration', { duration: formatMovieDuration(predictedFrames, fps) })}
+                </div>
+              {/if}
+            {:else if validSettings}
+              <div>{t('sendMovieDialog.estimateUnknown')}</div>
+            {/if}
+            {#if availableFrames !== null}
+              <div>
+                {#if validFps && fps !== undefined}
+                  {t('sendMovieDialog.availableDuration', {
+                    frames: availableFrames,
+                    duration: formatMovieDuration(availableFrames, fps),
+                  })}
+                {:else}
+                  {t('sendMovieDialog.availableFrames', { frames: availableFrames })}
+                {/if}
+              </div>
+            {/if}
+            {#if exceedsCapacity}
+              <div class="capacity-error">{t('sendMovieDialog.exceedsCapacity')}</div>
+            {/if}
+          </div>
+          <button type="submit" class="send-button" disabled={!validSettings || exceedsCapacity}>
+            {t('sendMovieDialog.createAndSend')}
+          </button>
+        </form>
+      {:else if !optionsError}
+        <div class="frame-info">{t('sendMovieDialog.loadingOptions')}</div>
+      {/if}
+      {#if optionsError || submitError || task?.status === 'error'}
+        <div class="error-message" role="alert">
+          {optionsError || submitError || task?.error || t('sendMovieDialog.sendFailed')}
+        </div>
+      {/if}
+      {#if optionsError && !options}
+        <button
+          type="button"
+          class="secondary-button"
+          onclick={() => {
+            refreshOptions += 1;
+          }}>{t('sendMovieDialog.retryEstimate')}</button
+        >
+      {/if}
+    {:else if task}
       <div class="status-row">
         <span
           class="status-icon"
@@ -171,18 +489,14 @@
         <div class="frame-info">{uploadInfo}</div>
       {/if}
 
-      {#if task.status === 'error' && task.error}
-        <div class="error-message">{t('sendMovieDialog.sendFailed')}</div>
+      {#if task.status === 'error'}
+        <div class="error-message">{task.error || t('sendMovieDialog.sendFailed')}</div>
       {/if}
     {:else}
       <div class="status-row">
         <span class="status-icon spinning">&#9881;</span>
         <span class="status-label">{t('sendMovieDialog.starting')}</span>
       </div>
-    {/if}
-
-    {#if isDone}
-      <button class="close-button" onclick={onclose}>{t('sendMovieDialog.close')}</button>
     {/if}
   </div>
 </div>
@@ -212,11 +526,15 @@
   }
 
   .dialog {
+    position: relative;
     background: var(--color-bg-card);
     border-radius: 12px;
     padding: 2rem;
-    min-width: 360px;
-    max-width: 460px;
+    box-sizing: border-box;
+    width: calc(100% - 2rem);
+    max-width: 640px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     box-shadow: var(--shadow-dialog);
     animation: slideUp 0.2s ease-out;
   }
@@ -234,6 +552,7 @@
 
   h3 {
     margin: 0 0 0.75rem 0;
+    padding-inline-end: 2rem;
     color: var(--color-accent);
     font-size: 1.3rem;
   }
@@ -340,7 +659,115 @@
     border: 1px solid var(--color-danger-border);
   }
 
-  .close-button {
+  .movie-settings {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .movie-setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.25rem 18.5rem;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  @media (max-width: 620px) {
+    .movie-setting {
+      grid-template-columns: minmax(0, 1fr) 4.25rem;
+    }
+
+    .quick-buttons {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .movie-settings input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.38rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    color: var(--color-text-primary);
+    font: inherit;
+  }
+
+  .estimate {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .capacity-error {
+    color: var(--color-danger-text);
+  }
+
+  .secondary-button {
+    margin-top: 0.75rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-bg-inset);
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+
+  .quick-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .quick-button {
+    padding: 0.32rem 0.4rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg-inset);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .quick-button[aria-pressed='true'] {
+    border-color: var(--color-accent);
+  }
+
+  .dialog-close {
+    position: absolute;
+    inset-block-start: 0.8rem;
+    inset-inline-end: 0.8rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .dialog-close:hover {
+    background: var(--color-bg-inset);
+    color: var(--color-text-primary);
+  }
+
+  .send-button:disabled,
+  .quick-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .send-button {
     background: var(--color-accent);
     color: white;
     border: none;
@@ -354,13 +781,13 @@
     transition: all 0.2s;
   }
 
-  .close-button:hover {
+  .send-button:hover:not(:disabled) {
     background: var(--color-accent-hover);
     transform: translateY(-1px);
     box-shadow: 0 2px 8px var(--color-accent-focus);
   }
 
-  .close-button:active {
+  .send-button:active:not(:disabled) {
     transform: translateY(0);
   }
 </style>

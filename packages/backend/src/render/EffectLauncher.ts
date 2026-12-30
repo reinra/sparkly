@@ -1,19 +1,17 @@
 import {
   BufferReplacingFrameOutputStream,
   MappedFrameOutputStream,
-  MovieBufferOutputStream,
   MultipleFrameOutputStream,
   PackedFrameOutputStream,
   ProgressTrackingFrameOutputStream,
   type FrameBuffer,
   type FrameFormat,
   type FrameOutputStream,
-  type MovieInstallRequest,
-  type RecordedMovie,
 } from './FrameOutputStream';
 import { EffectRenderer, getFiniteEffectTiming, type LiveRotationTiming } from './Renderer';
 import { logger } from '../logger';
 import type { RenderContext } from './RenderContext';
+import type { MovieTarget } from './MovieTarget';
 
 const renderer = new EffectRenderer();
 
@@ -22,13 +20,6 @@ export interface LiveEffectTarget {
   writeValues(values: number[]): Promise<unknown>;
   /** Starts output if setup is required and returns its cleanup. */
   open?(signal: AbortSignal): Promise<(() => void) | undefined>;
-}
-
-export interface MovieTarget {
-  /** Prepares the target if recording requires a mode change. */
-  prepare?(signal: AbortSignal): Promise<void>;
-  /** Delivers the recording and selects Movie mode with the initial playback delay. */
-  install(request: MovieInstallRequest, signal: AbortSignal): Promise<void>;
 }
 
 /** Progress reported while rendering an effect into recorded frames. */
@@ -92,46 +83,65 @@ export async function launchEffectAsMovie(
   progress?: MovieRenderProgress
 ) {
   signal.throwIfAborted();
-  await target.prepare?.(signal);
+  const frameDelayMs = renderCtx.getMinFrameTimeMs();
+  const initialFrameDelayMs = (await target.prepare?.(signal, frameDelayMs)) ?? frameDelayMs;
   signal.throwIfAborted();
-  const initialFrameDelayMs = renderCtx.getMinFrameTimeMs();
-  const movie = await renderEffectMovie(renderCtx, sequenceDurationMs, signal, progress);
-  signal.throwIfAborted();
-  await target.install({ movie, initialFrameDelayMs }, signal);
-  return {
-    frameCount: movie.frameCount,
-    effectDurationMs: Math.round(movie.frameCount * initialFrameDelayMs),
-  };
+  const frameCount = await target.recordAndInstall(
+    (writeFrame, checkFrameCount) =>
+      renderEffectMovie(
+        renderCtx,
+        sequenceDurationMs,
+        initialFrameDelayMs,
+        writeFrame,
+        signal,
+        progress,
+        checkFrameCount
+      ),
+    initialFrameDelayMs,
+    signal
+  );
+  return { frameCount, effectDurationMs: Math.round(frameCount * initialFrameDelayMs) };
 }
 
 async function renderEffectMovie(
   renderCtx: RenderContext,
   sequenceDurationMs: number,
+  frameDelayMs: number,
+  writeFrame: (frame: Buffer) => Promise<void>,
   signal: AbortSignal,
-  progressCb?: MovieRenderProgress
-): Promise<RecordedMovie> {
-  const ledMapper = await renderCtx.getLedMapper('movie');
+  progressCb?: MovieRenderProgress,
+  checkFrameCount?: (frameCount: number) => void
+) {
   const frameFormat = await buildFrameFormat(renderCtx);
-  const movieBuffer = new MovieBufferOutputStream(frameFormat);
-
-  const timing = getFiniteEffectTiming(renderCtx, frameFormat.led_count, sequenceDurationMs);
+  const timing = getFiniteEffectTiming(renderCtx, frameFormat.led_count, sequenceDurationMs, undefined, frameDelayMs);
   const totalFrames = timing.stopOnCycleEnd && timing.frameCount > 1 ? null : timing.frameCount;
+  checkFrameCount?.(totalFrames ?? 1);
+
+  const ledMapper = await renderCtx.getLedMapper('movie');
+  const movieOutput = new PackedFrameOutputStream(frameFormat, (bytes) => writeFrame(Buffer.from(bytes)));
   const estimatedDurationMs = totalFrames === null ? null : Math.round(totalFrames * timing.frameDelayMs);
   progressCb?.onRenderStart(totalFrames, estimatedDurationMs);
 
   // Wrap output to track frame-by-frame progress
-  const progressOutput = new ProgressTrackingFrameOutputStream(movieBuffer, (frameIndex) => {
+  const progressOutput = new ProgressTrackingFrameOutputStream(movieOutput, (frameIndex) => {
     progressCb?.onFrameRendered(frameIndex, totalFrames);
   });
   const output = new MappedFrameOutputStream(progressOutput, ledMapper);
 
   const renderStart = Date.now();
-  await renderer.renderFinite(renderCtx, output, signal, timing, false);
+  await renderer.renderFinite(
+    renderCtx,
+    output,
+    signal,
+    timing,
+    false,
+    totalFrames === null ? checkFrameCount : undefined
+  );
   signal.throwIfAborted();
-  const frameCount = movieBuffer.getFrameCount();
+  const frameCount = progressOutput.getFrameCount();
   const renderDuration = Date.now() - renderStart;
   logger.debug(`Movie rendering completed in ${renderDuration}ms with ${frameCount} frames`);
   if (!frameCount) throw new Error('Movie has no frames');
 
-  return { data: movieBuffer.getMovieBuffer(), format: frameFormat, frameCount };
+  return { format: frameFormat, frameCount };
 }
