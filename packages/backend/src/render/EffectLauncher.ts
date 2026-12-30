@@ -11,7 +11,7 @@ import {
 import { EffectRenderer, getFiniteEffectTiming, type LiveRotationTiming } from './Renderer';
 import { logger } from '../logger';
 import type { RenderContext } from './RenderContext';
-import type { MovieTarget } from './MovieTarget';
+import type { MovieRecorder, MovieTarget } from './MovieTarget';
 
 const renderer = new EffectRenderer();
 
@@ -88,7 +88,7 @@ export async function launchEffectAsMovie(
   signal.throwIfAborted();
   const frameCount = await target.recordAndInstall(
     (writeFrame, checkFrameCount) =>
-      renderEffectMovie(
+      recordEffectMovie(
         renderCtx,
         sequenceDurationMs,
         initialFrameDelayMs,
@@ -103,14 +103,38 @@ export async function launchEffectAsMovie(
   return { frameCount, effectDurationMs: Math.round(frameCount * initialFrameDelayMs) };
 }
 
-async function renderEffectMovie(
+/** Installs frames that were rendered earlier. */
+export async function launchRecordedMovie(
+  record: MovieRecorder,
+  target: MovieTarget,
+  frameDelayMs: number,
+  signal: AbortSignal,
+  progress?: MovieRenderProgress
+) {
+  signal.throwIfAborted();
+  const initialFrameDelayMs = (await target.prepare?.(signal, frameDelayMs)) ?? frameDelayMs;
+  signal.throwIfAborted();
+  const frameCount = await target.recordAndInstall(
+    async (writeFrame, checkFrameCount) => {
+      const metadata = await record(writeFrame, checkFrameCount);
+      progress?.onRenderStart(metadata.frameCount, Math.round(metadata.frameCount * initialFrameDelayMs));
+      progress?.onFrameRendered(metadata.frameCount, metadata.frameCount);
+      return metadata;
+    },
+    initialFrameDelayMs,
+    signal
+  );
+  return { frameCount, effectDurationMs: Math.round(frameCount * initialFrameDelayMs) };
+}
+
+export async function recordEffectMovie(
   renderCtx: RenderContext,
   sequenceDurationMs: number,
   frameDelayMs: number,
   writeFrame: (frame: Buffer) => Promise<void>,
   signal: AbortSignal,
   progressCb?: MovieRenderProgress,
-  checkFrameCount?: (frameCount: number) => void
+  checkFrameCount?: (frameCount: number, cutOff?: boolean) => void
 ) {
   const frameFormat = await buildFrameFormat(renderCtx);
   const timing = getFiniteEffectTiming(renderCtx, frameFormat.led_count, sequenceDurationMs, undefined, frameDelayMs);
@@ -135,7 +159,7 @@ async function renderEffectMovie(
     signal,
     timing,
     false,
-    totalFrames === null ? checkFrameCount : undefined
+    totalFrames === null && checkFrameCount ? (frameCount) => checkFrameCount(frameCount, true) : undefined
   );
   signal.throwIfAborted();
   const frameCount = progressOutput.getFrameCount();

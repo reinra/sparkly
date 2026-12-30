@@ -32,7 +32,12 @@ import {
 import { resolveEffectName } from './effects/EffectName';
 import { createMetadataTranslator, localizeLayouts, localizeParameter } from './i18n/Metadata';
 import { CURTAIN_210, type VirtualDeviceKind, type VirtualLayoutUpdate } from '@sparkly/common/virtual-device';
-import { launchEffectAsMovie, launchLiveEffect, type MovieRenderProgress } from './render/EffectLauncher';
+import {
+  launchEffectAsMovie,
+  launchRecordedMovie,
+  launchLiveEffect,
+  type MovieRenderProgress,
+} from './render/EffectLauncher';
 import { logger, logError } from './logger';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
@@ -50,6 +55,7 @@ import {
   getMovieRenderOptions,
   resolveMovieOption,
 } from './deviceClient/MovieRenderSettings';
+import { MovieRecordings } from './MovieRecordings';
 import type { DeviceLayout } from './deviceClient/DeviceDriver';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
@@ -700,6 +706,8 @@ export class DeviceService {
     return device.getLedMapping();
   }
 
+  private readonly movieRecordings = new MovieRecordings();
+
   private async getMovieSource(deviceId: string, effectId: string) {
     const device = this.getOnlineDevice(deviceId);
     if (device.playbackPaused && !device.driver.loadMovie) throw new Error('Resume Sparkly playback first');
@@ -721,11 +729,28 @@ export class DeviceService {
     return { fps, length, bytesPerFrame, availableFrames: capacity?.availableFrames ?? null };
   }
 
+  async startMovieRecording(deviceId: string, effectId: string, requestedFps?: number) {
+    const { device, effect } = await this.getMovieSource(deviceId, effectId);
+    const { fps, length, speedMultiplier } = await getMovieRenderOptions(device, effect);
+    if (length !== 'untilCycleEnds') throw new Error('The length of this movie is known before rendering');
+    const frameDelayMs = 1000 / resolveMovieOption(requestedFps, fps);
+    const renderCtx = new DeviceRenderContext(device, effect, { frameDelayMs, speedMultiplier });
+    return { recording_id: this.movieRecordings.start(deviceId, effect, renderCtx, frameDelayMs) };
+  }
+
+  getMovieRecording(deviceId: string, recordingId: string) {
+    return this.movieRecordings.getStatus(deviceId, recordingId);
+  }
+
+  discardMovieRecording(deviceId: string, recordingId: string): void {
+    this.movieRecordings.discard(deviceId, recordingId);
+  }
+
   /** Starts rendering and sending the movie in the background. */
   async sendMovie(
     deviceId: string,
     effectId: string,
-    settings: { fps?: number; duration_seconds?: number; loop_cycles?: number } = {}
+    settings: { fps?: number; duration_seconds?: number; loop_cycles?: number; recording_id?: string } = {}
   ): Promise<void> {
     const { device, effect } = await this.getMovieSource(deviceId, effectId);
     const exceedsDefaultLimits =
@@ -741,8 +766,12 @@ export class DeviceService {
     const sequenceDurationMs = secondsRange
       ? resolveMovieOption(settings.duration_seconds, secondsRange) * 1000 * speedMultiplier
       : 0;
+    const frameDelayMs = 1000 / resolveMovieOption(settings.fps, fps);
+    const recorded = settings.recording_id
+      ? this.movieRecordings.getRecorder(deviceId, settings.recording_id, effect, frameDelayMs)
+      : undefined;
     const renderCtx = new DeviceRenderContext(device, effect, {
-      frameDelayMs: 1000 / resolveMovieOption(settings.fps, fps),
+      frameDelayMs,
       speedMultiplier,
       loopCycles: cyclesRange ? resolveMovieOption(settings.loop_cycles, cyclesRange) : undefined,
     });
@@ -802,13 +831,9 @@ export class DeviceService {
           ? AbortSignal.any([executorSignal, target.cancellationSignal])
           : executorSignal;
         try {
-          const { frameCount, effectDurationMs } = await launchEffectAsMovie(
-            renderCtx,
-            target,
-            signal,
-            sequenceDurationMs,
-            progressCb
-          );
+          const { frameCount, effectDurationMs } = recorded
+            ? await launchRecordedMovie(recorded, target, frameDelayMs, signal, progressCb)
+            : await launchEffectAsMovie(renderCtx, target, signal, sequenceDurationMs, progressCb);
           signal.throwIfAborted();
           if (playsLocally) markDirty();
           completeMovieTask(task, frameCount, effectDurationMs);
@@ -816,6 +841,11 @@ export class DeviceService {
           const message = error instanceof Error ? error.message : 'Unknown error';
           if (signal.aborted && !(error instanceof MovieLibraryUploadError)) {
             failMovieTask(task, MOVIE_CANCELLED);
+          } else if (error instanceof MovieCapacityError && error.cutOff) {
+            failMovieTask(task, {
+              key: 'movieUpload.cycleTooLong',
+              params: { available: error.availableFrames },
+            });
           } else if (error instanceof MovieCapacityError) {
             failMovieTask(task, {
               key: 'movieUpload.capacity',

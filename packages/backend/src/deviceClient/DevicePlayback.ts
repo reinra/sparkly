@@ -62,7 +62,9 @@ export class MovieLibraryUploadError extends Error {}
 export class MovieCapacityError extends Error {
   constructor(
     readonly requiredFrames: number,
-    readonly availableFrames: number
+    readonly availableFrames: number,
+    /** Rendering stopped here, so the full length of the movie is unknown. */
+    readonly cutOff = false
   ) {
     super(`The movie needs at least ${requiredFrames} frames, but the controller has ${availableFrames} free`);
   }
@@ -111,7 +113,8 @@ export function createMovieTarget(
       const uploadLibrary = library;
       return withTemporaryMovieFile(async (writeFrame, finish) => {
         const checkFrameCount = uploadLibrary
-          ? (frameCount: number) => ensureMovieCapacity(frameCount, uploadLibrary.availableFrames)
+          ? (frameCount: number, cutOff?: boolean) =>
+              ensureMovieCapacity(frameCount, uploadLibrary.availableFrames, cutOff)
           : undefined;
         const metadata = await record(writeFrame, checkFrameCount);
         const request = { movie: { ...metadata, data: await finish() }, initialFrameDelayMs };
@@ -160,8 +163,8 @@ export async function getMovieLibraryCapacity(device: DeviceHelper, signal?: Abo
   return { availableFrames: library.available_frames, maxFrames: library.max_capacity };
 }
 
-function ensureMovieCapacity(frameCount: number, availableFrames: number): void {
-  if (frameCount > availableFrames) throw new MovieCapacityError(frameCount, availableFrames);
+function ensureMovieCapacity(frameCount: number, availableFrames: number, cutOff?: boolean): void {
+  if (frameCount > availableFrames) throw new MovieCapacityError(frameCount, availableFrames, cutOff);
 }
 
 async function uploadLegacyMovie(

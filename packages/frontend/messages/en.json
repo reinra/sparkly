@@ -1677,6 +1677,26 @@
     "text": "Playback length: {duration}",
     "context": "Predicted playback duration with the selected frame rate and length."
   },
+  "sendMovieDialog.renderingProgress": {
+    "text": "Rendering the effect: {duration} · {frames} frames",
+    "context": "Progress while an effect of unknown length is rendered. Duration is minutes, seconds and remaining frames."
+  },
+  "sendMovieDialog.spaceShare": {
+    "text": "Takes {percent}% of the free space",
+    "context": "Size of the movie as a percentage of the free device storage. Can exceed 100."
+  },
+  "sendMovieDialog.usedSpace": {
+    "text": "Share of the free space used",
+    "context": "Tooltip of the bar that shows how much of the free device storage the rendered frames take."
+  },
+  "sendMovieDialog.renderFailed": {
+    "text": "Could not render the effect.",
+    "context": "Shown when rendering an effect before sending it fails."
+  },
+  "sendMovieDialog.renderAgain": {
+    "text": "Render again",
+    "context": "Button that restarts rendering after a failure."
+  },
   "sendMovieDialog.retryEstimate": {
     "text": "Retry estimate",
     "context": "Button that reloads the movie settings after a failed request."

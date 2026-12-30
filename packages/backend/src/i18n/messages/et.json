@@ -303,6 +303,7 @@
   "effects.waveRipples.name": "Laine: virvendus",
   "effects.waveSinglePulse.name": "Laine: üksik impulss",
   "effects.white.name": "Ühtlane värv: valge",
+  "movieUpload.cycleTooLong": "Efekti tsükkel ei mahtunud ära: vaba ruum ({available} kaadrit) täitus enne tsükli lõppu. Vähenda kaadrisagedust või lühenda efekti seadetes tsüklit.",
   "movieUpload.capacity": "Salvestus vajab vähemalt {required} kaadrit, kuid kontrolleris on ruumi veel {available} kaadrile.",
   "units.cycles": "tsüklit",
   "units.framesPerSecond": "kaadrit/s",

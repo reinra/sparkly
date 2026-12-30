@@ -1215,6 +1215,10 @@
     "text": "Single Color: White",
     "context": "All LEDs show the same steady white."
   },
+  "movieUpload.cycleTooLong": {
+    "text": "The effect cycle did not fit: the free space ({available} frames) filled up before the cycle ended. Lower the frame rate or shorten the cycle in the effect settings.",
+    "context": "Shown when an effect of unknown length is longer than the available device storage. Available is a frame count."
+  },
   "movieUpload.capacity": {
     "text": "The movie needs at least {required} frames, but the controller has room for only {available} more.",
     "context": "Shown when trying to send a movie that is too large for the available device storage. Required and available are frame counts."

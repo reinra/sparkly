@@ -477,6 +477,15 @@ const SendMovieRequestSchema = DeviceRequestBaseSchema.extend({
   fps: z.number().int().positive().optional(),
   duration_seconds: z.number().int().positive().optional(),
   loop_cycles: z.number().int().positive().optional(),
+  /** A finished recording to send instead of rendering the effect again. */
+  recording_id: z.string().optional(),
+});
+
+const MovieRecordingIdSchema = DeviceRequestBaseSchema.extend({ recording_id: z.string() });
+const MovieRecordingStatusResponseSchema = z.object({
+  status: z.enum(['rendering', 'ready', 'error']),
+  framesRendered: z.number(),
+  error: z.string().nullable(),
 });
 
 const MovieOptionRangeSchema = z.object({ min: z.number(), max: z.number(), value: z.number() });
@@ -732,6 +741,7 @@ export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 export type EffectInfo = z.infer<typeof EffectInfoSchema>;
 export type MovieTaskProgressResponse = z.infer<typeof MovieTaskProgressSchema>;
 export type MovieOptionsResponse = z.infer<typeof MovieOptionsResponseSchema>;
+export type MovieRecordingStatusResponse = z.infer<typeof MovieRecordingStatusResponseSchema>;
 export type GetMovieStatusResponse = z.infer<typeof GetMovieStatusResponseSchema>;
 export type DebugEffectEntry = z.infer<typeof DebugEffectEntrySchema>;
 export type DebugEffectsResponse = z.infer<typeof DebugEffectsResponseSchema>;
@@ -1000,6 +1010,25 @@ export const backendApiContract = c.router({
       200: GenericSuccessResponseSchema,
       500: ErrorResponseSchema,
     },
+  },
+  /** Starts rendering an effect whose length is only known after its cycle ends. */
+  startMovieRecording: {
+    method: 'POST',
+    path: '/api/sendMovie/recording',
+    body: SendMovieRequestSchema.pick({ device_id: true, effect_id: true, fps: true }),
+    responses: { 200: z.object({ recording_id: z.string() }), 500: ErrorResponseSchema },
+  },
+  getMovieRecording: {
+    method: 'GET',
+    path: '/api/sendMovie/recording',
+    query: MovieRecordingIdSchema,
+    responses: { 200: MovieRecordingStatusResponseSchema, 500: ErrorResponseSchema },
+  },
+  discardMovieRecording: {
+    method: 'POST',
+    path: '/api/sendMovie/recording/discard',
+    body: MovieRecordingIdSchema,
+    responses: { 200: GenericSuccessResponseSchema, 500: ErrorResponseSchema },
   },
   /** Poll for movie-send progress on a device. */
   getMovieStatus: {

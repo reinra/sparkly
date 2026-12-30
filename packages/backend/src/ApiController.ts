@@ -119,6 +119,20 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     res.json({ success: true });
   },
 
+  startMovieRecording: async (req, res) => {
+    const { device_id, effect_id, fps } = req.body;
+    res.json(await deviceService.startMovieRecording(device_id, effect_id, fps));
+  },
+
+  getMovieRecording: async (req, res) => {
+    res.json(deviceService.getMovieRecording(req.query.device_id, req.query.recording_id));
+  },
+
+  discardMovieRecording: async (req, res) => {
+    deviceService.discardMovieRecording(req.body.device_id, req.body.recording_id);
+    res.json({ success: true });
+  },
+
   getMovieStatus: async (req, res) => {
     const locale = resolveLocale(req.query.locale);
     const task = deviceService.getMovieStatus(req.query.device_id, locale);

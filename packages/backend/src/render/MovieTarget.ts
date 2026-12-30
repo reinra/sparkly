@@ -3,7 +3,7 @@ import type { MovieInstallRequest, RecordedMovie } from './FrameOutputStream';
 export type MovieRecorder = (
   writeFrame: (frame: Buffer) => Promise<void>,
   /** Validates the known minimum number of frames before they are written. */
-  checkFrameCount?: (frameCount: number) => void
+  checkFrameCount?: (frameCount: number, cutOff?: boolean) => void
 ) => Promise<Omit<RecordedMovie, 'data'>>;
 
 export interface MovieTarget {

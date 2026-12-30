@@ -8,6 +8,7 @@ Grouped by week, labeled with the Monday date.
 - **Send Movie** is now opened with **Save effect to device**, on both the device list and the device page. Nothing is sent until you choose your settings and select **Create and send**.
 - Choose the movie frame rate and length in the send dialog, with quick buttons for common values and **Max**. The default is 30 FPS, or less if the device cannot do that. Effects with an adjustable duration default to 1 minute. Looping effects are measured in cycles, and the dialog shows how long one cycle plays.
 - The send dialog shows the estimated size, playback length, and free space on the device, and warns before a movie that does not fit is sent.
+- Effects without a preset length, such as **Snow on graph**, are rendered as soon as the send dialog opens. The dialog shows the progress and then the real length and size, and sends exactly that recording. Changing the frame rate starts the rendering over.
 - On Twinkly firmware 2.5.6 and newer (except firmware family D), a sent movie is added to the device’s movie library and selected for playback.
 - The **Movie settings** section has been removed from Device. **Sequence length** appears under Auto-rotate effects while movie-length rotation is active, and no longer affects Send Movie.
 - The Estonian interface now says “salvestus” instead of “film”.

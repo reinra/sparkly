@@ -7,6 +7,7 @@
     getMaxFittingMovieLength,
     getMovieFrameCount,
     type MovieOptionsResponse,
+    type MovieRecordingStatusResponse,
     type MovieTaskProgressResponse,
   } from '@sparkly/common';
 
@@ -46,6 +47,11 @@
   let optionsError = $state('');
   let submitError = $state('');
   let refreshOptions = $state(0);
+  let recording = $state<(MovieRecordingStatusResponse & { id: string; fps: number }) | null>(null);
+  let recordingError = $state('');
+  let restartRecording = $state(0);
+
+  const RECORDING_DELAY_MS = 300;
 
   const POLL_INTERVAL_MS = 400;
 
@@ -148,9 +154,73 @@
       (!lengthRange ||
         (length !== undefined && Number.isInteger(length) && length >= lengthRange.min && length <= lengthRange.max))
   );
+  let untilCycleEnds = $derived(lengthOptions === 'untilCycleEnds');
+  // The recording matches the current settings only while its frame rate does.
+  let currentRecording = $derived(recording?.fps === fps ? recording : null);
+  let recordedFrames = $derived(currentRecording?.status === 'ready' ? currentRecording.framesRendered : null);
+
+  // Effects of unknown length are rendered as soon as the dialog opens, to measure them.
+  $effect(() => {
+    void restartRecording;
+    if (!effectId || !untilCycleEnds || !validFps || fps === undefined) return;
+    const query = { device_id: deviceId, effect_id: effectId, fps };
+    const request = new AbortController();
+    let timer = setTimeout(start, RECORDING_DELAY_MS);
+    let recordingId: string | undefined;
+
+    function discard(id: string) {
+      void backendClient.discardMovieRecording({ body: { device_id: query.device_id, recording_id: id } });
+    }
+
+    async function start() {
+      recordingError = '';
+      try {
+        const response = await backendClient.startMovieRecording({ body: query });
+        if (response.status !== 200) throw new Error(getResponseError(response.body, ''));
+        // The settings may have changed while the request was on its way.
+        if (request.signal.aborted) return discard(response.body.recording_id);
+        recordingId = response.body.recording_id;
+        await poll(recordingId);
+      } catch (error) {
+        fail(error);
+      }
+    }
+
+    async function poll(id: string) {
+      try {
+        const response = await backendClient.getMovieRecording({
+          query: { device_id: query.device_id, recording_id: id },
+          fetchOptions: { signal: request.signal },
+        });
+        if (request.signal.aborted) return;
+        if (response.status !== 200) throw new Error(getResponseError(response.body, ''));
+        recording = { ...response.body, id, fps: query.fps };
+        if (response.body.status === 'error') recordingError = response.body.error ?? '';
+        if (response.body.status === 'rendering') timer = setTimeout(() => void poll(id), POLL_INTERVAL_MS);
+      } catch (error) {
+        fail(error);
+      }
+    }
+
+    function fail(error: unknown) {
+      if (request.signal.aborted) return;
+      recording = null;
+      recordingError = (error instanceof Error && error.message) || t('sendMovieDialog.renderFailed');
+    }
+
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+      recording = null;
+      recordingError = '';
+      if (recordingId) discard(recordingId);
+    };
+  });
+
   let predictedFrames = $derived.by(() => {
     if (!validSettings || fps === undefined) return null;
     if (lengthOptions === 'singleFrame') return 1;
+    if (lengthOptions === 'untilCycleEnds') return recordedFrames;
     if (typeof lengthOptions !== 'object' || length === undefined) return null;
     return getMovieFrameCount('seconds' in lengthOptions ? length : length * lengthOptions.secondsPerCycle, fps);
   });
@@ -163,6 +233,14 @@
   let exceedsCapacity = $derived(
     availableFrames !== null && (availableFrames < 1 || (predictedFrames !== null && predictedFrames > availableFrames))
   );
+
+  // Rounded up, so that a movie which does not fit never reads as 100%.
+  let spacePercent = $derived.by(() => {
+    const frames = predictedFrames ?? currentRecording?.framesRendered;
+    if (!frames || !availableFrames) return null;
+    return Math.ceil((frames * 100) / availableFrames);
+  });
+  let canSend = $derived(validSettings && !exceedsCapacity && (!untilCycleEnds || recordedFrames !== null));
 
   function clearSendError() {
     if (task?.status === 'error') task = null;
@@ -182,7 +260,7 @@
   }
 
   async function sendMovie() {
-    if (!effectId || starting || monitoring || !validSettings || exceedsCapacity) return;
+    if (!effectId || starting || monitoring || !canSend) return;
     task = null;
     submitError = '';
     starting = true;
@@ -194,6 +272,7 @@
           fps,
           duration_seconds: lengthRange && !isCycleLength ? length : undefined,
           loop_cycles: isCycleLength ? length : undefined,
+          recording_id: currentRecording?.id,
         },
       });
       if (response.status === 200) monitoring = true;
@@ -407,8 +486,27 @@
                   {t('sendMovieDialog.playbackDuration', { duration: formatMovieDuration(predictedFrames, fps) })}
                 </div>
               {/if}
-            {:else if validSettings}
-              <div>{t('sendMovieDialog.estimateUnknown')}</div>
+            {:else if validSettings && !recordingError}
+              <div class="rendering">
+                <span class="status-icon spinning">&#9881;</span>
+                {t('sendMovieDialog.renderingProgress', {
+                  frames: currentRecording?.framesRendered ?? 0,
+                  duration: formatMovieDuration(currentRecording?.framesRendered ?? 0, fps ?? 1),
+                })}
+              </div>
+              {#if availableFrames}
+                <div class="progress-track" title={t('sendMovieDialog.usedSpace')}>
+                  <div
+                    class="progress-fill"
+                    style="width: {Math.min(100, ((currentRecording?.framesRendered ?? 0) / availableFrames) * 100)}%"
+                  ></div>
+                </div>
+              {/if}
+            {/if}
+            {#if spacePercent !== null}
+              <div class:capacity-error={exceedsCapacity}>
+                {t('sendMovieDialog.spaceShare', { percent: spacePercent })}
+              </div>
             {/if}
             {#if availableFrames !== null}
               <div>
@@ -426,7 +524,13 @@
               <div class="capacity-error">{t('sendMovieDialog.exceedsCapacity')}</div>
             {/if}
           </div>
-          <button type="submit" class="send-button" disabled={!validSettings || exceedsCapacity}>
+          {#if recordingError}
+            <div class="error-message" role="alert">{recordingError}</div>
+            <button type="button" class="secondary-button" onclick={() => (restartRecording += 1)}>
+              {t('sendMovieDialog.renderAgain')}
+            </button>
+          {/if}
+          <button type="submit" class="send-button" disabled={!canSend}>
             {t('sendMovieDialog.createAndSend')}
           </button>
         </form>
@@ -699,6 +803,17 @@
     font-variant-numeric: tabular-nums;
     display: grid;
     gap: 0.25rem;
+  }
+
+  .rendering {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .estimate .progress-track {
+    flex: none;
+    height: 8px;
   }
 
   .capacity-error {
