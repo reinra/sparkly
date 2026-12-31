@@ -1,5 +1,4 @@
 import { ParameterGroup, RangeTrack } from '@sparkly/common';
-import { CURTAIN_210 } from '@sparkly/common/virtual-device';
 import type { TranslationKey } from './i18n/Metadata';
 import {
   BooleanEffectParameter,
@@ -756,8 +755,7 @@ export class DeviceHelper {
       return points.find(({ index, row }) => index > 0 && row === 0)?.index;
     } catch (error) {
       logError(error).debug(`Could not resolve Curtain drop wiring for ${this.id}`);
-      // The known Curtain keeps its physical drop count even if measured positions contain false resets.
-      return source.length === CURTAIN_210.ledCount ? CURTAIN_210.rows : undefined;
+      return undefined;
     }
   }
 

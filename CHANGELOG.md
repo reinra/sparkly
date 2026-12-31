@@ -5,6 +5,7 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-28
 
+- Fixed grid effects failing to start on 210-LED Twinkly Curtains when the scanned layout misidentifies a drop boundary.
 - Added **Saved effects**, on the device list and the device page, showing the effects stored on a Twinkly device with firmware 2.5.6 or newer (except firmware family D). Select **Play** to play a stored effect; this stops Sparkly’s live output. Delete the newest effect, or all of them with **Delete all** (**Shift+Delete**). The device cannot delete an older effect on its own. Every deletion asks for confirmation.
 - **Send Movie** is now opened with **Save effect to device**, on both the device list and the device page. Nothing is sent until you choose your settings and select **Create and send**.
 - Choose the movie frame rate and length in the send dialog, with quick buttons for common values and **Max**. The default is 30 FPS, or less if the device cannot do that. Effects with an adjustable duration default to 1 minute. Looping effects are measured in cycles, and the dialog shows how long one cycle plays.
