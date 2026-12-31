@@ -135,6 +135,7 @@ const RangeEndpointIconsSchema = z.enum([
   'gamma-curve',
   'worm-count',
   'trail-length',
+  'snow-trail-length',
 ]);
 
 export type RangeEndpointIcons = z.infer<typeof RangeEndpointIconsSchema>;
@@ -147,6 +148,8 @@ const RangePresentationSchema = z.object({
   track: z.nativeEnum(RangeTrack).optional(),
   // Local color parameter IDs for the ticks of a discrete range, in ascending step order.
   stepColorParameterIds: z.array(z.string().min(1)).optional(),
+  // Local color parameter ID that supplies the track and thumb color.
+  trackColorParameterId: z.string().min(1).optional(),
   // Wire key for the matched glyphs at the minimum and maximum ends, such as 'block-length'.
   endpointIcons: RangeEndpointIconsSchema.optional(),
   // Fixed tick position in the same scale as min, max and value, before any display conversion.
@@ -197,6 +200,14 @@ const HslEffectParameterSchema = EffectParameterBaseSchema.extend({
   value: HslValueSchema,
 });
 
+const SnowfallOptionIconSchema = z.object({
+  type: z.literal('snowfall'),
+  // Glyph keys for snow piling up and snow falling continuously.
+  design: z.enum(['pile', 'falling']),
+});
+
+export type SnowfallOptionIcon = z.infer<typeof SnowfallOptionIconSchema>;
+
 const OptionIconSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('curve'),
@@ -232,6 +243,7 @@ const OptionIconSchema = z.discriminatedUnion('type', [
     type: z.literal('motion'),
     design: z.enum(['stepped', 'smooth', 'pass-through', 'bounce']),
   }),
+  SnowfallOptionIconSchema,
 ]);
 
 export type OptionIcon = z.infer<typeof OptionIconSchema>;

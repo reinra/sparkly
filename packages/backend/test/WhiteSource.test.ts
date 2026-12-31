@@ -99,7 +99,6 @@ test('White source is available for neutral effects on RGBW devices, regardless 
 });
 
 test('Effects classify fixed white output and the active palette independently of rendered frames', () => {
-  assert.equal(effects.graph_snow.supportsWhiteSource(LedType.RGBW), true);
   assert.equal(effects.rainbow.supportsWhiteSource(LedType.RGBW), false);
   const flicker = effects.twinkle.clone('white-twinkle', 'White twinkle');
   flicker.getEffectParameters().setValue('custom.twinkle_probability', 0);
@@ -111,4 +110,16 @@ test('Effects classify fixed white output and the active palette independently o
   assert.equal(effect.supportsWhiteSource(LedType.RGBW), false);
   parameters.setValue('custom.palette.type', PaletteType.Multiple);
   assert.equal(effect.supportsWhiteSource(LedType.RGBW), true);
+});
+
+test('Both snow effects expose the RGBW white source only for neutral snow colors', () => {
+  for (const effect of [effects.grid_snow, effects.graph_snow]) {
+    const snow = effect.clone(effect.id, 'Snow');
+    const parameters = snow.getEffectParameters();
+    assert.equal(snow.supportsWhiteSource(LedType.RGBW), true);
+    parameters.setValue('custom.color', hslColorValue(RED_HSL_COLOR));
+    assert.equal(snow.supportsWhiteSource(LedType.RGBW), false);
+    parameters.setValue('custom.color', hslColorValue({ ...WHITE_HSL_COLOR, lightness: 0.5 }));
+    assert.equal(snow.supportsWhiteSource(LedType.RGBW), true);
+  }
 });

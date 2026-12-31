@@ -5,6 +5,7 @@ import { DeviceHelper } from '../src/DeviceHelper';
 import { EffectWrapper } from '../src/EffectWrapper';
 import { hslColorValue } from '../src/ParameterTypes';
 import { LedType } from '../src/color/Color8bit';
+import { BLACK, BLUE } from '../src/color/ColorFloat';
 import { BLUE_HSL_COLOR, RED_HSL_COLOR } from '../src/color/Hsl';
 import { DeviceRenderContext } from '../src/deviceClient/DeviceRenderContext';
 import { VirtualDeviceDriver } from '../src/deviceClient/VirtualDeviceDriver';
@@ -221,11 +222,103 @@ test('Graph Snow takes the first free edge, uses its distance, and fades once th
   assert.deepEqual(sample(2600), [0, 0.25, 0, 0]);
 });
 
+test('Endless Graph Snow lights the final LED before a flake disappears', (t) => {
+  t.mock.method(Math, 'random', () => 0);
+  const graph = getFallingLayoutGraph({
+    coordinates: [
+      { x: 0, y: 1 },
+      { x: 0, y: 0 },
+    ],
+  });
+  const effect = new GraphSnowEffect();
+  effect.parameters.setValue('snowfall_mode', 'endless');
+  effect.parameters.setValue('spawn_chance', 100);
+  effect.parameters.setValue('min_weight', 50);
+  effect.parameters.setValue('max_weight', 50);
+  const logic = effect.createLogic();
+  let timeMs = 0;
+  function render(deltaMs: number) {
+    timeMs += deltaMs;
+    return logic.renderGlobal(
+      {
+        pixelCount: graph.points.length,
+        led_type: LedType.RGB,
+        graphStartIndices: graph.startIndices,
+        graphMedianEdgeDistance: graph.medianEdgeDistance,
+        total_time_ms: null,
+        time_ms: timeMs,
+        delta_time_ms: deltaMs,
+      },
+      graph.points
+    );
+  }
+
+  assert.deepEqual(render(100), [{ red: 0.5, green: 0.5, blue: 0.5 }, BLACK]);
+  effect.parameters.setValue('color', hslColorValue(BLUE_HSL_COLOR));
+  effect.parameters.setValue('spawn_chance', 0);
+  assert.deepEqual(render(150), [BLACK, { ...BLUE, blue: 0.5 }]);
+  assert.deepEqual(render(75), [BLACK, { ...BLUE, blue: 0.25 }]);
+  assert.deepEqual(render(75), [BLACK, BLACK]);
+  assert.equal(logic.cycleJustCompleted, false);
+  effect.parameters.setValue('spawn_chance', 100);
+  assert.deepEqual(render(100), [{ ...BLUE, blue: 0.5 }, BLACK]);
+});
+
+test('Graph Snow trails follow the traversed branch and can be disabled mid-flight', (t) => {
+  t.mock.method(Math, 'random', () => 0);
+  const points = [
+    {
+      index: 0,
+      neighbors: [
+        { index: 2, distance: 1 },
+        { index: 1, distance: 1 },
+      ],
+    },
+    { index: 1, neighbors: [{ index: 3, distance: 1 }] },
+    { index: 2, neighbors: [{ index: 3, distance: 1 }] },
+    { index: 3, neighbors: [{ index: 4, distance: 1 }] },
+    { index: 4, neighbors: [] },
+  ];
+  const effect = new GraphSnowEffect();
+  effect.parameters.setValue('snowfall_mode', 'endless');
+  effect.parameters.setValue('spawn_chance', 100);
+  effect.parameters.setValue('min_weight', 100);
+  effect.parameters.setValue('max_weight', 100);
+  effect.parameters.setValue('movement', 'stepped');
+  effect.parameters.setValue('trail_length', 2);
+  const logic = effect.createLogic();
+  let timeMs = 0;
+  function sample(deltaMs: number): number[] {
+    timeMs += deltaMs;
+    return logic
+      .renderGlobal(
+        {
+          pixelCount: points.length,
+          led_type: LedType.RGB,
+          graphStartIndices: [0],
+          graphMedianEdgeDistance: 1,
+          total_time_ms: null,
+          time_ms: timeMs,
+          delta_time_ms: deltaMs,
+        },
+        points
+      )
+      .map(({ red }) => red);
+  }
+
+  assert.deepEqual(sample(100), [1, 0, 0, 0, 0]);
+  effect.parameters.setValue('spawn_chance', 0);
+  assert.deepEqual(sample(150), [0.6, 0, 1, 0, 0]);
+  assert.deepEqual(sample(150), [0.3, 0, 0.6, 1, 0]);
+  effect.parameters.setValue('trail_length', 0);
+  assert.deepEqual(sample(0), [0, 0, 0, 1, 0]);
+});
+
 test('Graph Snow renders a complete movie cycle using the virtual tree falling graph', async (t) => {
   t.mock.method(Math, 'random', () => 0);
   const driver = new VirtualDeviceDriver(150, { ...DEFAULT_VIRTUAL_DEVICE_LAYOUT, mode: 'christmas-tree-example' });
   const device = new DeviceHelper('virtual-strip', driver, 'Christmas tree');
-  const wrapper = effects.graph_snow;
+  const wrapper = effects.graph_snow_pile;
   const context = new DeviceRenderContext(device, wrapper, { frameDelayMs: 50, speedMultiplier: 1 });
   await device.requireEffectSupport(wrapper.effect);
   const graph = getFallingLayoutGraph(driver.getVirtualLayout().device);

@@ -234,21 +234,18 @@
     }
   }
 
-  function getRangeStepColors(param: RangeEffectParameter) {
-    const ids = param.presentation?.stepColorParameterIds;
-    if (!ids?.length) return;
+  function getRangeColor(param: RangeEffectParameter, colorId: string | undefined) {
+    if (!colorId) return;
     const prefix = param.id.slice(0, param.id.lastIndexOf('.') + 1);
-    return ids.map((id) => {
-      const color = parameters.find((candidate) => candidate.id === prefix + id);
-      if (color?.type !== ParameterType.COLOR) return;
-      const value = getEffectiveValue(color) as ColorValue;
-      if (value.mode === ColorMode.HSL) {
-        const { hue, saturation, lightness } = value.hsl;
-        return `hsl(${hue * 360} ${saturation * 100}% ${lightness * 100}%)`;
-      }
-      const { red, green, blue } = value.rgb;
-      return `rgb(${red * 100}% ${green * 100}% ${blue * 100}%)`;
-    });
+    const color = parameters.find((candidate) => candidate.id === prefix + colorId);
+    if (color?.type !== ParameterType.COLOR) return;
+    const value = getEffectiveValue(color) as ColorValue;
+    if (value.mode === ColorMode.HSL) {
+      const { hue, saturation, lightness } = value.hsl;
+      return `hsl(${hue * 360} ${saturation * 100}% ${lightness * 100}%)`;
+    }
+    const { red, green, blue } = value.rgb;
+    return `rgb(${red * 100}% ${green * 100}% ${blue * 100}%)`;
   }
 
   $effect(() => {
@@ -334,7 +331,8 @@
         param={typedParam}
         value={getEffectiveValue(param) as number}
         warning={getRangeWarning(typedParam)}
-        stepColors={getRangeStepColors(typedParam)}
+        stepColors={typedParam.presentation?.stepColorParameterIds?.map((id) => getRangeColor(typedParam, id))}
+        trackColor={getRangeColor(typedParam, typedParam.presentation?.trackColorParameterId)}
         onchange={(v) => updateParameter(param, v)}
         onregister={(el) => registerParameter(param.id, el)}
       />

@@ -1505,6 +1505,10 @@
     "text": "No new raindrops",
     "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."
   },
+  "rangeEndpoint.noTrail": {
+    "text": "No trail",
+    "context": "Snow trail length slider label when the trail is off."
+  },
   "rangeEndpoint.noTwinkling": {
     "text": "No twinkling",
     "context": "Tooltip for the minimum or maximum endpoint icon of an effect or device parameter slider."

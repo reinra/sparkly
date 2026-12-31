@@ -212,6 +212,7 @@ function createFreshWrapper(existing: EffectWrapper): EffectWrapper {
       for (const [paramId, value] of preset.config.entries()) {
         wrapper.getEffectParameters().setValue(paramId, value);
       }
+      wrapper.getEffectParameters().snapshotDefaults();
       return wrapper;
     }
     // User effect (clone of a preset-based effect): fresh wrapper params,

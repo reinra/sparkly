@@ -691,6 +691,62 @@
     "text": "Incremental",
     "context": "Visible option, section or diagnostic heading in GridBouncingBallEffect, for ColumnMode.Incremental."
   },
+  "effectParameters.snow.trailLength.label": {
+    "text": "Trail length",
+    "context": "Label for the length of the trail behind each snowflake."
+  },
+  "effectParameters.snow.trailLength.description": {
+    "text": "How many LED steps the trail extends behind a falling flake. Set to 0 to hide trails.",
+    "context": "Tooltip for the snow trail length slider."
+  },
+  "effectParameters.snow.color.label": {
+    "text": "Snow color",
+    "context": "Label for the snow effect color control."
+  },
+  "effectParameters.snow.color.description": {
+    "text": "Choose the color of falling flakes and settled snow.",
+    "context": "Tooltip for the snow effect color control."
+  },
+  "effectParameters.snow.mode.label": {
+    "text": "Snowfall mode",
+    "context": "Label for the choice between accumulating and continuous snowfall."
+  },
+  "effectParameters.snow.mode.description": {
+    "text": "Choose what happens when flakes reach the end of their fall.",
+    "context": "Tooltip for the snowfall mode control."
+  },
+  "effectParameters.snow.mode.accumulate.label": {
+    "text": "Pile up",
+    "context": "Snowfall mode that lets flakes accumulate."
+  },
+  "effectParameters.snow.mode.accumulate.description": {
+    "text": "Snow piles up, then fades when full and starts falling again.",
+    "context": "Tooltip for the accumulating snowfall option."
+  },
+  "effectParameters.snow.mode.endless.label": {
+    "text": "Endless snowfall",
+    "context": "Snowfall mode with no accumulation."
+  },
+  "effectParameters.snow.mode.endless.description": {
+    "text": "Flakes disappear when they land, and snow keeps falling.",
+    "context": "Tooltip for the endless snowfall option."
+  },
+  "effectParameters.snow.minBrightness.label": {
+    "text": "Minimum flake brightness",
+    "context": "Lower brightness limit for flakes in endless snowfall."
+  },
+  "effectParameters.snow.minBrightness.description": {
+    "text": "The lowest brightness a falling flake can have.",
+    "context": "Tooltip for the minimum flake brightness slider."
+  },
+  "effectParameters.snow.maxBrightness.label": {
+    "text": "Maximum flake brightness",
+    "context": "Upper brightness limit for flakes in endless snowfall."
+  },
+  "effectParameters.snow.maxBrightness.description": {
+    "text": "The highest brightness a falling flake can have.",
+    "context": "Tooltip for the maximum flake brightness slider."
+  },
   "effectParameters.gridSnow.maxWeight.description": {
     "text": "Maximum brightness and snow added when a flake lands.",
     "context": "Help text explaining what the corresponding setting, option or mode does in GridSnowEffect, for max_weight."
@@ -1023,6 +1079,18 @@
     "text": "Graph Degree",
     "context": "Diagnostic effect that colors LEDs by how many neighboring graph nodes they have."
   },
+  "effects.graphSnowPile.name": {
+    "text": "Piling snow on graph",
+    "context": "Preset name for snow that accumulates on a graph layout."
+  },
+  "effects.graphSnowRain.name": {
+    "text": "Rain on graph",
+    "context": "Preset name for endless blue rain on a graph layout."
+  },
+  "effects.graphSnowMatrix.name": {
+    "text": "Matrix on graph",
+    "context": "Preset name for falling green lights with trails on a graph layout."
+  },
   "effects.graphSnow.name": {
     "text": "Snow on graph",
     "context": "Name of the snow effect for a mapped LED layout with a directed falling graph."
@@ -1070,6 +1138,18 @@
   "effects.gridRowScan.name": {
     "text": "Grid Row Scan",
     "context": "Diagnostic effect that lights each curtain row in sequence."
+  },
+  "effects.gridSnowPile.name": {
+    "text": "Piling snow on curtain",
+    "context": "Preset name for snow that accumulates on an LED curtain."
+  },
+  "effects.gridSnowRain.name": {
+    "text": "Rain on curtain",
+    "context": "Preset name for endless blue rain on an LED curtain."
+  },
+  "effects.gridSnowMatrix.name": {
+    "text": "Matrix on curtain",
+    "context": "Preset name for falling green lights with trails on an LED curtain."
   },
   "effects.gridSnow.name": {
     "text": "Snow on curtain",

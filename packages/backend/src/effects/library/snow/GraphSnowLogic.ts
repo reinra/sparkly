@@ -1,8 +1,14 @@
-import type { RgbFloat } from '../../../color/ColorFloat';
+import { BLACK, lerp, type RgbFloat } from '../../../color/ColorFloat';
 import { AnimationMode, type EffectContextSequence, type EffectLogic, type PixelPointGraph } from '../../Effect';
 import { createBlackBuffer } from '../../util/ArrayUtils';
 import type { GraphSnowEffect } from './GraphSnowEffect';
-import { FULL_SNOW_WEIGHT, SNOW_FADE_DURATION_MS, SNOW_SPAWN_INTERVAL_MS } from './SnowParameters';
+import {
+  FULL_SNOW_WEIGHT,
+  MAX_SNOW_TRAIL_LENGTH,
+  SNOW_FADE_DURATION_MS,
+  SNOW_SPAWN_INTERVAL_MS,
+  getSnowTrailStrength,
+} from './SnowParameters';
 
 const REFERENCE_EDGE_DURATION_MS = 150;
 const MIN_EDGE_DURATION_MS = 1;
@@ -11,7 +17,10 @@ const MIN_FLAKE_BRIGHTNESS = 0.6;
 interface TravelingFlake {
   readonly weight: number;
   readonly from: number;
-  readonly to: number;
+  /** The next LED, or null while the flake disappears at the end of its path. */
+  readonly to: number | null;
+  /** Previously traversed LED indices, newest first. */
+  readonly history: readonly number[];
   readonly departureMs: number;
   readonly arrivalMs: number;
 }
@@ -21,6 +30,7 @@ export class GraphSnowLogic implements EffectLogic<AnimationMode.Sequence, Pixel
   private points?: PixelPointGraph[];
   private startIndices: readonly number[] = [];
   private openStarts: number[] = [];
+  private accumulates = true;
   private settledSnow = new Float64Array(0);
   private flakes: TravelingFlake[] = [];
   private elapsedMs = 0;
@@ -32,7 +42,11 @@ export class GraphSnowLogic implements EffectLogic<AnimationMode.Sequence, Pixel
 
   renderGlobal(ctx: EffectContextSequence, points: PixelPointGraph[]): RgbFloat[] {
     this.cycleJustCompleted = false;
-    if (points !== this.points || this.settledSnow.length !== ctx.pixelCount) {
+    if (
+      points !== this.points ||
+      this.settledSnow.length !== ctx.pixelCount ||
+      this.accumulates !== this.effect.snow.accumulates
+    ) {
       this.points = points;
       this.startIndices = ctx.graphStartIndices ?? [];
       this.msPerDistanceUnit = REFERENCE_EDGE_DURATION_MS / (ctx.graphMedianEdgeDistance || 1);
@@ -45,6 +59,7 @@ export class GraphSnowLogic implements EffectLogic<AnimationMode.Sequence, Pixel
   }
 
   private resetCycle(pixelCount: number): void {
+    this.accumulates = this.effect.snow.accumulates;
     this.settledSnow = new Float64Array(pixelCount);
     this.flakes = [];
     this.openStarts = [...this.startIndices];
@@ -62,9 +77,12 @@ export class GraphSnowLogic implements EffectLogic<AnimationMode.Sequence, Pixel
 
       if (arrival && arrival.arrivalMs === eventTime) {
         this.flakes.splice(arrivalIndex, 1);
+        if (arrival.to === null) continue;
         // A different flake can fill the destination during this flight.
         const index = this.settledSnow[arrival.to] < FULL_SNOW_WEIGHT ? arrival.to : arrival.from;
-        this.moveOrSettle(points, index, arrival.weight, eventTime);
+        const history =
+          index === arrival.from ? arrival.history : [arrival.from, ...arrival.history].slice(0, MAX_SNOW_TRAIL_LENGTH);
+        this.moveOrSettle(points, index, arrival.weight, eventTime, history);
       } else {
         this.nextSpawnMs += SNOW_SPAWN_INTERVAL_MS;
         if (Math.random() * 100 < this.effect.snow.spawnChance.value) {
@@ -89,12 +107,37 @@ export class GraphSnowLogic implements EffectLogic<AnimationMode.Sequence, Pixel
     return earliest;
   }
 
-  private moveOrSettle(points: PixelPointGraph[], index: number, weight: number, timeMs: number): void {
+  private moveOrSettle(
+    points: PixelPointGraph[],
+    index: number,
+    weight: number,
+    timeMs: number,
+    history: readonly number[] = []
+  ): void {
     if (this.settledSnow[index] >= FULL_SNOW_WEIGHT) return;
     const next = points[index].neighbors.find((neighbor) => this.settledSnow[neighbor.index] < FULL_SNOW_WEIGHT);
     if (next) {
       const duration = Math.max(MIN_EDGE_DURATION_MS, next.distance * this.msPerDistanceUnit);
-      this.flakes.push({ weight, from: index, to: next.index, departureMs: timeMs, arrivalMs: timeMs + duration });
+      this.flakes.push({
+        weight,
+        from: index,
+        to: next.index,
+        history,
+        departureMs: timeMs,
+        arrivalMs: timeMs + duration,
+      });
+      return;
+    }
+
+    if (!this.accumulates) {
+      this.flakes.push({
+        weight,
+        from: index,
+        to: null,
+        history,
+        departureMs: timeMs,
+        arrivalMs: timeMs + REFERENCE_EDGE_DURATION_MS,
+      });
       return;
     }
 
@@ -109,17 +152,26 @@ export class GraphSnowLogic implements EffectLogic<AnimationMode.Sequence, Pixel
   private paintFrame(): RgbFloat[] {
     const levels = this.settledSnow.map((weight) => weight / FULL_SNOW_WEIGHT);
     const sampleMs = this.fadeStartedMs ?? this.elapsedMs;
-    const smooth = this.effect.smooth;
-    for (const { from, to, weight, departureMs, arrivalMs } of this.flakes) {
-      const progress = smooth ? (sampleMs - departureMs) / (arrivalMs - departureMs) : 0;
-      const brightness = MIN_FLAKE_BRIGHTNESS + (1 - MIN_FLAKE_BRIGHTNESS) * (weight / FULL_SNOW_WEIGHT);
+    const { smooth, trailLength } = this.effect.snow;
+    for (const { from, to, history, weight, departureMs, arrivalMs } of this.flakes) {
+      const elapsedFraction = (sampleMs - departureMs) / (arrivalMs - departureMs);
+      const progress = smooth ? elapsedFraction : 0;
+      const level = weight / FULL_SNOW_WEIGHT;
+      const brightness = this.accumulates ? MIN_FLAKE_BRIGHTNESS + (1 - MIN_FLAKE_BRIGHTNESS) * level : level;
       levels[from] += brightness * (1 - progress);
-      levels[to] += brightness * progress;
+      if (to !== null) levels[to] += brightness * progress;
+
+      const trailFade = to === null ? 1 - elapsedFraction : 1;
+      for (let step = 1; step <= Math.min(trailLength, history.length + (to === null ? 0 : 1)); step++) {
+        const strength = brightness * trailFade * getSnowTrailStrength(step, trailLength);
+        const previous = history[step - 1];
+        const next = step === 1 ? from : history[step - 2];
+        if (previous !== undefined) levels[previous] += strength * (1 - progress);
+        levels[next] += strength * progress;
+      }
     }
     const fade = 1 - (this.elapsedMs - sampleMs) / SNOW_FADE_DURATION_MS;
-    return Array.from(levels, (level) => {
-      const brightness = Math.min(level, 1) * fade;
-      return { red: brightness, green: brightness, blue: brightness };
-    });
+    const color = this.effect.snow.color;
+    return Array.from(levels, (level) => lerp(BLACK, color, Math.min(level, 1) * fade));
   }
 }

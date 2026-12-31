@@ -5,12 +5,14 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-28
 
+- **Snow on curtain** and **Snow on graph** now default to endless snowfall. The effect library also offers **Piling snow**, blue **Rain**, and green **Matrix** with five-step fading trails for each layout. These presets start at half speed. Both layouts support stepped and smooth movement, a snow color picker, and a trail preview that follows the selected color.
+- Curtain snowflakes slow down when frames arrive late so they stay visible on each LED as they fall.
 - Fixed grid effects failing to start on 210-LED Twinkly Curtains when the scanned layout misidentifies a drop boundary.
 - Added **Saved effects**, on the device list and the device page, showing the effects stored on a Twinkly device with firmware 2.5.6 or newer (except firmware family D). Select **Play** to play a stored effect; this stops Sparkly’s live output. Delete the newest effect, or all of them with **Delete all** (**Shift+Delete**). The device cannot delete an older effect on its own. Every deletion asks for confirmation.
 - **Send Movie** is now opened with **Save effect to device**, on both the device list and the device page. Nothing is sent until you choose your settings and select **Create and send**.
 - Choose the movie frame rate and length in the send dialog, with quick buttons for common values and **Max**. The default is 30 FPS, or less if the device cannot do that. Effects with an adjustable duration default to 1 minute. Looping effects are measured in cycles, and the dialog shows how long one cycle plays.
 - The send dialog shows the estimated size, playback length, and free space on the device, and warns before a movie that does not fit is sent.
-- Effects without a preset length, such as **Snow on graph**, are rendered as soon as the send dialog opens. The dialog shows the progress and then the real length and size, and sends exactly that recording. Changing the frame rate starts the rendering over.
+- Effects without a preset length, such as **Piling snow on graph**, are rendered as soon as the send dialog opens. The dialog shows the progress and then the real length and size, and sends exactly that recording. Changing the frame rate starts the rendering over.
 - On Twinkly firmware 2.5.6 and newer (except firmware family D), a sent movie is added to the device’s movie library and selected for playback.
 - The **Movie settings** section has been removed from Device. **Sequence length** appears under Auto-rotate effects while movie-length rotation is active, and no longer affects Send Movie.
 - The Estonian interface now says “salvestus” instead of “film”.

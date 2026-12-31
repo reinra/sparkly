@@ -123,6 +123,24 @@
               <path d="M2 5h2.5a3 3 0 0 1 0 6H2m2-2-2 2 2 2m10-8h-2.5a3 3 0 0 0 0 6H14m-2-2 2 2-2 2" />
             {/if}
           </svg>
+        {:else if option.icon?.type === 'snowfall'}
+          <svg
+            class="option-icon geometry-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 3h.1M9 2h.1M12 5h.1M7 6h.1" stroke-width="2" />
+            {#if option.icon.design === 'pile'}
+              <path d="M2 14c2-1 3-4 5-4s3 3 7 4Z" fill="currentColor" fill-opacity=".25" />
+            {:else}
+              <path d="M4 8v5m-2-2 2 2 2-2m6-4v7m-2-2 2 2 2-2" />
+            {/if}
+          </svg>
         {:else if option.icon?.type === 'rotation'}
           <svg class="option-icon geometry-icon" viewBox="0 0 16 16" aria-hidden="true">
             <rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.5" />

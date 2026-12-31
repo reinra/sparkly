@@ -749,10 +749,11 @@ export class DeviceService {
 
   async startMovieRecording(deviceId: string, effectId: string, requestedFps?: number) {
     const { device, effect } = await this.getMovieSource(deviceId, effectId);
-    const { fps, length, speedMultiplier } = await getMovieRenderOptions(device, effect);
+    const renderEffect = effect.clone(effect.id, effect.getName());
+    const { fps, length, speedMultiplier } = await getMovieRenderOptions(device, renderEffect);
     if (length !== 'untilCycleEnds') throw new Error('The length of this movie is known before rendering');
     const frameDelayMs = 1000 / resolveMovieOption(requestedFps, fps);
-    const renderCtx = new DeviceRenderContext(device, effect, { frameDelayMs, speedMultiplier });
+    const renderCtx = new DeviceRenderContext(device, renderEffect, { frameDelayMs, speedMultiplier });
     return { recording_id: this.movieRecordings.start(deviceId, effect, renderCtx, frameDelayMs) };
   }
 
@@ -771,16 +772,20 @@ export class DeviceService {
     settings: { fps?: number; duration_seconds?: number; loop_cycles?: number; recording_id?: string } = {}
   ): Promise<void> {
     const { device, effect } = await this.getMovieSource(deviceId, effectId);
+    const renderEffect = effect.clone(effect.id, effect.getName());
     const exceedsDefaultLimits =
       (settings.duration_seconds ?? 0) > DEFAULT_MOVIE_LENGTH_LIMITS.seconds ||
       (settings.loop_cycles ?? 0) > DEFAULT_MOVIE_LENGTH_LIMITS.cycles;
     const capacity = exceedsDefaultLimits ? await getMovieLibraryCapacity(device) : undefined;
-    const { fps, length, speedMultiplier } = await getMovieRenderOptions(device, effect, capacity?.maxFrames);
+    const { fps, length, speedMultiplier } = await getMovieRenderOptions(device, renderEffect, capacity?.maxFrames);
     const secondsRange = typeof length === 'object' && 'seconds' in length ? length.seconds : undefined;
     const cyclesRange = typeof length === 'object' && 'cycles' in length ? length.cycles : undefined;
     if (settings.duration_seconds !== undefined && !secondsRange)
       throw new Error('This effect has no movie duration setting');
     if (settings.loop_cycles !== undefined && !cyclesRange) throw new Error('This effect has no movie cycle setting');
+    if (settings.recording_id && length !== 'untilCycleEnds') {
+      throw new Error('The rendered movie does not match the selected settings');
+    }
     const sequenceDurationMs = secondsRange
       ? resolveMovieOption(settings.duration_seconds, secondsRange) * 1000 * speedMultiplier
       : 0;
@@ -788,7 +793,7 @@ export class DeviceService {
     const recorded = settings.recording_id
       ? this.movieRecordings.getRecorder(deviceId, settings.recording_id, effect, frameDelayMs)
       : undefined;
-    const renderCtx = new DeviceRenderContext(device, effect, {
+    const renderCtx = new DeviceRenderContext(device, renderEffect, {
       frameDelayMs,
       speedMultiplier,
       loopCycles: cyclesRange ? resolveMovieOption(settings.loop_cycles, cyclesRange) : undefined,

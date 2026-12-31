@@ -103,6 +103,10 @@
       min: { label: 'rangeEndpoint.shortTrail', outline: 'M15 12h4' },
       max: { label: 'rangeEndpoint.longTrail', outline: 'M6 12h.1M9 12h.1M12 12h1m2 0h4' },
     },
+    'snow-trail-length': {
+      min: { label: 'rangeEndpoint.noTrail', outline: '' },
+      max: { label: 'rangeEndpoint.longTrail', outline: '' },
+    },
   };
 
   let { design, end }: { design: RangeEndpointIcons; end: 'min' | 'max' } = $props();
@@ -119,7 +123,18 @@
     {#if design === 'gamma-curve'}
       <path d="M4 4v16h16" opacity=".55" stroke="currentColor" />
     {/if}
-    <path d={glyph.outline} stroke="currentColor" />
+    {#if design === 'snow-trail-length'}
+      <g fill="var(--track-color, currentColor)" stroke="currentColor" stroke-width=".75">
+        {#if end === 'max'}
+          <circle cx="4" cy="12" r="1" opacity=".3" />
+          <circle cx="8" cy="12" r="1.25" opacity=".5" />
+          <circle cx="12" cy="12" r="1.5" opacity=".7" />
+        {/if}
+        <circle cx={end === 'min' ? 12 : 18} cy="12" r="2.75" />
+      </g>
+    {:else}
+      <path d={glyph.outline} stroke="currentColor" />
+    {/if}
   </svg>
 </span>
 

@@ -11,11 +11,12 @@
     value: number;
     warning?: string;
     stepColors?: (string | undefined)[];
+    trackColor?: string;
     onchange: (value: number) => void;
     onregister?: (element: HTMLElement | null) => void;
   }
 
-  let { param, value, warning, stepColors, onchange, onregister }: Props = $props();
+  let { param, value, warning, stepColors, trackColor, onchange, onregister }: Props = $props();
 
   const percentOnTrack = (value: number, min: number, max: number) =>
     max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
@@ -23,6 +24,8 @@
   let step = $derived(param.step || 1);
   let presentation = $derived(param.presentation);
   let track = $derived(presentation?.track);
+  let snowTrail = $derived(presentation?.endpointIcons === 'snow-trail-length');
+  let noTrail = $derived(snowTrail && value === 0);
   let displayScale = $derived(track === RangeTrack.HUE ? 360 : 1);
   let unit = $derived(track === RangeTrack.HUE ? '°' : param.unit);
   let displayValue = $derived(scaleValue(value, displayScale));
@@ -91,14 +94,21 @@
           if (event.key === 'Enter') event.currentTarget.blur();
         }}
       />
-      {#if unit}<span aria-hidden="true">{unit}</span>{/if}
+      {#if noTrail}
+        <span>{t('rangeEndpoint.noTrail')}</span>
+      {:else if unit}
+        <span aria-hidden="true">{unit}</span>
+      {/if}
     </div>
   </div>
   <div
     class="range-control"
     class:colored-steps={coloredSteps}
+    class:snow-trail={snowTrail}
+    class:no-trail={noTrail}
     data-track={track}
     style:--fill={`${fill}%`}
+    style:--track-color={trackColor}
     style:--thumb-color={coloredSteps ? stepColors?.[activeStep] : undefined}
   >
     {#if presentation?.endpointIcons}
@@ -147,7 +157,7 @@
         max={param.max}
         {step}
         {value}
-        aria-valuetext={unit ? formatValue(displayValue, unit) : undefined}
+        aria-valuetext={noTrail ? t('rangeEndpoint.noTrail') : unit ? formatValue(displayValue, unit) : undefined}
         aria-describedby={warning ? `${param.id}-description ${param.id}-warning` : `${param.id}-description`}
         oninput={handleInput}
       />
@@ -263,13 +273,17 @@
   }
 
   .range-control[data-track='trail'] {
-    --thumb-color: var(--color-info);
+    --thumb-color: var(--track-color, var(--color-info));
     --track-background: linear-gradient(
       to right,
-      color-mix(in srgb, var(--color-info) 16%, var(--color-range-track)),
-      var(--color-info) var(--fill),
+      color-mix(in srgb, var(--thumb-color) 16%, var(--color-range-track)),
+      var(--thumb-color) var(--fill),
       var(--color-range-track) var(--fill)
     );
+  }
+
+  .range-control.snow-trail.no-trail {
+    --track-background: var(--color-range-track);
   }
 
   .range-control.colored-steps {

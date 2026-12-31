@@ -380,6 +380,7 @@
   "rangeEndpoint.moreTimeBetweenSwitches": "Pikem aeg vahetuste vahel",
   "rangeEndpoint.noDarkAreas": "Musti alasid pole",
   "rangeEndpoint.noNewRaindrops": "Uusi vihmapiisku ei teki",
+  "rangeEndpoint.noTrail": "Sabata",
   "rangeEndpoint.noTwinkling": "Vilkumiseta",
   "rangeEndpoint.oneLedPerPixel": "Üks LED piksli kohta",
   "rangeEndpoint.oneMovieLoop": "Üks kordus salvestuses",
