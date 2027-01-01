@@ -503,6 +503,26 @@
     "text": "Type:",
     "context": "Used as visible interface text in the DeviceCard component."
   },
+  "deviceCard.virtual": {
+    "text": "Virtual",
+    "context": "Label under the name of a simulated device on a device card."
+  },
+  "deviceIcon.curtain": {
+    "text": "Light curtain",
+    "context": "Accessible label and tooltip for the curtain-shaped device icon."
+  },
+  "deviceIcon.festoon": {
+    "text": "Festoon lights",
+    "context": "Accessible label and tooltip for the icon showing a string of large bulbs."
+  },
+  "deviceIcon.generic": {
+    "text": "Unknown light type",
+    "context": "Accessible label and tooltip for a light device whose type is not recognized or is not known yet."
+  },
+  "deviceIcon.string": {
+    "text": "LED string",
+    "context": "Accessible label and tooltip for the device icon showing a wire with small LEDs."
+  },
   "deviceError.alreadyConfigured": {
     "text": "A device with this IP address is already configured.",
     "context": "Shown when the address supplied when adding a device matches an existing device."

@@ -342,9 +342,14 @@ export const ConnectionStatus = {
   CONNECTING: DeviceConnectionStatusSchema.Values.connecting,
 } as const;
 
+const DeviceIconSchema = z.enum(['string', 'curtain', 'festoon', 'generic']);
+export type DeviceIcon = z.infer<typeof DeviceIconSchema>;
+
 const DeviceInfoResponseSchema = z.object({
   id: z.string(),
   alias: z.string(),
+  /** Icon key for the device's physical form. */
+  deviceIcon: DeviceIconSchema,
   ip: z.string().ip().optional(),
   capabilities: z.object({
     modes: z.array(z.string()),

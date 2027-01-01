@@ -19,6 +19,7 @@ import {
   DeviceErrorCode,
   type AddDeviceResponse,
   type DeviceDebugResponse,
+  type DeviceIcon,
   type DeviceInfo,
   type DevicePreviewLayout,
   type DiscoveredDevice,
@@ -42,6 +43,7 @@ import { logger, logError } from './logger';
 import { DeviceUnreachableError } from './deviceClient/ApiClient';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
+import { TwinklyLedType } from './deviceClient/TwinklyLedType';
 import {
   createLiveEffectTarget,
   createMovieTarget,
@@ -167,6 +169,16 @@ export interface EffectSummary {
   canDelete: boolean;
   pointType: PixelPointType;
   classification: EffectClassification;
+}
+
+const deviceIcons: Partial<Record<number, DeviceIcon>> = {
+  [TwinklyLedType.String]: 'string',
+  [TwinklyLedType.Curtain]: 'curtain',
+  [TwinklyLedType.Festoon]: 'festoon',
+};
+
+function getDeviceIcon(ledType: number | undefined): DeviceIcon {
+  return ledType === undefined ? 'generic' : (deviceIcons[ledType] ?? 'generic');
 }
 
 export interface InfoResult {
@@ -330,6 +342,7 @@ export class DeviceService {
         deviceList.push({
           id: device.id,
           alias: device.alias,
+          deviceIcon: getDeviceIcon(device.ledType),
           ip: device.driver.getIp(),
           capabilities: device.capabilities,
           connectionStatus: device.connectionStatus,
@@ -370,6 +383,7 @@ export class DeviceService {
       deviceList.push({
         id: device.id,
         alias: device.alias,
+        deviceIcon: getDeviceIcon(device.ledType),
         ip: device.driver.getIp(),
         capabilities: device.capabilities,
         connectionStatus: device.connectionStatus,

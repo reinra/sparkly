@@ -353,7 +353,7 @@ export class DeviceHelper {
     return this.driver.getIp() ?? this.id;
   }
 
-  private get ledType(): number | undefined {
+  get ledType(): number | undefined {
     return this.driver.ledType ?? this.gestaltCache?.led_type;
   }
 

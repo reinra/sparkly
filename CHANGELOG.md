@@ -5,6 +5,7 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-28
 
+- Device cards show icons for LED strings, light curtains, and festoon lights. Virtual devices are labeled below their names.
 - Restarting the development server restarts live effects with their saved settings. Effects on offline devices start when the devices reconnect. Paused and stopped effects stay stopped.
 - The toolbar uses a flag button to switch between English and Estonian. Toolbar icons sit closer together on phones.
 - Device cards on phones use more of the screen width, and effect action buttons stay inside their card.

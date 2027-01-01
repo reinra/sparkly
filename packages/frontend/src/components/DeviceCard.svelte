@@ -4,6 +4,7 @@
   import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
   import { handleApiUpdate } from '../utils/ApiHelper';
   import DevicePlaybackControl from './DevicePlaybackControl.svelte';
+  import DeviceTypeIcon from './DeviceTypeIcon.svelte';
   import OpenDevicePreviewLink from './OpenDevicePreviewLink.svelte';
   import SavedEffectsLink from './SavedEffectsLink.svelte';
   import SendMovieDialog from './SendMovieDialog.svelte';
@@ -131,7 +132,13 @@
 <div class="device-card" class:device-offline={isOffline} class:device-connecting={isConnecting}>
   <div class="device-header">
     <div class="device-header-top">
-      <h3 class="device-title"><a href="/devices/{device.id}">{device.alias}</a></h3>
+      <DeviceTypeIcon icon={device.deviceIcon} />
+      <div class="device-heading">
+        <h3 class="device-title"><a href="/devices/{device.id}">{device.alias}</a></h3>
+        {#if device.capabilities.virtualOutput}
+          <span class="virtual-label">{t('deviceCard.virtual')}</span>
+        {/if}
+      </div>
       <button class="remove-icon-button" onclick={() => (showRemoveDialog = true)} title={t('deviceCard.removeDevice')}>
         &#10005;
       </button>
@@ -376,7 +383,18 @@
   .device-header-top {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: 0.625rem;
+  }
+
+  .device-heading {
+    flex: 1;
+    align-self: center;
+    min-width: 0;
+  }
+
+  .virtual-label {
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
   }
 
   .device-header-status {
@@ -394,8 +412,6 @@
 
   .device-title {
     font-weight: 600;
-    flex: 1;
-    min-width: 0;
     word-break: break-word;
   }
 
