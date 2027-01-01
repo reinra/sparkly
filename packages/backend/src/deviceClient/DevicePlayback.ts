@@ -6,6 +6,7 @@ import type { LiveEffectTarget } from '../render/EffectLauncher';
 import type { MovieInstallRequest } from '../render/FrameOutputStream';
 import { withTemporaryMovieFile, type MovieFile } from '../render/MovieFile';
 import { createBufferedMovieTarget, type MovieTarget } from '../render/MovieTarget';
+import { MovieEntryRejectedError } from './ApiClient';
 import type { DeviceDriver } from './DeviceDriver';
 
 const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
@@ -72,7 +73,24 @@ interface DeviceMovieTarget extends MovieTarget {
   dispose?(): void;
 }
 
-export class MovieLibraryUploadError extends Error {}
+export class MovieLibraryUploadError extends Error {
+  constructor(
+    message: string,
+    readonly entryExists: boolean,
+    readonly cause: unknown
+  ) {
+    super(message);
+  }
+}
+
+export class MovieSlotsFullError extends Error {
+  constructor(
+    readonly limit: number,
+    readonly cause?: unknown
+  ) {
+    super(`All ${limit} movie slots are occupied`);
+  }
+}
 
 export class MovieCapacityError extends Error {
   constructor(
@@ -120,6 +138,7 @@ export function createMovieTarget(
         await device.setMode('rt', signal);
         return;
       }
+      ensureMovieSlotAvailable(capacity.movieSlots);
       const fps = Math.max(1, Math.floor(1000 / frameDelayMs + 1e-9));
       library = { fps, availableFrames: capacity.availableFrames };
       return 1000 / fps;
@@ -168,7 +187,20 @@ export async function getMovieLibraryCapacity(device: DeviceHelper, signal?: Abo
   const library = await driver.listMovies();
   signal?.throwIfAborted();
   if (!library) throw new Error(`Firmware ${version} did not expose a movie library`);
-  return { availableFrames: library.available_frames, maxFrames: library.max_capacity };
+  return {
+    availableFrames: library.available_frames,
+    maxFrames: library.max_capacity,
+    movieSlots: getMovieSlots(library),
+  };
+}
+
+export function getMovieSlots({ max, movies }: { max?: number; movies: readonly unknown[] }) {
+  if (max === undefined || !Number.isSafeInteger(max) || max <= 0) return;
+  return { used: movies.length, limit: max };
+}
+
+function ensureMovieSlotAvailable(slots: ReturnType<typeof getMovieSlots>, cause?: unknown): void {
+  if (slots && slots.used >= slots.limit) throw new MovieSlotsFullError(slots.limit, cause);
 }
 
 function ensureMovieCapacity(frameCount: number, availableFrames: number, cutOff?: boolean): void {
@@ -217,6 +249,7 @@ async function uploadLibraryMovie(
   const library = await driver.listMovies();
   signal.throwIfAborted();
   if (!library) throw new Error('The controller movie library is unavailable');
+  ensureMovieSlotAvailable(getMovieSlots(library));
   ensureMovieCapacity(frameCount, library.available_frames);
 
   const uuid = randomUUID();
@@ -249,22 +282,27 @@ async function uploadLibraryMovie(
     }
     await driver.setCurrentMovie(saved.id);
   } catch (error) {
-    let detail = 'The movie library could not be checked';
+    let latest: typeof library | null = null;
     try {
-      const latest = await driver.listMovies();
-      if (latest) {
-        detail = latest.movies.some((entry) => entry.unique_id.toLowerCase() === uuid)
-          ? 'The controller lists the new movie entry'
-          : 'The controller does not list the new movie entry';
-      }
+      latest = await driver.listMovies();
     } catch (readError) {
       logger.withMetadata({ uuid, readError }).debug('Could not refresh the movie library after upload');
+    }
+    const entryExists = latest?.movies.some((entry) => entry.unique_id.toLowerCase() === uuid) ?? false;
+    if (!signal.aborted && error instanceof MovieEntryRejectedError && latest && !entryExists) {
+      ensureMovieSlotAvailable(getMovieSlots(latest), error);
+    }
+    let detail = 'The movie library could not be checked';
+    if (latest) {
+      detail = entryExists
+        ? 'The controller lists the new movie entry'
+        : 'The controller does not list the new movie entry';
     }
     const message = signal.aborted
       ? 'Movie task was cancelled'
       : error instanceof Error
         ? error.message
         : String(error);
-    throw new MovieLibraryUploadError(`${message}. ${detail}.`);
+    throw new MovieLibraryUploadError(`${message}. ${detail}.`, entryExists, error);
   }
 }

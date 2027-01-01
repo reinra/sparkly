@@ -32,11 +32,24 @@ const MOVIE_COMMAND_TIMEOUT_MS = 15_000;
 const NETWORK_ERROR_KEYWORDS = [
   'fetch failed',
   'econnrefused',
+  'econnreset',
   'etimedout',
   'enotfound',
   'enetunreach',
   'ehostunreach',
+  'socket hang up',
 ];
+
+function isNetworkError(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  const message = error.message.toLowerCase();
+  return (
+    error.name === 'TimeoutError' ||
+    message.includes('aborted') ||
+    message.includes('timed out') ||
+    NETWORK_ERROR_KEYWORDS.some((keyword) => message.includes(keyword))
+  );
+}
 
 function expect200(response: { status: number }): asserts response is { status: 200 } {
   if (response.status !== 200) {
@@ -68,6 +81,12 @@ export class DeviceUnreachableError extends Error {
     );
     this.name = 'DeviceUnreachableError';
     this.cause = cause;
+  }
+}
+
+export class MovieEntryRejectedError extends Error {
+  constructor() {
+    super('The controller refused to create a movie entry (HTTP 406)');
   }
 }
 
@@ -136,12 +155,7 @@ export class TwinklyApiClient implements DeviceDriver {
       });
     } catch (error) {
       // Wrap network errors with DeviceUnreachableError
-      if (error instanceof Error) {
-        const message = error.message.toLowerCase();
-        if (message.includes('aborted') || NETWORK_ERROR_KEYWORDS.some((keyword) => message.includes(keyword))) {
-          throw new DeviceUnreachableError(this.ip, error);
-        }
-      }
+      if (isNetworkError(error)) throw new DeviceUnreachableError(this.ip, error);
       throw error;
     }
   }
@@ -178,12 +192,7 @@ export class TwinklyApiClient implements DeviceDriver {
       });
     } catch (error) {
       signal.throwIfAborted();
-      if (error instanceof Error) {
-        const message = error.message.toLowerCase();
-        if (message.includes('aborted') || NETWORK_ERROR_KEYWORDS.some((keyword) => message.includes(keyword))) {
-          throw new DeviceUnreachableError(this.ip, error);
-        }
-      }
+      if (isNetworkError(error)) throw new DeviceUnreachableError(this.ip, error);
       throw error;
     }
   }
@@ -446,6 +455,7 @@ export class TwinklyApiClient implements DeviceDriver {
   async createMovieEntry(body: CreateMovieEntryRequest): Promise<void> {
     await this.ensureAuthenticated();
     const response = await this.client.createMovieEntry({ body, fetchOptions: movieCommandTimeout() });
+    if (response.status === 406) throw new MovieEntryRejectedError();
     expect200(response);
     expect1000(response.body);
   }

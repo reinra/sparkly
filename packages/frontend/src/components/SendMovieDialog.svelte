@@ -2,6 +2,7 @@
   import { useI18n } from '$lib/i18n/i18n.svelte';
 
   import { backendClient } from '../FrontendApiClient';
+  import SavedEffectsLink from './SavedEffectsLink.svelte';
   import { formatBytes } from '../utils/FormatBytes';
   import { formatMovieDuration } from '../utils/MovieDuration';
   import {
@@ -45,6 +46,7 @@
   let starting = $state(false);
   let monitoring = $state(false);
   let statusLoaded = $state(false);
+  let loadingOptions = $state(false);
   let optionsError = $state('');
   let submitError = $state('');
   let refreshOptions = $state(0);
@@ -65,12 +67,14 @@
   });
 
   async function loadOptions(query: { device_id: string; effect_id: string }, signal: AbortSignal, initial: boolean) {
+    loadingOptions = true;
     optionsError = '';
     try {
       const response = await backendClient.getMovieOptions({ query, fetchOptions: { signal } });
       if (signal.aborted) return;
       if (response.status !== 200) {
-        optionsError = getResponseError(response.body, t('sendMovieDialog.optionsFailed'));
+        optionsError =
+          response.status === 503 ? t('sendMovieDialog.deviceUnreachable') : t('sendMovieDialog.optionsFailed');
         return;
       }
       const needsDefaults = initial || options === null;
@@ -90,6 +94,8 @@
       }
     } catch {
       if (!signal.aborted) optionsError = t('sendMovieDialog.optionsFailed');
+    } finally {
+      if (!signal.aborted) loadingOptions = false;
     }
   }
 
@@ -156,6 +162,10 @@
         (length !== undefined && Number.isInteger(length) && length >= lengthRange.min && length <= lengthRange.max))
   );
   let untilCycleEnds = $derived(lengthOptions === 'untilCycleEnds');
+  let availableFrames = $derived(options?.availableFrames ?? null);
+  let movieSlots = $derived(options?.movieSlots);
+  let slotsFull = $derived(movieSlots !== undefined && movieSlots.used >= movieSlots.limit);
+  let memoryFull = $derived(availableFrames === 0);
   // The recording matches the current settings only while its frame rate does.
   let currentRecording = $derived(recording?.fps === fps ? recording : null);
   let recordedFrames = $derived(currentRecording?.status === 'ready' ? currentRecording.framesRendered : null);
@@ -163,7 +173,7 @@
   // Effects of unknown length are rendered as soon as the dialog opens, to measure them.
   $effect(() => {
     void restartRecording;
-    if (!effectId || !untilCycleEnds || !validFps || fps === undefined) return;
+    if (!effectId || !untilCycleEnds || !validFps || fps === undefined || slotsFull || memoryFull) return;
     const query = { device_id: deviceId, effect_id: effectId, fps };
     const request = new AbortController();
     let timer = setTimeout(start, RECORDING_DELAY_MS);
@@ -225,7 +235,6 @@
     if (typeof lengthOptions !== 'object' || length === undefined) return null;
     return getMovieFrameCount('seconds' in lengthOptions ? length : length * lengthOptions.secondsPerCycle, fps);
   });
-  let availableFrames = $derived(options?.availableFrames ?? null);
   let maxFittingLength = $derived.by(() => {
     if (!lengthRange || !validFps || fps === undefined || availableFrames === null) return null;
     const fitting = getMaxFittingMovieLength(availableFrames, fps, secondsPerUnit, lengthRange.max);
@@ -241,7 +250,14 @@
     if (!frames || !availableFrames) return null;
     return Math.ceil((frames * 100) / availableFrames);
   });
-  let canSend = $derived(validSettings && !exceedsCapacity && (!untilCycleEnds || recordedFrames !== null));
+  let canSend = $derived(
+    validSettings &&
+      !loadingOptions &&
+      !optionsError &&
+      !slotsFull &&
+      !exceedsCapacity &&
+      (!untilCycleEnds || recordedFrames !== null)
+  );
 
   function clearSendError() {
     if (task?.status === 'error') task = null;
@@ -277,7 +293,11 @@
         },
       });
       if (response.status === 200) monitoring = true;
-      else submitError = getResponseError(response.body, t('sendMovieDialog.sendFailed'));
+      else {
+        submitError =
+          response.status === 503 ? t('sendMovieDialog.deviceUnreachable') : t('sendMovieDialog.sendFailed');
+        refreshOptions += 1;
+      }
     } catch {
       submitError = t('sendMovieDialog.sendFailed');
     } finally {
@@ -481,7 +501,7 @@
                   {t('sendMovieDialog.playbackDuration', { duration: formatMovieDuration(predictedFrames, fps) })}
                 </div>
               {/if}
-            {:else if validSettings && !recordingError}
+            {:else if validSettings && !recordingError && !slotsFull && !memoryFull}
               <div class="rendering">
                 <span class="status-icon spinning">&#9881;</span>
                 {t('sendMovieDialog.renderingProgress', {
@@ -515,7 +535,19 @@
                 {/if}
               </div>
             {/if}
-            {#if exceedsCapacity}
+            {#if movieSlots}
+              <div>{t('savedEffects.movieSlots', movieSlots)}</div>
+            {/if}
+            {#if slotsFull || memoryFull}
+              {#if task?.status !== 'error'}
+                <div class="capacity-error" role="alert">
+                  {slotsFull && movieSlots
+                    ? t('sendMovieDialog.slotsFull', { limit: movieSlots.limit })
+                    : t('sendMovieDialog.memoryFull')}
+                </div>
+              {/if}
+              <div><SavedEffectsLink {deviceId} /></div>
+            {:else if exceedsCapacity}
               <div class="capacity-error">{t('sendMovieDialog.exceedsCapacity')}</div>
             {/if}
           </div>
@@ -534,16 +566,18 @@
       {/if}
       {#if optionsError || submitError || task?.status === 'error'}
         <div class="error-message" role="alert">
-          {optionsError || submitError || task?.error || t('sendMovieDialog.sendFailed')}
+          {submitError || task?.error || optionsError || t('sendMovieDialog.sendFailed')}
         </div>
       {/if}
-      {#if optionsError && !options}
+      {#if optionsError || slotsFull || memoryFull}
         <button
           type="button"
           class="secondary-button"
+          disabled={loadingOptions}
           onclick={() => {
+            clearSendError();
             refreshOptions += 1;
-          }}>{t('sendMovieDialog.retryEstimate')}</button
+          }}>{t(slotsFull || memoryFull ? 'sendMovieDialog.refreshStorage' : 'sendMovieDialog.retryEstimate')}</button
         >
       {/if}
     {:else if task}
@@ -589,7 +623,7 @@
       {/if}
 
       {#if task.status === 'error'}
-        <div class="error-message">{task.error || t('sendMovieDialog.sendFailed')}</div>
+        <div class="error-message" role="alert">{task.error || t('sendMovieDialog.sendFailed')}</div>
       {/if}
     {:else}
       <div class="status-row">

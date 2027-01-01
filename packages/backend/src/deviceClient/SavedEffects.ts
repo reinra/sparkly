@@ -1,7 +1,7 @@
 import type { SavedEffectsResponse } from '@sparkly/common';
 import { LedType } from '../color/Color8bit';
 import type { DeviceHelper } from '../DeviceHelper';
-import { getMovieLibraryCapacity, withMovieLibraryLock } from './DevicePlayback';
+import { getMovieLibraryCapacity, getMovieSlots, withMovieLibraryLock } from './DevicePlayback';
 import type { DeviceDriver } from './DeviceDriver';
 import type { DeviceModeType } from './ApiClient';
 
@@ -26,6 +26,7 @@ export async function getSavedEffects(device: DeviceHelper): Promise<SavedEffect
       playing: id === playing,
       inPlaylist: playlist.has(unique_id.toLowerCase()),
     })),
+    movieSlots: getMovieSlots(library),
     availableFrames: library.available_frames,
     maxFrames: library.max_capacity,
     bytesPerFrame: number_of_led * (led_profile === LedType.RGB ? 3 : 4),

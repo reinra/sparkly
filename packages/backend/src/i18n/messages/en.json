@@ -1303,6 +1303,30 @@
     "text": "The movie needs at least {required} frames, but the controller has room for only {available} more.",
     "context": "Shown when trying to send a movie that is too large for the available device storage. Required and available are frame counts."
   },
+  "movieUpload.slotsFull": {
+    "text": "All {limit} effect slots are full. Delete the newest saved effect to free a slot.",
+    "context": "The controller has reached its limit on the number of saved effects."
+  },
+  "movieUpload.memoryFull": {
+    "text": "The device has no space for more frames. Delete the newest saved effect to free space.",
+    "context": "The controller has run out of frame storage."
+  },
+  "movieUpload.deviceUnreachable": {
+    "text": "Could not reach the device. Check its power and network connection, then try again.",
+    "context": "A device connection failed while sending an effect."
+  },
+  "movieUpload.incompleteEntry": {
+    "text": "Sending did not finish, but the device already added an entry. Check Saved Effects before trying again.",
+    "context": "A new library entry remains after an upload error or cancellation."
+  },
+  "movieUpload.cancelled": {
+    "text": "Sending was cancelled.",
+    "context": "An effect send was cancelled."
+  },
+  "movieUpload.failed": {
+    "text": "Could not send the effect to the device.",
+    "context": "An effect send failed without a confirmed user-actionable cause."
+  },
   "units.cycles": {
     "text": "cycles",
     "context": "Unit after the number of effect cycles to render into a movie."

@@ -367,7 +367,7 @@ export const apiContract = c.router({
     path: '/xled/v1/movies/new',
     headers: authHeaders,
     body: CreateMovieEntrySchema,
-    responses: { 200: BasicResponseSchema },
+    responses: { 200: BasicResponseSchema, 406: c.type<unknown>() },
   },
   postLibraryMovieFull: {
     method: 'POST',

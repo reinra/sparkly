@@ -382,6 +382,9 @@ const GetInfoResponseSchema = z.object({
   ),
 });
 
+/** Occupied slots and maximum slot count, when reported by the controller. */
+const MovieSlotsSchema = z.object({ used: z.number().int().nonnegative(), limit: z.number().int().positive() });
+
 const SavedEffectsResponseSchema = z.object({
   /** False when the firmware has no movie library. */
   supported: z.boolean(),
@@ -398,6 +401,7 @@ const SavedEffectsResponseSchema = z.object({
       inPlaylist: z.boolean(),
     })
   ),
+  movieSlots: MovieSlotsSchema.optional(),
   availableFrames: z.number(),
   maxFrames: z.number(),
   /** Size of one frame on this device, for showing the capacity in bytes. */
@@ -553,6 +557,7 @@ const MovieOptionsResponseSchema = z.object({
     z.object({ cycles: MovieOptionRangeSchema, secondsPerCycle: z.number().positive() }),
   ]),
   availableFrames: z.number().nullable(),
+  movieSlots: MovieSlotsSchema.optional(),
   bytesPerFrame: z.number().positive(),
 });
 
@@ -1075,7 +1080,7 @@ export const backendApiContract = c.router({
     method: 'GET',
     path: '/api/sendMovie/options',
     query: SendMovieRequestSchema.pick({ device_id: true, effect_id: true }),
-    responses: { 200: MovieOptionsResponseSchema, 500: ErrorResponseSchema },
+    responses: { 200: MovieOptionsResponseSchema, 500: ErrorResponseSchema, 503: ErrorResponseSchema },
   },
   sendMovie: {
     method: 'POST',
@@ -1084,6 +1089,7 @@ export const backendApiContract = c.router({
     responses: {
       200: GenericSuccessResponseSchema,
       500: ErrorResponseSchema,
+      503: ErrorResponseSchema,
     },
   },
   /** Starts rendering an effect whose length is only known after its cycle ends. */

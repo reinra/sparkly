@@ -17,18 +17,22 @@ export async function startMovieController({
   version,
   family = 'F',
   capacity = 40,
+  movieLimit,
   uploadCode = 1000,
   alternateSelection = false,
   beforeUploadResponse,
   beforeCreateResponse,
+  beforeCreate,
 }: {
   version: string;
   family?: string;
   capacity?: number;
+  movieLimit?: number;
   uploadCode?: number;
   alternateSelection?: boolean;
   beforeUploadResponse?: () => Promise<void>;
   beforeCreateResponse?: () => Promise<void>;
+  beforeCreate?: () => number | void;
 }) {
   const movies = [{ ...existingMovie }];
   const playlist: { unique_id: string; duration: number }[] = [];
@@ -89,6 +93,7 @@ export async function startMovieController({
         movies,
         available_frames: capacity - reservedFrames - movies.reduce((used, movie) => used + movie.frames_number, 0),
         max_capacity: capacity,
+        max: movieLimit,
       });
     }
     try {
@@ -99,10 +104,14 @@ export async function startMovieController({
         request.headers['content-type'] === 'application/octet-stream' ? bytes : JSON.parse(bytes.toString());
       writes.push({ path, body, contentLength: request.headers['content-length'] });
       switch (path) {
-        case '/xled/v1/movies/new':
+        case '/xled/v1/movies/new': {
+          const status = beforeCreate?.();
+          if (status !== undefined) return send({ code: 1104 }, status);
+          if (movieLimit !== undefined && movies.length >= movieLimit) return send({ code: 1104 }, 406);
           movies.push({ ...(body as CreateMovieEntryRequest), id: movies.length });
           await beforeCreateResponse?.();
           return send({ code: 1000 });
+        }
         case '/xled/v1/movies/full':
           await beforeUploadResponse?.();
           return send({ code: uploadCode });
@@ -125,7 +134,7 @@ export async function startMovieController({
           return send({ code: 1104 }, 404);
       }
     } catch (error) {
-      if (!request.destroyed) response.destroy(error instanceof Error ? error : undefined);
+      if (!response.destroyed) response.destroy(error instanceof Error ? error : undefined);
     }
   });
   server.listen(0, '127.0.0.1');

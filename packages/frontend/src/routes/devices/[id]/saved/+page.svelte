@@ -130,6 +130,10 @@
     <p class="status">{t('savedEffects.unsupported')}</p>
   {:else if library}
     <p class="status">
+      {library.movieSlots
+        ? t('savedEffects.movieSlots', library.movieSlots)
+        : t('savedEffects.count', { count: effects.length })}
+      <br />
       {t('savedEffects.memory', {
         total: formatBytes(library.maxFrames * library.bytesPerFrame),
         used: formatBytes((library.maxFrames - library.availableFrames) * library.bytesPerFrame),

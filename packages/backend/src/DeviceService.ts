@@ -39,6 +39,7 @@ import {
   type MovieRenderProgress,
 } from './render/EffectLauncher';
 import { logger, logError } from './logger';
+import { DeviceUnreachableError } from './deviceClient/ApiClient';
 import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { DEVICE_MODES } from './deviceClient/DeviceModes';
 import {
@@ -47,6 +48,7 @@ import {
   getMovieLibraryCapacity,
   MovieCapacityError,
   MovieLibraryUploadError,
+  MovieSlotsFullError,
   type MovieUploadProgress,
 } from './deviceClient/DevicePlayback';
 import { DeviceRenderContext } from './deviceClient/DeviceRenderContext';
@@ -77,6 +79,7 @@ import type { ParameterValue } from './EffectParameters';
 import {
   startMovieTask,
   getMovieTaskProgress,
+  type MovieTaskProgress,
   updateMovieTask,
   completeMovieTask,
   failMovieTask,
@@ -90,7 +93,32 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const MOVIE_CANCELLED = 'Movie task was cancelled.';
+const MOVIE_CANCELLED = { key: 'movieUpload.cancelled', params: {} } as const;
+
+function getMovieTaskError(error: unknown, aborted: boolean): NonNullable<MovieTaskProgress['error']> {
+  if (error instanceof MovieLibraryUploadError && error.entryExists) {
+    return { key: 'movieUpload.incompleteEntry', params: {} };
+  }
+  if (aborted) return MOVIE_CANCELLED;
+  if (error instanceof MovieSlotsFullError) {
+    return { key: 'movieUpload.slotsFull', params: { limit: error.limit } };
+  }
+  if (error instanceof MovieCapacityError) {
+    if (error.availableFrames === 0) return { key: 'movieUpload.memoryFull', params: {} };
+    if (error.cutOff) return { key: 'movieUpload.cycleTooLong', params: { available: error.availableFrames } };
+    return {
+      key: 'movieUpload.capacity',
+      params: { required: error.requiredFrames, available: error.availableFrames },
+    };
+  }
+  if (
+    error instanceof DeviceUnreachableError ||
+    (error instanceof MovieLibraryUploadError && error.cause instanceof DeviceUnreachableError)
+  ) {
+    return { key: 'movieUpload.deviceUnreachable', params: {} };
+  }
+  return { key: 'movieUpload.failed', params: {} };
+}
 
 function mapRgbFrame(bytes: Buffer, mapLedIndex: (index: number) => number): Buffer {
   const mapped = Buffer.alloc(bytes.length);
@@ -744,7 +772,13 @@ export class DeviceService {
     const { device, effect } = await this.getMovieSource(deviceId, effectId);
     const capacity = await getMovieLibraryCapacity(device);
     const { fps, length, bytesPerFrame } = await getMovieRenderOptions(device, effect, capacity?.maxFrames);
-    return { fps, length, bytesPerFrame, availableFrames: capacity?.availableFrames ?? null };
+    return {
+      fps,
+      length,
+      bytesPerFrame,
+      availableFrames: capacity?.availableFrames ?? null,
+      movieSlots: capacity?.movieSlots,
+    };
   }
 
   async startMovieRecording(deviceId: string, effectId: string, requestedFps?: number) {
@@ -861,22 +895,7 @@ export class DeviceService {
           if (playsLocally) markDirty();
           completeMovieTask(task, frameCount, effectDurationMs);
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : 'Unknown error';
-          if (signal.aborted && !(error instanceof MovieLibraryUploadError)) {
-            failMovieTask(task, MOVIE_CANCELLED);
-          } else if (error instanceof MovieCapacityError && error.cutOff) {
-            failMovieTask(task, {
-              key: 'movieUpload.cycleTooLong',
-              params: { available: error.availableFrames },
-            });
-          } else if (error instanceof MovieCapacityError) {
-            failMovieTask(task, {
-              key: 'movieUpload.capacity',
-              params: { required: error.requiredFrames, available: error.availableFrames },
-            });
-          } else {
-            failMovieTask(task, message);
-          }
+          failMovieTask(task, getMovieTaskError(error, signal.aborted));
           throw error;
         } finally {
           dispose();

@@ -4,8 +4,8 @@ import { DeviceHelper } from '../src/DeviceHelper';
 import { deleteSavedEffects, getSavedEffects, playSavedEffect } from '../src/deviceClient/SavedEffects';
 import { startMovieController } from './fixtures/MovieController';
 
-async function setup(t: TestContext, version = '2.9.1') {
-  const controller = await startMovieController({ version });
+async function setup(t: TestContext, version = '2.9.1', movieLimit?: number) {
+  const controller = await startMovieController({ version, movieLimit });
   t.after(() => controller.close());
   for (const [id, name] of ['Second', 'Third'].entries()) {
     controller.movies.push({ ...controller.movies[0], id: id + 1, name, unique_id: `movie-${id + 1}` });
@@ -16,13 +16,14 @@ async function setup(t: TestContext, version = '2.9.1') {
   return { controller, device, ids, names };
 }
 
-test('Saved effects are listed with the playing and playlist effects marked', async (t) => {
-  const { controller, device, ids } = await setup(t);
+test('Saved effects include slot usage and mark the playing and playlist effects', async (t) => {
+  const { controller, device, ids } = await setup(t, '2.9.1', 55);
   controller.select(1, 'movie');
   controller.playlist.push({ unique_id: ids[2].toUpperCase(), duration: 10 });
 
   const result = await getSavedEffects(device);
   assert.equal(result.supported, true);
+  assert.deepEqual(result.movieSlots, { used: 3, limit: 55 });
   assert.equal(result.bytesPerFrame, 6);
   assert.deepEqual(
     result.effects.map(({ bytes }) => bytes),
@@ -84,9 +85,11 @@ test('Nothing is deleted when the stored effects differ from the listed ones', a
 });
 
 test('An empty library is listed without errors', async (t) => {
-  const { device, ids } = await setup(t);
+  const { device, ids } = await setup(t, '2.9.1', 55);
   assert.equal(await deleteSavedEffects(device, ids, 'all'), 'deleted');
-  assert.deepEqual((await getSavedEffects(device)).effects, []);
+  const result = await getSavedEffects(device);
+  assert.deepEqual(result.effects, []);
+  assert.deepEqual(result.movieSlots, { used: 0, limit: 55 });
 });
 
 test('RGBW effects take four bytes per LED', async (t) => {

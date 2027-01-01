@@ -2,10 +2,18 @@ import assert from 'node:assert/strict';
 import { stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { getMaxFittingMovieLength, getMovieFrameCount, ParameterGroup } from '@sparkly/common';
-import { DeviceHelper } from '../src/DeviceHelper';
+import { getMaxFittingMovieLength, getMovieFrameCount, Locale, ParameterGroup } from '@sparkly/common';
+import { ConnectionStatus, DeviceHelper } from '../src/DeviceHelper';
+import { devices } from '../src/DeviceList';
+import { deviceService } from '../src/DeviceService';
 import { EffectWrapper } from '../src/EffectWrapper';
-import { createMovieTarget } from '../src/deviceClient/DevicePlayback';
+import { DeviceUnreachableError, MovieEntryRejectedError } from '../src/deviceClient/ApiClient';
+import {
+  createMovieTarget,
+  getMovieLibraryCapacity,
+  MovieLibraryUploadError,
+  MovieSlotsFullError,
+} from '../src/deviceClient/DevicePlayback';
 import { DeviceRenderContext } from '../src/deviceClient/DeviceRenderContext';
 import { getMovieRenderOptions } from '../src/deviceClient/MovieRenderSettings';
 import { VirtualDeviceDriver } from '../src/deviceClient/VirtualDeviceDriver';
@@ -178,6 +186,106 @@ test('The library capacity is checked again after rendering and before creating 
     { requiredFrames: 1, availableFrames: 0 }
   );
   assert.deepEqual(controller.writes, []);
+});
+
+test('A controller with all 55 slots occupied refuses a new effect before rendering, even with free frames', async (t) => {
+  const controller = await startMovieController({ version: '2.9.1', capacity: 2000, movieLimit: 55 });
+  t.after(() => controller.close());
+  for (let id = 1; id < 55; id++) {
+    controller.movies.push({ ...controller.movies[0], id, unique_id: crypto.randomUUID() });
+  }
+  const device = new DeviceHelper('movie-slots-test', controller.client, 'Controller');
+  device.connectionStatus = ConnectionStatus.ONLINE;
+  devices[device.id] = device;
+  t.after(() => {
+    delete devices[device.id];
+  });
+
+  assert.deepEqual(await getMovieLibraryCapacity(device), {
+    availableFrames: 1945,
+    maxFrames: 2000,
+    movieSlots: { used: 55, limit: 55 },
+  });
+  const options = await deviceService.getMovieOptions(device.id, 'red');
+  assert.deepEqual(options.movieSlots, { used: 55, limit: 55 });
+  assert.equal(options.availableFrames, 1945);
+  await deviceService.sendMovie(device.id, 'red');
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (deviceService.getMovieStatus(device.id)?.status === 'error') break;
+    await delay(10);
+  }
+  assert.match(deviceService.getMovieStatus(device.id, Locale.English)?.error ?? '', /All 55 effect slots are full/);
+  assert.match(deviceService.getMovieStatus(device.id, Locale.Estonian)?.error ?? '', /Kõik 55 efektikohta on täis/);
+  assert.deepEqual(controller.writes, []);
+});
+
+test('Slot availability is checked again after rendering', async (t) => {
+  const controller = await startMovieController({ version: '2.9.1', movieLimit: 2 });
+  t.after(() => controller.close());
+
+  await assert.rejects(
+    () =>
+      sendMovie(controller, 'Slot taken while rendering', {
+        renderProgress: {
+          onRenderStart() {},
+          onFrameRendered: () => {
+            controller.movies.push({ ...controller.movies[0], id: 1, unique_id: crypto.randomUUID() });
+          },
+        },
+      }),
+    MovieSlotsFullError
+  );
+  assert.deepEqual(controller.writes, []);
+});
+
+test('HTTP 406 maps to a full library only when the refreshed slot count confirms it', async (t) => {
+  let fillLastSlot = false;
+  const controller = await startMovieController({
+    version: '2.9.1',
+    movieLimit: 2,
+    beforeCreate() {
+      if (fillLastSlot) {
+        controller.movies.push({ ...controller.movies[0], id: 1, unique_id: crypto.randomUUID() });
+      }
+      return 406;
+    },
+  });
+  t.after(() => controller.close());
+
+  await assert.rejects(
+    () => sendMovie(controller, 'Refused with free slots'),
+    (error) => error instanceof MovieLibraryUploadError && error.cause instanceof MovieEntryRejectedError
+  );
+  fillLastSlot = true;
+  await assert.rejects(
+    () => sendMovie(controller, 'Slot taken while creating an entry'),
+    (error) =>
+      error instanceof MovieSlotsFullError && error.limit === 2 && error.cause instanceof MovieEntryRejectedError
+  );
+  assert.deepEqual(
+    controller.writes.map(({ path }) => path),
+    ['/xled/v1/movies/new', '/xled/v1/movies/new']
+  );
+});
+
+test('A connection failure while creating the entry preserves the cause and allows a retry', async (t) => {
+  let disconnect = true;
+  const controller = await startMovieController({
+    version: '2.9.1',
+    beforeCreate() {
+      if (disconnect) throw new Error('Connection interrupted');
+    },
+  });
+  t.after(() => controller.close());
+
+  await assert.rejects(
+    () => sendMovie(controller, 'Interrupted'),
+    (error) =>
+      error instanceof MovieLibraryUploadError && !error.entryExists && error.cause instanceof DeviceUnreachableError
+  );
+  disconnect = false;
+  await sendMovie(controller, 'Retried');
+  assert.equal(controller.movies.length, 2);
 });
 
 test('A slow movie entry response outlives the usual one-second device request deadline', async (t) => {

@@ -1649,6 +1649,22 @@
     "text": "The movie will not fit. Reduce the frame rate or shorten the movie if its length is adjustable.",
     "context": "Shown when the movie exceeds the available device storage."
   },
+  "sendMovieDialog.slotsFull": {
+    "text": "All {limit} effect slots are full. Delete the newest saved effect to free a slot.",
+    "context": "The reported number of saved effects has reached the device limit."
+  },
+  "sendMovieDialog.memoryFull": {
+    "text": "The device has no space for more frames. Delete the newest saved effect to free space.",
+    "context": "The device reports zero free frames."
+  },
+  "sendMovieDialog.deviceUnreachable": {
+    "text": "Could not reach the device. Check its power and network connection, then try again.",
+    "context": "The device was unavailable when loading sending options or starting a send."
+  },
+  "sendMovieDialog.refreshStorage": {
+    "text": "Check space again",
+    "context": "Reloads capacity after the user frees device storage."
+  },
   "sendMovieDialog.fps": {
     "text": "Movie frame rate (FPS)",
     "context": "Frame rate setting for this movie only."
@@ -1920,6 +1936,14 @@
   "savedEffects.capacity": {
     "text": "Free space: {available} of {total} frames ({percent}%)",
     "context": "Device storage. {available} and {total} are frame counts, {percent} is the free share."
+  },
+  "savedEffects.count": {
+    "text": "Effects saved: {count}",
+    "context": "Number of stored effects when the controller does not report a slot limit."
+  },
+  "savedEffects.movieSlots": {
+    "text": "{used} / {limit} effects saved",
+    "context": "Occupied effect slots out of the controller's limit, independent of free frame storage."
   },
   "savedEffects.changed": {
     "text": "The stored effects had changed, so nothing was done. Check the list and try again.",
