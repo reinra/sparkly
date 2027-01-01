@@ -5,6 +5,8 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-28
 
+- The toolbar uses a flag button to switch between English and Estonian. Toolbar icons sit closer together on phones.
+- Device cards on phones use more of the screen width, and effect action buttons stay inside their card.
 - Use **Continue on your phone** in the toolbar to scan a QR code for the current page. When browsing through localhost, choose a network address if several are available. If Sparkly listens only on this computer, the dialog explains how to enable network access.
 - On Windows, run `startDevLan.cmd` to start both dev servers and make the frontend available to phones on the same network.
 - **Save effect to device** and **Saved effects** show how many effects are stored and the maximum reported by the controller.

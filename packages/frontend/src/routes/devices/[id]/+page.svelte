@@ -1099,10 +1099,31 @@
     background: var(--color-danger-bg);
   }
 
-  /* Small screens - single column */
-  @media (max-width: 600px) {
+  @media (max-width: 700px) {
+    .device-detail {
+      padding: 0;
+    }
+
     .device-content {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .device-info-section,
+    .effect-info-section,
+    .effects-section,
+    .buffer-section {
+      padding: 1rem;
+    }
+
+    .effect-actions {
+      flex-wrap: wrap;
+    }
+
+    .effect-actions button {
+      flex-basis: auto;
+      width: auto;
+      padding-inline: 0.625rem;
     }
   }
 

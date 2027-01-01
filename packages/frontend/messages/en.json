@@ -1393,13 +1393,13 @@
     "text": "Devices",
     "context": "Navigation link to the configured Twinkly and virtual devices."
   },
-  "layout.language": {
-    "text": "Interface language",
-    "context": "Accessible name of the language menu in the main navigation."
-  },
   "layout.ledControllerForTwinklyDevices": {
     "text": "LED controller for Twinkly devices",
     "context": "Used as visible interface text in the layout page or layout."
+  },
+  "layout.switchLanguage": {
+    "text": "Switch to Estonian",
+    "context": "Accessible name and tooltip of the flag button that switches to the other interface language."
   },
   "multiColorParameter.addColor": {
     "text": "+ Add Color",

@@ -37,9 +37,8 @@
     if (!standalone) void loadSystemInfo(i18n.locale);
   });
 
-  function changeLanguage(event: Event) {
-    const selection = event.currentTarget as HTMLSelectElement;
-    const locale = selection.value === Locale.Estonian ? Locale.Estonian : Locale.English;
+  function changeLanguage() {
+    const locale = i18n.locale === Locale.Estonian ? Locale.English : Locale.Estonian;
     i18n.setLocale(locale);
     void deviceStore.setLocale(locale);
   }
@@ -72,22 +71,32 @@
           <li>
             <a href="/about" class:active={page.url.pathname === '/about'}> {t('layout.about')} </a>
           </li>
-          <li class="icon-item">
+          <li class="toolbar-actions">
             <SharePage />
-          </li>
-          <li class="icon-item">
             <ThemeToggle />
-          </li>
-          <li>
-            <select
+            <button
+              type="button"
               class="language-switcher"
-              aria-label={t('layout.language')}
-              value={i18n.locale}
-              onchange={changeLanguage}
+              title={t('layout.switchLanguage')}
+              aria-label={t('layout.switchLanguage')}
+              onclick={changeLanguage}
             >
-              <option value={Locale.English} lang="en">English</option>
-              <option value={Locale.Estonian} lang="et">Eesti</option>
-            </select>
+              {#if i18n.locale === Locale.Estonian}
+                <svg width="18" height="18" viewBox="0 0 30 18" aria-hidden="true">
+                  <path fill="#0072ce" d="M0 0h30v6H0z" />
+                  <path fill="#000" d="M0 6h30v6H0z" />
+                  <path fill="#fff" d="M0 12h30v6H0z" />
+                </svg>
+              {:else}
+                <svg width="18" height="18" viewBox="0 0 60 30" aria-hidden="true">
+                  <path fill="#012169" d="M0 0h60v30H0z" />
+                  <path fill="#fff" d="M0 0h6l54 27v3h-6L0 3zm60 0v3L6 30H0v-3L54 0z" />
+                  <path fill="#c8102e" d="M0 0v2l26 13h4zm60 0h-4L30 13v2zM0 30h4l26-13v-2zm60 0v-2L34 15h-4z" />
+                  <path fill="#fff" d="M25 0h10v30H25zM0 10h60v10H0z" />
+                  <path fill="#c8102e" d="M27 0h6v30h-6zM0 12h60v6H0z" />
+                </svg>
+              {/if}
+            </button>
           </li>
         </ul>
       </div>
@@ -185,31 +194,51 @@
     border-bottom-color: currentColor;
   }
 
-  .icon-item {
+  .toolbar-actions {
     display: flex;
     align-items: center;
+    gap: 0.375rem;
   }
 
   .language-switcher {
+    display: flex;
     padding: 0.4rem;
-    border: 1px solid currentColor;
+    border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 6px;
     color: inherit;
-    background: var(--color-bg-nav);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .language-switcher:hover {
+    background: rgba(255, 255, 255, 0.15);
   }
 
   @media (max-width: 700px) {
     .nav-container {
       flex-wrap: wrap;
-      padding-inline: 1rem;
+      padding-inline: 0.75rem;
     }
     .menu {
       flex-wrap: wrap;
-      gap: 0 1rem;
-      padding: 0;
+      gap: 0 clamp(0.625rem, 3vw, 1rem);
     }
     .menu a {
       padding-block: 0.75rem;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .menu {
+      column-gap: 0.5625rem;
+    }
+
+    .menu a {
+      font-size: 0.9rem;
+    }
+
+    .toolbar-actions {
+      gap: 0.25rem;
     }
   }
 
@@ -220,5 +249,11 @@
     padding: 2rem;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  @media (max-width: 700px) {
+    main {
+      padding: 1rem 0.75rem;
+    }
   }
 </style>
