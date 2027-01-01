@@ -53,8 +53,10 @@ export function addVirtualDevice(
 
 const RECONNECT_INTERVAL_MS = 30_000; // 30 seconds between reconnect attempts
 let reconnectTimer: ReturnType<typeof setInterval> | null = null;
+let onDeviceConnected: ((device: DeviceHelper) => void) | undefined;
 
-export async function tryToConnectAll(): Promise<void> {
+export async function tryToConnectAll(onConnected?: (device: DeviceHelper) => void): Promise<void> {
+  onDeviceConnected = onConnected;
   for (const device of Object.values(devices)) {
     if (device.isOnline()) continue;
     await tryConnectDevice(device);
@@ -72,7 +74,6 @@ async function tryConnectDevice(device: DeviceHelper): Promise<boolean> {
     device.alias = gestalt.device_name || device.alias;
     await device.refreshFromDevice();
     device.connectionStatus = ConnectionStatus.ONLINE;
-    return true;
   } catch {
     device.connectionStatus = ConnectionStatus.OFFLINE;
     logger
@@ -80,6 +81,8 @@ async function tryConnectDevice(device: DeviceHelper): Promise<boolean> {
       .warn(`Device ${device.id} is unreachable at ${device.driver.getIp()}`);
     return false;
   }
+  if (devices[device.id] === device) onDeviceConnected?.(device);
+  return true;
 }
 
 /** Reconnect a specific device. Returns true if successfully reconnected. */

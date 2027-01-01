@@ -5,7 +5,7 @@ import { backendApiContract, DEV_BACKEND_PORT } from '@sparkly/common';
 import { registerRoutes } from './TypedHandler';
 import { tryToConnectAll } from './DeviceList';
 import { apiRoutes } from './ApiRoutes';
-import { initializeState } from './StateManager';
+import { initializeState, resumeDevelopmentPlayback } from './StateManager';
 import { ensurePortAvailable, listenWithPortCheck } from './utils/ServerUtils';
 
 // Bail out early if another instance is already running
@@ -21,10 +21,10 @@ app.use(express.json());
 registerRoutes(app, backendApiContract, apiRoutes);
 
 listenWithPortCheck(app, DEV_BACKEND_PORT, () => {
-  initializeState();
+  initializeState({ development: true });
   logger.info(`Backend server running on http://localhost:${DEV_BACKEND_PORT}`);
 
-  tryToConnectAll().catch((error: unknown) => {
+  tryToConnectAll(resumeDevelopmentPlayback).catch((error: unknown) => {
     logError(error).error('Failed to refresh device aliases on startup');
   });
 });

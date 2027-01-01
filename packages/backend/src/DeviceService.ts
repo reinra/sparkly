@@ -504,7 +504,7 @@ export class DeviceService {
     }
 
     if (validMode !== DeviceModeSchema.Values.rt) {
-      this.taskExecutor.abortTask(deviceId);
+      this.stopLivePlayback(device);
     }
 
     await device.setMode(validMode);
@@ -513,26 +513,33 @@ export class DeviceService {
   async setPlayback(deviceId: string, enabled: boolean): Promise<void> {
     const device = enabled ? this.getOnlineDevice(deviceId) : this.getDevice(deviceId);
     const paused = !enabled;
-    if (device.playbackPaused !== paused) {
-      device.playbackPaused = paused;
-      markDirty();
-    }
+    const changed = device.playbackPaused !== paused;
+    device.playbackPaused = paused;
 
     if (!enabled) {
       this.taskExecutor.abortTask(deviceId);
+      if (changed) markDirty();
       return;
     }
 
     const effect = device.getCurrentEffect();
     if (effect && !this.liveTasks.has(device)) {
-      this.startLiveEffect(device, effect, { switchToRealtime: true });
+      await this.startLiveEffect(device, effect, { switchToRealtime: true });
+      markDirty();
+    } else if (changed) {
       markDirty();
     }
   }
 
   restoreLivePlayback(device: DeviceHelper): void {
     const effect = device.getCurrentEffect();
-    if (effect) this.startLiveEffect(device, effect);
+    if (effect && !this.liveTasks.has(device)) this.startLiveEffect(device, effect);
+  }
+
+  private stopLivePlayback(device: DeviceHelper): void {
+    const wasStreaming = this.liveTasks.has(device);
+    this.taskExecutor.abortTask(device.id);
+    if (wasStreaming) markDirty();
   }
 
   async setBrightness(deviceId: string, brightness: number): Promise<void> {
@@ -556,7 +563,7 @@ export class DeviceService {
       device.setCurrentEffect(effect);
       if (!device.playbackPaused) {
         if (device.driver.appManagesPlayback) this.localMovieExecutor.abortTask(deviceId);
-        this.startLiveEffect(device, effect, { switchToRealtime: true });
+        await this.startLiveEffect(device, effect, { switchToRealtime: true });
       }
     } else {
       device.setCurrentEffect(null);
@@ -566,24 +573,23 @@ export class DeviceService {
     markDirty();
   }
 
-  private startLiveEffect(device: DeviceHelper, effect: EffectWrapper, { switchToRealtime = false } = {}): void {
+  private startLiveEffect(device: DeviceHelper, effect: EffectWrapper, { switchToRealtime = false } = {}) {
     if (device.playbackPaused || !device.isOnline()) return;
 
     const renderCtx = new DeviceRenderContext(device, effect);
     const rotationTiming = device.getMovieLengthRotation();
+    const modeReady =
+      switchToRealtime && device.driver.appManagesPlayback && device.getMode() !== 'rt'
+        ? device.setMode('rt')
+        : undefined;
     const clearLiveTask = (signal: AbortSignal) => {
       if (this.liveTasks.get(device) === signal) this.liveTasks.delete(device);
     };
     const taskSignal = this.taskExecutor.startAndAbortPreviousTask(device.id, {
       run: async (signal) => {
         try {
-          await launchLiveEffect(
-            renderCtx,
-            device.buffer,
-            signal,
-            createLiveEffectTarget(device, switchToRealtime),
-            rotationTiming
-          );
+          if (modeReady) await modeReady;
+          await launchLiveEffect(renderCtx, device.buffer, signal, createLiveEffectTarget(device), rotationTiming);
           if (rotationTiming) await this.finishMovieLengthRun(device, effect, signal);
         } finally {
           clearLiveTask(signal);
@@ -592,6 +598,7 @@ export class DeviceService {
     });
     this.liveTasks.set(device, taskSignal);
     taskSignal.addEventListener('abort', () => clearLiveTask(taskSignal), { once: true });
+    return modeReady;
   }
 
   private async finishMovieLengthRun(device: DeviceHelper, effect: EffectWrapper, signal: AbortSignal): Promise<void> {
@@ -742,7 +749,7 @@ export class DeviceService {
   async playSavedEffect(deviceId: string, uniqueId: string) {
     const device = this.getOnlineDevice(deviceId);
     if (isMovieTaskActive(deviceId)) return { result: 'busy' as const };
-    const stopLiveOutput = () => this.taskExecutor.abortTask(deviceId);
+    const stopLiveOutput = () => this.stopLivePlayback(device);
     return { result: await playSavedEffect(device, uniqueId, stopLiveOutput) };
   }
 
@@ -880,7 +887,7 @@ export class DeviceService {
       onCancel();
     };
     // Live output stops as soon as the send starts, also for drivers that record the movie locally.
-    this.taskExecutor.abortTask(deviceId);
+    this.stopLivePlayback(device);
     const taskSignal = executor.startAndAbortPreviousTask(deviceId, {
       run: async (executorSignal) => {
         taskStarted = true;

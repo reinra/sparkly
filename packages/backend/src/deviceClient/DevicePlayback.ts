@@ -27,7 +27,7 @@ export async function withMovieLibraryLock<T>(deviceId: string, change: () => Pr
   }
 }
 
-export function createLiveEffectTarget(device: DeviceHelper, switchToRealtime: boolean): LiveEffectTarget | undefined {
+export function createLiveEffectTarget(device: DeviceHelper): LiveEffectTarget | undefined {
   const sendLedValues = device.driver.sendLedValues?.bind(device.driver);
   if (!sendLedValues) return;
   return {
@@ -36,10 +36,7 @@ export function createLiveEffectTarget(device: DeviceHelper, switchToRealtime: b
       return sendLedValues(values);
     },
     async open(signal) {
-      if (device.driver.appManagesPlayback) {
-        if (switchToRealtime && device.getMode() !== 'rt') await device.setMode('rt', signal);
-        return;
-      }
+      if (device.driver.appManagesPlayback) return;
       return openHardwarePlayback(device, signal);
     },
   };

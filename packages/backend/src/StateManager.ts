@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, renameSync } from 'fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync, renameSync } from 'fs';
 import { DEFAULT_LOCALE } from '@sparkly/common';
 import { createMetadataTranslator } from './i18n/Metadata';
 import { dirname, join } from 'path';
@@ -6,6 +6,7 @@ import { getConfigPath } from './config';
 import { effects, effectClassRegistry, getDefaultEffectOrder } from './effects/EffectLibrary';
 import type { AnyEffect } from './effects/Effect';
 import { EffectWrapper } from './EffectWrapper';
+import type { DeviceHelper } from './DeviceHelper';
 import type { EffectParameterView } from './EffectParameters';
 import { devices } from './DeviceList';
 import { deviceService } from './DeviceService';
@@ -25,7 +26,7 @@ interface PersistedEffect {
 
 interface PersistedDevice {
   parameters: Record<string, unknown>;
-  activeEffectId: string | null;
+  activeEffectId: string | null; // Effect ID from the effect library.
   playbackPaused?: boolean;
   livePlayback?: boolean;
   mode?: string; // Saved virtual output mode key.
@@ -53,8 +54,10 @@ function getStatePaths() {
 // ── Dirty flag & auto-save ────────────────────────────────────────────
 
 let dirty = false;
+let developmentMode = false;
 let autoSaveTimer: ReturnType<typeof setInterval> | null = null;
 let dirtyFlushTimer: ReturnType<typeof setTimeout> | null = null;
+const pendingHardwarePlayback = new WeakMap<DeviceHelper, Pick<PersistedDevice, 'livePlayback'>>();
 
 function scheduleDirtyFlush(): void {
   if (dirtyFlushTimer) clearTimeout(dirtyFlushTimer);
@@ -66,7 +69,9 @@ function scheduleDirtyFlush(): void {
 
 export function markDirty(): void {
   dirty = true;
-  scheduleDirtyFlush();
+  // The dev watcher can force-stop the process on Windows.
+  if (developmentMode) saveState();
+  else scheduleDirtyFlush();
 }
 
 export function startAutoSave(): void {
@@ -129,14 +134,15 @@ function buildState(): PersistedState {
 
   const persistedDevices: Record<string, PersistedDevice> = {};
   for (const device of Object.values(devices)) {
+    const pending = pendingHardwarePlayback.get(device);
+    const livePlayback =
+      pending && !device.playbackPaused ? pending.livePlayback : deviceService.getPlayback(device) === 'streaming';
     persistedDevices[device.persistenceKey] = {
       parameters: snapshotParams(device.getDeviceParams()),
       activeEffectId: device.getCurrentEffect()?.id ?? null,
       ...(device.playbackPaused && { playbackPaused: true }),
-      ...(device.driver.appManagesPlayback && {
-        mode: device.getMode(),
-        livePlayback: deviceService.getPlayback(device) === 'streaming',
-      }),
+      ...(device.driver.appManagesPlayback && { mode: device.getMode() }),
+      ...((device.driver.appManagesPlayback || developmentMode) && { livePlayback }),
     };
   }
 
@@ -162,10 +168,10 @@ export function saveState(): void {
     // Write to temp file first
     writeFileSync(paths.tmp, json, 'utf-8');
 
-    // Rotate: current → backup
+    // Keep the current checkpoint readable until its replacement is ready.
     if (existsSync(paths.state)) {
       try {
-        renameSync(paths.state, paths.backup);
+        copyFileSync(paths.state, paths.backup);
       } catch {
         // If backup rotation fails, continue anyway
       }
@@ -330,10 +336,30 @@ function restoreDevices(state: PersistedState): void {
         });
       }
       if (saved.livePlayback ?? saved.mode === 'rt') deviceService.restoreLivePlayback(device);
+    } else if (developmentMode && device.getCurrentEffect() && !device.playbackPaused && saved.livePlayback !== false) {
+      pendingHardwarePlayback.set(device, { livePlayback: saved.livePlayback });
     }
   }
 
   logger.info(`Device state restored for ${matchCount}/${Object.keys(devices).length} device(s)`);
+}
+
+/** Restores a physical device's live effect once its connection and capabilities are known. */
+export function resumeDevelopmentPlayback(device: DeviceHelper): void {
+  const pending = pendingHardwarePlayback.get(device);
+  if (!pending) return;
+  pendingHardwarePlayback.delete(device);
+  const effect = device.getCurrentEffect();
+  // Older state files only recorded the selection. The controller's mode can confirm live playback.
+  if (
+    effect &&
+    !device.playbackPaused &&
+    device.supportsEffect(effect.effect) &&
+    (pending.livePlayback ?? device.getMode() === 'rt')
+  ) {
+    deviceService.restoreLivePlayback(device);
+  }
+  markDirty();
 }
 
 // ── Public initialization ─────────────────────────────────────────────────────
@@ -343,7 +369,8 @@ function restoreDevices(state: PersistedState): void {
  * shutdown hooks, and periodic auto-save.
  * Call once at server startup after effects and devices are registered.
  */
-export function initializeState(): void {
+export function initializeState({ development = false } = {}): void {
+  developmentMode = development;
   restoreState();
   deviceService.initAutoRotateCallbacks();
   setupShutdownHooks();
