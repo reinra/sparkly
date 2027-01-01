@@ -1,4 +1,44 @@
 {
+  "deviceOverview.changeFailed": {
+    "text": "Couldn't update this device. Check the connection and whether the previous output is still available.",
+    "context": "Shown on a device card when a quick action fails"
+  },
+  "deviceOverview.controlReleased": {
+    "text": "Sparkly isn't controlling this device",
+    "context": "Status after the user releases Sparkly control"
+  },
+  "deviceOverview.effects": { "text": "Effects", "context": "Link to the effect workspace for a device" },
+  "deviceOverview.externalOutput": {
+    "text": "External",
+    "context": "Short real-time output status when this Sparkly instance is not sending frames to the device"
+  },
+  "deviceOverview.leds": { "text": "LEDs", "context": "Link to the standalone LED view for a device" },
+  "deviceOverview.linksFor": { "text": "Views for {name}", "context": "Accessible name for links on a device card" },
+  "deviceOverview.moreActions": { "text": "More actions", "context": "Label for the three-dot menu on a device card" },
+  "deviceOverview.onPowerUp": {
+    "text": "When turned on",
+    "context": "Label above what will play when the device is turned on"
+  },
+  "deviceOverview.powerFor": { "text": "Power for {name}", "context": "Accessible name for a device power toggle" },
+  "deviceOverview.powerOff": { "text": "Off", "context": "Current device state on the power toggle" },
+  "deviceOverview.powerOn": { "text": "On", "context": "Current device state on the power toggle" },
+  "deviceOverview.recordings": { "text": "Recordings", "context": "Link to the recordings stored on this device" },
+  "deviceOverview.releaseControl": { "text": "Release control", "context": "Button that releases Sparkly control" },
+  "deviceOverview.releaseControlHelp": {
+    "text": "Stop Sparkly's output so you can use the physical button or another app",
+    "context": "Tooltip for releasing Sparkly control"
+  },
+  "deviceOverview.selectedRecording": {
+    "text": "Selected recording: {name}",
+    "context": "Recording selected on an off controller, separate from what Sparkly will play at power-on"
+  },
+  "deviceOverview.takeControl": { "text": "Take over control", "context": "Button that restores Sparkly control" },
+  "deviceOverview.takeControlHelp": {
+    "text": "Read the current device state and allow Sparkly to control it",
+    "context": "Tooltip for taking over control without starting playback"
+  },
+  "deviceOverview.turnOff": { "text": "Turn lights off", "context": "Tooltip on the power toggle when lights are on" },
+  "deviceOverview.turnOn": { "text": "Turn lights on", "context": "Tooltip on the power toggle when lights are off" },
   "about.aboutSparkly": {
     "text": "About Sparkly",
     "context": "Used as visible interface text in the about page or layout."

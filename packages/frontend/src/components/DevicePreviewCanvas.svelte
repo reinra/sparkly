@@ -18,6 +18,7 @@
     lineView?: LineView;
     fitViewport?: boolean;
     fillLayout?: boolean;
+    wiringOnly?: boolean;
     label: string;
   }
 
@@ -29,6 +30,7 @@
     lineView = 'hidden',
     fitViewport = false,
     fillLayout = false,
+    wiringOnly = false,
     label,
   }: Props = $props();
   let canvas = $state<HTMLCanvasElement>();
@@ -244,7 +246,8 @@
     frame: string,
     geometry: ReturnType<typeof fitLayout> | undefined,
     graph: ReturnType<typeof fitGraph> | undefined,
-    lineView: LineView
+    lineView: LineView,
+    wiringOnly: boolean
   ) {
     if (!width || !height) return;
     const ratio = window.devicePixelRatio || 1;
@@ -266,11 +269,11 @@
       if (graph.directed) strokeArrowheads(ctx, graph.paths);
       else strokePaths(ctx, graph.bridges, '#f5b45a');
     } else if (lineView === 'wiring') {
-      strokePaths(ctx, wiring, '#536176', closed);
+      strokePaths(ctx, wiring, wiringOnly ? '#737d8c' : '#536176', closed);
     }
 
     ctx.lineWidth = markerStroke;
-    const startColor = graph ? '#84f3a3' : '#d5e7fb';
+    const startColor = wiringOnly ? '#737d8c' : graph ? '#84f3a3' : '#d5e7fb';
     for (const [index, { id, x, y }] of points.entries()) {
       const radius = radii[index];
       const red = frame.charCodeAt(id * 3) || 0;
@@ -278,10 +281,10 @@
       const blue = frame.charCodeAt(id * 3 + 2) || 0;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
-      ctx.fill();
       const isStart = graph ? graph.startIndices.has(id) : lineView === 'wiring' && wiringStarts.has(id);
-      if (isStart || !(red || green || blue)) {
+      ctx.fillStyle = wiringOnly ? '#8b94a2' : `rgb(${red}, ${green}, ${blue})`;
+      if (!wiringOnly || !isStart) ctx.fill();
+      if (isStart || (!wiringOnly && !(red || green || blue))) {
         ctx.strokeStyle = isStart ? startColor : '#303847';
         ctx.stroke();
       }
@@ -302,7 +305,7 @@
         return `rgb(${frame.charCodeAt(offset)}, ${frame.charCodeAt(offset + 1)}, ${frame.charCodeAt(offset + 2)})`;
       });
     } else {
-      drawStrip(canvas, width, height, frame, geometry, graphGeometry, lineView);
+      drawStrip(canvas, width, height, frame, geometry, graphGeometry, lineView, wiringOnly);
     }
   });
 </script>

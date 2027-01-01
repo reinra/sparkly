@@ -1,515 +1,559 @@
 <script lang="ts">
   import { useI18n } from '$lib/i18n/i18n.svelte';
+  import { ParameterType } from '@sparkly/common';
 
   import { backendClient, type GetInfoResponse } from '../FrontendApiClient';
-  import { handleApiUpdate } from '../utils/ApiHelper';
-  import DevicePlaybackControl from './DevicePlaybackControl.svelte';
-  import DeviceTypeIcon from './DeviceTypeIcon.svelte';
-  import OpenDevicePreviewLink from './OpenDevicePreviewLink.svelte';
-  import SavedEffectsLink from './SavedEffectsLink.svelte';
-  import SendMovieDialog from './SendMovieDialog.svelte';
-  import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
   import { deviceStore } from '../stores/DeviceStore.svelte';
-  import { isEffectAvailable, sortEffectsForDisplay } from '../utils/EffectFilters';
+  import { handleApiCall } from '../utils/ApiHelper';
+  import DeviceTypeIcon from './DeviceTypeIcon.svelte';
+  import DeviceLayoutThumbnail from './DeviceLayoutThumbnail.svelte';
+  import RemoveDeviceDialog from './RemoveDeviceDialog.svelte';
+  import RangeParameter from './params/RangeParameter.svelte';
 
   const { t } = useI18n();
+  let { device }: { device: GetInfoResponse['devices'][number] } = $props();
 
-  interface Props {
-    device: GetInfoResponse['devices'][0];
-    effects: GetInfoResponse['effects'];
-  }
-
-  let { device, effects }: Props = $props();
-  let brightness = $derived(device.brightness);
-  let mode = $derived(device.mode);
-  let effect = $derived(device.effect);
-  let deviceModes = $derived(deviceStore.deviceModes.filter((mode) => device.capabilities.modes.includes(mode.key)));
-  let availableEffects = $derived(
-    sortEffectsForDisplay(effects.filter((effect) => isEffectAvailable(effect, device.capabilities)))
+  let online = $derived(deviceStore.isOnline(device));
+  let connecting = $derived(deviceStore.isConnecting(device));
+  let powerOn = $derived(Boolean(device.mode && device.mode !== 'off'));
+  let connectionLabel = $derived(
+    t(online ? 'deviceStatus.online' : connecting ? 'deviceStatus.connecting' : 'deviceStatus.offline')
   );
-  let isOnline = $derived(deviceStore.isOnline(device));
-  let isOffline = $derived(deviceStore.isOffline(device));
-  let isConnecting = $derived(deviceStore.isConnecting(device));
+  let modeLabel = $derived(deviceStore.deviceModes.find(({ key }) => key === device.mode)?.title);
+  let ownLiveOutput = $derived(device.mode === 'rt' && device.playback === 'streaming');
+  let liveSource = $derived(
+    device.mode !== 'rt'
+      ? undefined
+      : ownLiveOutput
+        ? 'Sparkly'
+        : device.capabilities.virtualOutput
+          ? t('devicePlaybackControl.idle')
+          : t('deviceOverview.externalOutput')
+  );
+  let activeOutputName = $derived(
+    device.mode === 'movie' ? device.selectedMovieName : ownLiveOutput ? device.effect?.name : undefined
+  );
+  let powerOnModeLabel = $derived(deviceStore.deviceModes.find(({ key }) => key === device.powerOnMode)?.title);
+  let powerOnOutput = $derived(
+    device.powerOnMode === 'rt'
+      ? (device.effect?.name ?? powerOnModeLabel)
+      : device.powerOnMode === 'movie'
+        ? (device.selectedMovieName ?? powerOnModeLabel)
+        : powerOnModeLabel
+  );
+  let href = $derived('/devices/' + encodeURIComponent(device.id));
+
   let updating = $state(false);
-  let reconnecting = $state(false);
-  let movieEffect = $state<{ id: string; name: string } | null>(null);
+  let error = $state(false);
   let showRemoveDialog = $state(false);
+  let actionMenu = $state<HTMLDetailsElement>();
+  let actionMenuTrigger = $state<HTMLElement>();
+  let brightnessDraft = $state<number>();
+  let displayedBrightness = $derived(brightnessDraft ?? device.brightness);
+  let brightnessParameter = $derived(device.parameters.find((parameter) => parameter.id === 'device.brightness'));
+  const BRIGHTNESS_UPDATE_INTERVAL_MS = 100;
+  let queuedBrightness: number | undefined;
+  let brightnessWrite: Promise<void> | undefined;
+  let lastBrightnessWrite = Number.NEGATIVE_INFINITY;
 
-  async function updateBrightness(event: Event & { currentTarget: HTMLInputElement }) {
-    const value = Number(event.currentTarget.value);
-    if (updating || value === device.brightness) return;
-
+  async function update(request: () => Promise<{ status: number; body: unknown; headers: Headers }>) {
+    if (updating) return;
     updating = true;
-    const success = await handleApiUpdate(
-      () =>
-        backendClient.setBrightness({
-          body: {
-            device_id: device.id,
-            brightness: value,
-          },
-        }),
-      async () => {
-        await deviceStore.fetchDevice(device.id);
-      },
-      () => {
-        brightness = device.brightness;
-      }
+    error = false;
+    try {
+      await brightnessWrite;
+      await handleApiCall(request);
+    } catch {
+      error = true;
+    } finally {
+      await deviceStore.fetchDevice(device.id);
+      updating = false;
+    }
+  }
+
+  function togglePower() {
+    return update(() => backendClient.setPower({ body: { device_id: device.id, enabled: !powerOn } }));
+  }
+
+  function toggleControl() {
+    return update(() =>
+      backendClient.setDeviceControl({ body: { device_id: device.id, enabled: device.controlReleased } })
     );
-    updating = false;
   }
 
-  async function updateMode(event: Event & { currentTarget: HTMLSelectElement }) {
-    const value = event.currentTarget.value;
-    if (updating || value === device.mode) return;
+  function changeBrightness(value: number) {
+    queuedBrightness = value;
+    brightnessDraft = queuedBrightness;
+    brightnessWrite ??= saveBrightness().finally(() => {
+      brightnessWrite = undefined;
+    });
+  }
 
-    updating = true;
-    const success = await handleApiUpdate(
-      () =>
-        backendClient.setMode({
-          body: {
-            device_id: device.id,
-            mode: value as any,
-          },
-        }),
-      async () => {
-        await deviceStore.fetchDevice(device.id);
-      },
-      () => {
-        mode = device.mode;
+  async function saveBrightness() {
+    while (queuedBrightness !== undefined) {
+      const delay = BRIGHTNESS_UPDATE_INTERVAL_MS - (performance.now() - lastBrightnessWrite);
+      if (delay > 0) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+      const brightness = queuedBrightness;
+      queuedBrightness = undefined;
+      lastBrightnessWrite = performance.now();
+      try {
+        await handleApiCall(() => backendClient.setBrightness({ body: { device_id: device.id, brightness } }));
+        deviceStore.confirmBrightness(device.id, brightness);
+        error = false;
+      } catch {
+        error = true;
       }
-    );
-    updating = false;
-  }
-
-  async function updateEffect(event: Event & { currentTarget: HTMLSelectElement }) {
-    const value = event.currentTarget.value || null;
-    if (updating || value === device.effect?.id) return;
-
-    updating = true;
-    const success = await handleApiUpdate(
-      () =>
-        backendClient.chooseEffect({
-          body: {
-            device_id: device.id,
-            effect_id: value,
-          },
-        }),
-      async () => {
-        await deviceStore.fetchDevice(device.id);
-      },
-      () => {
-        effect = device.effect;
-      }
-    );
-    updating = false;
-  }
-
-  function sendMovie() {
-    if (updating || !effect) return;
-    movieEffect = { id: effect.id, name: effect.name };
-  }
-
-  function closeMovieDialog() {
-    movieEffect = null;
-    deviceStore.fetchDevice(device.id);
-  }
-
-  function handleRemoveDialogClose(removed: boolean) {
-    showRemoveDialog = false;
-    if (removed) {
-      deviceStore.fetchAllDevices();
+      if (queuedBrightness === undefined && brightnessDraft === brightness) brightnessDraft = undefined;
     }
   }
 
   async function reconnect() {
-    if (reconnecting) return;
-    reconnecting = true;
-    await deviceStore.reconnectDevice(device.id);
-    reconnecting = false;
+    if (updating) return;
+    updating = true;
+    error = false;
+    try {
+      error = !(await deviceStore.reconnectDevice(device.id));
+    } finally {
+      updating = false;
+    }
+  }
+
+  function closeRemoveDialog(removed: boolean) {
+    showRemoveDialog = false;
+    if (removed) void deviceStore.fetchAllDevices();
+    else actionMenuTrigger?.focus();
+  }
+
+  function closeActionMenu(returnFocus = false) {
+    if (actionMenu) actionMenu.open = false;
+    if (returnFocus) actionMenuTrigger?.focus();
+  }
+
+  function closeMenuOnOutsideClick(event: PointerEvent) {
+    if (actionMenu?.open && event.target instanceof Node && !actionMenu.contains(event.target)) closeActionMenu();
+  }
+
+  function closeMenuOnEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape' && actionMenu?.open) closeActionMenu(true);
   }
 </script>
 
-<div class="device-card" class:device-offline={isOffline} class:device-connecting={isConnecting}>
-  <div class="device-header">
-    <div class="device-header-top">
+<svelte:window onpointerdown={closeMenuOnOutsideClick} onkeydown={closeMenuOnEscape} />
+
+<article class="device-card" aria-busy={updating}>
+  <header>
+    <div class="identity">
       <DeviceTypeIcon icon={device.deviceIcon} />
-      <div class="device-heading">
-        <h3 class="device-title"><a href="/devices/{device.id}">{device.alias}</a></h3>
+      <h3>{device.alias}</h3>
+    </div>
+    <div class="device-status">
+      <p class="connection" class:online class:connecting>
+        <span class="status-dot"></span>
+        {connectionLabel}
         {#if device.capabilities.virtualOutput}
-          <span class="virtual-label">{t('deviceCard.virtual')}</span>
+          <span class="virtual">{t('deviceCard.virtual')}</span>
+        {/if}
+      </p>
+      {#if device.controlReleased}
+        <p class="control-status">{t('deviceOverview.controlReleased')}</p>
+      {/if}
+    </div>
+    {#if !device.controlReleased && online && device.mode}
+      <button
+        type="button"
+        class="power"
+        class:active={powerOn}
+        aria-label={t('deviceOverview.powerFor', { name: device.alias })}
+        aria-pressed={powerOn}
+        title={t(powerOn ? 'deviceOverview.turnOff' : 'deviceOverview.turnOn')}
+        disabled={updating}
+        onclick={togglePower}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3v9M6.35 6.35a8 8 0 1 0 11.3 0" />
+        </svg>
+        <span>{t(powerOn ? 'deviceOverview.powerOn' : 'deviceOverview.powerOff')}</span>
+      </button>
+    {/if}
+  </header>
+
+  <div class="layout-and-output">
+    <DeviceLayoutThumbnail deviceId={device.id} available={online && device.capabilities.mapping} />
+    {#if online && modeLabel}
+      <div class="output">
+        <p class="mode">
+          {modeLabel}
+          {#if liveSource}<span class="live-source">{liveSource}</span>{/if}
+        </p>
+        {#if powerOn && activeOutputName}<p class="output-name">{activeOutputName}</p>{/if}
+        {#if device.mode === 'off'}
+          {#if !device.controlReleased && powerOnOutput}
+            <p class="power-hint">{t('deviceOverview.onPowerUp')}</p>
+            <p class="output-name">{powerOnOutput}</p>
+          {/if}
+          {#if device.selectedMovieName && (device.controlReleased || device.powerOnMode !== 'movie')}
+            <p class="power-hint">{t('deviceOverview.selectedRecording', { name: device.selectedMovieName })}</p>
+          {/if}
         {/if}
       </div>
-      <button class="remove-icon-button" onclick={() => (showRemoveDialog = true)} title={t('deviceCard.removeDevice')}>
-        &#10005;
-      </button>
-    </div>
-    <div class="device-header-status">
-      <span
-        class="status-indicator"
-        class:online={isOnline}
-        class:offline={isOffline}
-        class:connecting={isConnecting}
-        title={isOnline
-          ? t('deviceStatus.online')
-          : isOffline
-            ? t('deviceStatus.offline')
-            : t('deviceStatus.connecting')}
-      ></span>
-      <span class="status-label" class:online={isOnline} class:offline={isOffline} class:connecting={isConnecting}>
-        {isOnline ? t('deviceStatus.online') : isOffline ? t('deviceStatus.offline') : t('deviceStatus.connecting')}
-      </span>
-      <a href="/devices/{device.id}" class="details-button">{t('deviceCard.details')}</a>
-      <OpenDevicePreviewLink deviceId={device.id} />
-    </div>
+    {/if}
   </div>
-  {#if !isOnline}
-    <div class="offline-banner">
-      {#if device.led_count}
-        <p><strong>{t('deviceCard.ledCount')}</strong> {device.led_count}</p>
-      {/if}
-      <p>{isConnecting ? `Connecting to ${device.ip}...` : `Device unreachable at ${device.ip}`}</p>
-      {#if !isConnecting}
-        <button class="reconnect-button" onclick={reconnect} disabled={reconnecting}>
-          {reconnecting ? t('deviceStatus.reconnecting') : t('deviceCard.reconnect')}
-        </button>
-      {/if}
-    </div>
-    <DevicePlaybackControl {device} bind:updating />
-  {:else}
-    <div class="device-info">
-      {#if device.ip}
-        <p><strong>IP:</strong> {device.ip}</p>
-      {/if}
-      {#if device.led_count}
-        <p><strong>{t('deviceCard.ledCount')}</strong> {device.led_count}</p>
-      {/if}
-      <p><strong>{t('deviceCard.brightness')}</strong> {brightness}%</p>
-      <input type="range" min="0" max="100" value={brightness} onchange={updateBrightness} disabled={updating} />
-      {#if device.mode && !device.capabilities.virtualOutput}
-        <p>
-          <strong>{t('deviceCard.deviceMode')}</strong>
-          <select
-            aria-label={t('deviceCard.deviceMode2')}
-            title={t('deviceCard.changesThePhysicalDeviceMode')}
-            value={mode}
-            onchange={updateMode}
-            disabled={updating}
-          >
-            {#each deviceModes as dm}
-              <option value={dm.key}>{dm.title}</option>
-            {/each}
-          </select>
-        </p>
-      {/if}
-      <DevicePlaybackControl {device} bind:updating>
-        {#snippet effectPicker()}
-          <select
-            aria-label={t('deviceCard.sparklyEffect')}
-            value={effect?.id ?? ''}
-            onchange={updateEffect}
-            disabled={updating}
-          >
-            <option value="">{t('deviceCard.none')}</option>
-            {#each availableEffects as eff (eff.id)}
-              <option value={eff.id}>{eff.name}</option>
-            {/each}
-          </select>
-        {/snippet}
-      </DevicePlaybackControl>
-      {#if effect}
-        <div class="effect-info">
-          <h4>{t('deviceCard.effectInfo')}</h4>
-          <p><strong>ID:</strong> {effect.id}</p>
-          <p><strong>{t('deviceCard.type')}</strong> {effect.type}</p>
-          <p><strong>{t('deviceCard.pointType')}</strong> {effect.pointType}</p>
-          {#if effect.loop_duration_seconds != null}
-            <p><strong>{t('deviceCard.loopDuration')}</strong> {effect.loop_duration_seconds.toFixed(2)}s</p>
-          {/if}
-        </div>
-      {/if}
-      {#if device.capabilities.movie}
-        <button
-          onclick={sendMovie}
-          disabled={updating || !effect || (device.playback === 'paused' && !device.capabilities.virtualOutput)}
-        >
-          {t('deviceActions.saveEffectToDevice')}
-        </button>
-      {/if}
-      {#if device.capabilities.savedEffects}
-        <SavedEffectsLink deviceId={device.id} />
-      {/if}
-    </div>
-  {/if}
-</div>
 
-{#if movieEffect}
-  <SendMovieDialog
-    deviceId={device.id}
-    effectId={movieEffect.id}
-    effectName={movieEffect.name}
-    onclose={closeMovieDialog}
-  />
-{/if}
+  <div class="control">
+    {#if online && !device.controlReleased && brightnessParameter?.type === ParameterType.RANGE && displayedBrightness !== undefined}
+      <RangeParameter
+        param={{ ...brightnessParameter, id: `brightness-${device.id}` }}
+        value={displayedBrightness}
+        onchange={changeBrightness}
+        disabled={updating}
+      />
+    {/if}
+    <div class="actions">
+      {#if !online && !connecting}
+        <button type="button" onclick={reconnect} disabled={updating}>{t('deviceCard.reconnect')}</button>
+      {/if}
+      {#if device.controlReleased}
+        <button
+          type="button"
+          class="take-control"
+          onclick={toggleControl}
+          disabled={updating || !online}
+          title={t('deviceOverview.takeControlHelp')}
+        >
+          {t('deviceOverview.takeControl')}
+        </button>
+      {/if}
+    </div>
+    {#if error}
+      <p class="error" role="alert">{t('deviceOverview.changeFailed')}</p>
+    {/if}
+  </div>
+
+  <footer>
+    <nav aria-label={t('deviceOverview.linksFor', { name: device.alias })}>
+      <a {href}>{t('deviceOverview.effects')}</a>
+      {#if device.capabilities.savedEffects}
+        <a href={href + '/saved'}>{t('deviceOverview.recordings')}</a>
+      {/if}
+      <a href={href + '/preview'} target="_blank" rel="noopener" title={t('devicePreview.openInNewTab')}>
+        {t('deviceOverview.leds')} <span aria-hidden="true">↗</span>
+        <span class="sr-only">({t('devicePreview.openInNewTab')})</span>
+      </a>
+    </nav>
+    <details class="action-menu" name="device-card-actions" bind:this={actionMenu}>
+      <summary
+        bind:this={actionMenuTrigger}
+        aria-label={t('deviceOverview.moreActions')}
+        title={t('deviceOverview.moreActions')}
+      >
+        <span aria-hidden="true">⋯</span>
+      </summary>
+      <div class="menu-items">
+        {#if !device.controlReleased}
+          <button
+            type="button"
+            disabled={updating}
+            title={t('deviceOverview.releaseControlHelp')}
+            onclick={() => {
+              closeActionMenu(true);
+              void toggleControl();
+            }}
+          >
+            {t('deviceOverview.releaseControl')}
+          </button>
+        {/if}
+        <button
+          type="button"
+          class="remove-device"
+          disabled={updating}
+          onclick={() => {
+            closeActionMenu();
+            showRemoveDialog = true;
+          }}
+        >
+          {t('deviceCard.removeDevice')}
+        </button>
+      </div>
+    </details>
+  </footer>
+</article>
 
 {#if showRemoveDialog}
   <RemoveDeviceDialog
     deviceId={device.id}
     deviceAlias={device.alias}
     deviceIp={device.ip}
-    onclose={handleRemoveDialogClose}
+    onclose={closeRemoveDialog}
   />
 {/if}
 
 <style>
   .device-card {
-    background: var(--color-bg-card);
-    border-radius: 8px;
-    padding: 1.5rem;
-    box-shadow: var(--shadow-card);
-    transition:
-      transform 0.2s,
-      box-shadow 0.2s;
-  }
-
-  .device-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
-  }
-
-  .device-card.device-offline {
-    border-left: 4px solid var(--color-danger);
-    opacity: 0.85;
-  }
-
-  .device-card.device-connecting {
-    border-left: 4px solid var(--color-danger);
-    opacity: 0.85;
-  }
-
-  .status-indicator {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .status-indicator.online {
-    background: var(--color-success);
-    box-shadow: 0 0 4px rgba(76, 175, 80, 0.5);
-  }
-
-  .status-indicator.offline {
-    background: var(--color-danger);
-    box-shadow: 0 0 4px rgba(211, 47, 47, 0.5);
-  }
-
-  .status-indicator.connecting {
-    background: var(--color-warning);
-    box-shadow: 0 0 4px rgba(249, 168, 37, 0.5);
-    animation: pulse 1.5s ease-in-out infinite;
-  }
-
-  .status-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 0.15rem 0.5rem;
-    border-radius: 12px;
-  }
-
-  .status-label.offline,
-  .status-label.connecting {
-    background: var(--color-danger);
-    color: white;
-  }
-
-  .status-label.online {
-    background: var(--color-success-bg);
-    color: var(--color-success-dark);
-  }
-
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.4;
-    }
-  }
-
-  .offline-banner {
-    text-align: center;
-    padding: 1rem;
-    color: var(--color-text-secondary);
-  }
-
-  .offline-banner p {
-    margin: 0 0 0.75rem 0;
-    color: var(--color-text-secondary);
-    font-size: 0.9rem;
-  }
-
-  .offline-banner p:last-of-type {
-    color: var(--color-danger);
-  }
-
-  .reconnect-button {
-    background: var(--color-info);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 0.5rem 1.2rem;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-
-  .reconnect-button:hover:not(:disabled) {
-    background: var(--color-info-hover);
-  }
-
-  .reconnect-button:disabled {
-    background: var(--color-info-disabled);
-    cursor: not-allowed;
-  }
-
-  .device-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .device-header-top {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.625rem;
-  }
-
-  .device-heading {
-    flex: 1;
-    align-self: center;
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0.625rem;
     min-width: 0;
+    padding: 1rem;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
   }
 
-  .virtual-label {
-    color: var(--color-text-secondary);
-    font-size: 0.8rem;
+  header {
+    display: grid;
+    grid-row: 1 / span 2;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.5rem;
   }
 
-  .device-header-status {
+  .identity,
+  .connection,
+  .actions,
+  nav {
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
 
-  .device-card h3 {
-    color: var(--color-accent);
+  .identity {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+
+  h3 {
     margin: 0;
-    font-size: 1.3rem;
-    transition: color 0.2s;
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+    padding-block: 0.25rem;
   }
 
-  .device-title {
-    font-weight: 600;
-    word-break: break-word;
+  p {
+    margin: 0;
   }
 
-  .device-title a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .details-button {
-    text-decoration: none;
-    color: white;
-    background: var(--color-secondary);
-    padding: 0.35rem 0.9rem;
-    border-radius: 999px;
+  .connection {
+    flex-wrap: wrap;
     font-size: 0.85rem;
-    font-weight: 600;
-    transition: background 0.2s;
-  }
-
-  .details-button:hover {
-    background: var(--color-secondary-hover);
-  }
-
-  .remove-icon-button {
-    background: none;
-    border: none;
-    color: var(--color-text-dim);
-    font-size: 1.1rem;
-    cursor: pointer;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    transition: all 0.2s;
-    margin: 0;
-    margin-left: 0.5rem;
-    line-height: 1;
-    font-weight: normal;
-  }
-
-  .remove-icon-button:hover {
-    color: var(--color-danger);
-    background: var(--color-danger-bg);
-    transform: none;
-    box-shadow: none;
-  }
-
-  .device-title:hover {
-    color: var(--color-accent-hover);
-  }
-
-  .device-info p {
-    margin: 0.5rem 0;
     color: var(--color-text-secondary);
   }
 
+  .device-status {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .virtual {
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  .status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-danger);
+  }
+
+  .online .status-dot {
+    background: var(--color-success);
+  }
+  .connecting .status-dot {
+    background: var(--color-warning);
+  }
+
+  button,
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
   button {
-    background: var(--color-accent);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 0.6rem 1.2rem;
-    font-size: 0.95rem;
-    font-weight: 500;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.625rem;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
     cursor: pointer;
-    margin-top: 1rem;
-    transition: all 0.2s;
-  }
-
-  button:hover:not(:disabled) {
-    background: var(--color-accent-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px var(--color-accent-focus);
-  }
-
-  button:active:not(:disabled) {
-    transform: translateY(0);
   }
 
   button:disabled {
-    background: var(--color-btn-disabled);
-    cursor: not-allowed;
-    opacity: 0.6;
+    opacity: 0.55;
+    cursor: default;
   }
 
-  .effect-info {
-    background: var(--color-bg-subtle);
-    border-radius: 6px;
-    padding: 0.75rem 1rem;
-    margin-top: 0.5rem;
+  button:hover:not(:disabled) {
+    background: var(--color-bg-muted);
   }
 
-  .effect-info h4 {
-    margin: 0 0 0.5rem 0;
-    color: var(--color-accent);
-    font-size: 1rem;
+  .power {
+    font-weight: 600;
   }
 
-  .effect-info p {
-    margin: 0.25rem 0;
+  .power.active,
+  .take-control {
+    border-color: var(--color-accent);
+    background: var(--color-accent-bg);
+  }
+
+  .action-menu {
+    position: relative;
+  }
+
+  .action-menu summary {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    color: var(--color-text-secondary);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
+  .action-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .action-menu summary:hover,
+  .action-menu[open] summary {
+    background: var(--color-bg-muted);
+  }
+
+  .menu-items {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: 0;
+    bottom: 100%;
+    display: grid;
+    gap: 0.25rem;
+    width: max-content;
+    max-width: 70vw;
+    padding: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    background: var(--color-bg-card);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .menu-items button {
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .remove-device {
+    border-color: var(--color-danger-border);
+    background: transparent;
+    color: var(--color-danger-text);
+  }
+
+  .remove-device:hover:not(:disabled) {
+    background: var(--color-danger-bg);
+  }
+
+  .output,
+  .control-status {
+    color: var(--color-text-secondary);
     font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+
+  .control-status {
+    font-size: 0.85rem;
+  }
+
+  .output {
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+  }
+
+  .mode {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .live-source {
+    font-size: 0.8rem;
+    padding-inline: 0.375rem;
+    background: var(--color-bg-muted);
+    border-radius: 0.25rem;
+  }
+
+  .output-name {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .power-hint {
+    font-size: 0.8rem;
+  }
+
+  .layout-and-output {
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: min(46%, 9rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .actions,
+  nav {
+    flex-wrap: wrap;
+  }
+
+  .control {
+    grid-row: 4;
+    --range-parameter-margin-bottom: 0;
+  }
+
+  footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    grid-row: 5;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  nav {
+    gap: 0 0.75rem;
+  }
+
+  nav a {
+    color: var(--color-text-primary);
+    text-underline-offset: 0.2em;
+  }
+
+  .error {
+    color: var(--color-danger-text);
+    font-size: 0.875rem;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

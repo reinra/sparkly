@@ -1,5 +1,5 @@
 export const VIRTUAL_DEVICE_LED_COUNT = { min: 20, max: 1000, default: 150 } as const;
-export const CURTAIN_210 = { columns: 10, rows: 21, ledCount: 210 } as const;
+export const CURTAIN_210 = { columns: 10, rows: 21, ledCount: 210, aspectRatio: 1.5 / 2.1 } as const;
 
 export const VIRTUAL_DEVICE_KINDS = ['string', 'curtain'] as const;
 export type VirtualDeviceKind = (typeof VIRTUAL_DEVICE_KINDS)[number];

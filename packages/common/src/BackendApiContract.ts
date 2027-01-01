@@ -368,6 +368,10 @@ const DeviceInfoResponseSchema = z.object({
   mode: z.string().optional(),
   /** Local output state for this Sparkly instance. */
   playback: z.enum(['idle', 'streaming', 'paused', 'movie']),
+  controlReleased: z.boolean(),
+  /** Device mode that quick power-on would select, such as 'rt' or 'movie'. */
+  powerOnMode: z.string().optional(),
+  selectedMovieName: z.string().optional(),
   effect: EffectInfoSchema.nullable(),
   effectCycleSeconds: z.record(z.number()),
   parameters: z.array(EffectParameterSchema),
@@ -692,6 +696,8 @@ export type FallingLedGraph = z.infer<typeof FallingLedGraphSchema>;
 const PreviewLayoutGeometrySchema = z.object({
   /** Width-to-height ratio after rotation. */
   aspect_ratio: z.number().positive(),
+  /** Width-to-height ratio of the original layout before any preview stretching. */
+  originalAspectRatio: z.number().finite().positive().optional(),
   /** LED coordinates in a unit rectangle, in RGB frame order, with Y increasing upward. */
   coordinates: GetLedMappingResponseSchema.shape.coordinates,
   graph: LedGraphSchema,
@@ -922,6 +928,18 @@ export const backendApiContract = c.router({
       200: GenericSuccessResponseSchema,
       500: ErrorResponseSchema,
     },
+  },
+  setPower: {
+    method: 'POST',
+    path: '/api/device/power',
+    body: DeviceRequestBaseSchema.extend({ enabled: z.boolean() }),
+    responses: { 200: GenericSuccessResponseSchema, 500: ErrorResponseSchema },
+  },
+  setDeviceControl: {
+    method: 'POST',
+    path: '/api/device/control',
+    body: DeviceRequestBaseSchema.extend({ enabled: z.boolean() }),
+    responses: { 200: GenericSuccessResponseSchema, 500: ErrorResponseSchema },
   },
   chooseEffect: {
     method: 'POST',

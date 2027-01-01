@@ -12,11 +12,12 @@
     warning?: string;
     stepColors?: (string | undefined)[];
     trackColor?: string;
+    disabled?: boolean;
     onchange: (value: number) => void;
     onregister?: (element: HTMLElement | null) => void;
   }
 
-  let { param, value, warning, stepColors, trackColor, onchange, onregister }: Props = $props();
+  let { param, value, warning, stepColors, trackColor, disabled = false, onchange, onregister }: Props = $props();
 
   const percentOnTrack = (value: number, min: number, max: number) =>
     max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
@@ -89,6 +90,7 @@
         max={scaleValue(param.max, displayScale)}
         step={scaleValue(step, displayScale)}
         value={displayValue}
+        {disabled}
         onchange={commitValue}
         onkeydown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
@@ -157,6 +159,7 @@
         max={param.max}
         {step}
         {value}
+        {disabled}
         aria-valuetext={noTrail ? t('rangeEndpoint.noTrail') : unit ? formatValue(displayValue, unit) : undefined}
         aria-describedby={warning ? `${param.id}-description ${param.id}-warning` : `${param.id}-description`}
         oninput={handleInput}
@@ -206,7 +209,7 @@
 
 <style>
   .control-group {
-    margin-bottom: 1rem;
+    margin-bottom: var(--range-parameter-margin-bottom, 1rem);
   }
 
   .range-header,

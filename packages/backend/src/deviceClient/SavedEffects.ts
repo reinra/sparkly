@@ -5,6 +5,18 @@ import { getMovieLibraryCapacity, getMovieSlots, withMovieLibraryLock } from './
 import type { DeviceDriver } from './DeviceDriver';
 import type { DeviceModeType } from './ApiClient';
 
+/** Resolves the name of the recording selected on the controller. */
+export async function readSelectedMovieName(driver: DeviceDriver): Promise<string | undefined> {
+  const current = await driver.getCurrentMovie?.();
+  if (!current) return;
+  const library = await driver.listMovies?.();
+  const uuid = current.unique_id.toLowerCase();
+  const match = library?.movies.find((movie) =>
+    uuid ? movie.unique_id.toLowerCase() === uuid : movie.id === current.id
+  );
+  return match?.name.trim() || undefined;
+}
+
 /** The effects stored on a controller, as its movie library reports them. */
 export async function getSavedEffects(device: DeviceHelper): Promise<SavedEffectsResponse> {
   if (!(await getMovieLibraryCapacity(device))) {

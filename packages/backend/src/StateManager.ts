@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE } from '@sparkly/common';
 import { createMetadataTranslator } from './i18n/Metadata';
 import { dirname, join } from 'path';
 import { getConfigPath } from './config';
+import { DeviceModeSchema } from './deviceClient/ApiContract';
 import { effects, effectClassRegistry, getDefaultEffectOrder } from './effects/EffectLibrary';
 import type { AnyEffect } from './effects/Effect';
 import { EffectWrapper } from './EffectWrapper';
@@ -25,9 +26,13 @@ interface PersistedEffect {
 }
 
 interface PersistedDevice {
+  lastKnownName?: string;
   parameters: Record<string, unknown>;
   activeEffectId: string | null; // Effect ID from the effect library.
   playbackPaused?: boolean;
+  controlReleased?: boolean;
+  /** Device mode key from before the last quick power-off. */
+  powerRestoreMode?: string;
   livePlayback?: boolean;
   mode?: string; // Saved virtual output mode key.
 }
@@ -136,11 +141,16 @@ function buildState(): PersistedState {
   for (const device of Object.values(devices)) {
     const pending = pendingHardwarePlayback.get(device);
     const livePlayback =
-      pending && !device.playbackPaused ? pending.livePlayback : deviceService.getPlayback(device) === 'streaming';
+      pending && !device.playbackPaused && !device.controlReleased
+        ? pending.livePlayback
+        : deviceService.getPlayback(device) === 'streaming';
     persistedDevices[device.persistenceKey] = {
       parameters: snapshotParams(device.getDeviceParams()),
       activeEffectId: device.getCurrentEffect()?.id ?? null,
+      ...(device.lastKnownName && { lastKnownName: device.lastKnownName }),
       ...(device.playbackPaused && { playbackPaused: true }),
+      ...(device.controlReleased && { controlReleased: true }),
+      ...(device.powerRestoreMode && { powerRestoreMode: device.powerRestoreMode }),
       ...(device.driver.appManagesPlayback && { mode: device.getMode() }),
       ...((device.driver.appManagesPlayback || developmentMode) && { livePlayback }),
     };
@@ -319,6 +329,10 @@ function restoreDevices(state: PersistedState): void {
     const saved = state.devices[device.persistenceKey];
     if (!saved) continue;
     matchCount++;
+    if (typeof saved.lastKnownName === 'string') device.rememberName(saved.lastKnownName);
+    device.controlReleased = saved.controlReleased === true;
+    const powerRestoreMode = DeviceModeSchema.safeParse(saved.powerRestoreMode);
+    device.powerRestoreMode = powerRestoreMode.success ? powerRestoreMode.data : undefined;
 
     if (saved.parameters) {
       restoreParams(device.getDeviceParams(), saved.parameters);
@@ -329,6 +343,7 @@ function restoreDevices(state: PersistedState): void {
     if (effect && device.supportsEffect(effect.effect, true)) {
       device.setCurrentEffect(effect);
     }
+    if (device.controlReleased) continue;
     if (device.driver.appManagesPlayback) {
       if (saved.mode === 'rt') {
         device.setOutputMode('rt').catch((error: unknown) => {
@@ -354,6 +369,7 @@ export function resumeDevelopmentPlayback(device: DeviceHelper): void {
   if (
     effect &&
     !device.playbackPaused &&
+    !device.controlReleased &&
     device.supportsEffect(effect.effect) &&
     (pending.livePlayback ?? device.getMode() === 'rt')
   ) {

@@ -50,6 +50,15 @@ export const apiController: TypedHandlers<typeof backendApiContract> = {
     await deviceService.setPlayback(req.body.device_id, req.body.enabled);
     res.json({ success: true });
   },
+  setPower: async (req, res) => {
+    await deviceService.setPower(req.body.device_id, req.body.enabled);
+    res.json({ success: true });
+  },
+
+  setDeviceControl: async (req, res) => {
+    await deviceService.setDeviceControl(req.body.device_id, req.body.enabled);
+    res.json({ success: true });
+  },
 
   chooseEffect: async (req, res) => {
     await deviceService.chooseEffect(req.body.device_id, req.body.effect_id);

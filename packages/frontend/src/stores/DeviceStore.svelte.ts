@@ -19,6 +19,7 @@ export function initializeDeviceLocale(value: Locale) {
 // Polling
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let currentPollInterval: number | null = null;
+let overviewOpen = false;
 const FAST_POLL_INTERVAL_MS = 1000;
 const STATUS_POLL_INTERVAL_MS = 5000;
 
@@ -49,7 +50,8 @@ async function pollDevices(): Promise<void> {
 
 function updatePolling(): void {
   const needsFastPoll = hasAutoRotateActive();
-  const needsStatusPoll = hasOfflineDevices() || devices.some((device) => device.playback === 'streaming');
+  const needsStatusPoll =
+    overviewOpen || hasOfflineDevices() || devices.some((device) => device.playback === 'streaming');
 
   if (needsFastPoll) {
     startPolling(FAST_POLL_INTERVAL_MS);
@@ -75,6 +77,15 @@ function stopPolling(): void {
   }
 }
 export const deviceStore = {
+  watchOverview() {
+    overviewOpen = true;
+    updatePolling();
+    return () => {
+      overviewOpen = false;
+      updatePolling();
+    };
+  },
+
   get devices() {
     return devices;
   },
@@ -163,6 +174,11 @@ export const deviceStore = {
 
   getDevice(deviceId: string) {
     return devices.find((d) => d.id === deviceId) || null;
+  },
+
+  confirmBrightness(deviceId: string, brightness: number) {
+    const device = devices.find((entry) => entry.id === deviceId);
+    if (device) device.brightness = brightness;
   },
 
   isOnline(device: GetInfoResponse['devices'][0] | null | undefined): boolean {

@@ -141,6 +141,7 @@ test('The normalized physical tree preview uses the same proportions as its virt
   const physical = await device.getPhysicalPreviewGeometry();
 
   assert.equal(physical.aspect_ratio, preview.aspect_ratio);
+  assert.equal(physical.originalAspectRatio, undefined);
   assert.deepEqual(physical.coordinates, preview.coordinates);
   assert.equal(Math.max(...physical.layout.coordinates.map(({ x }) => x)), 2);
 });

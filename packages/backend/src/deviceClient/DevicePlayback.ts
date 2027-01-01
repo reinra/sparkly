@@ -119,7 +119,7 @@ export function createMovieTarget(
       dispose,
       ...createBufferedMovieTarget(async (request, signal) => {
         localInstall.beforeLoad();
-        loadMovie(request);
+        loadMovie(request, name);
         dispose();
         localInstall.afterLoad();
         await device.setMode('movie', signal);

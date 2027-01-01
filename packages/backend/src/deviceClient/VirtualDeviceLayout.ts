@@ -20,7 +20,7 @@ export function createVirtualCurtainLayout(settings: VirtualCurtainLayoutSetting
   return {
     settings: null,
     curtain_settings: { ...settings },
-    aspect_ratio: 1.5 / (2.1 * heightScale),
+    aspect_ratio: CURTAIN_210.aspectRatio / heightScale,
     coordinates: Array.from({ length: ledCount }, (_, id) => {
       const column = Math.floor(id / rows);
       const length = natural ? NATURAL_DROP_LENGTHS[column] : 1;

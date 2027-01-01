@@ -6,6 +6,7 @@ import { DeviceHelper, ConnectionStatus } from './DeviceHelper';
 import { discoverDevicesOnNetwork } from './deviceClient/Discovery';
 import { VIRTUAL_DEVICE_LED_COUNT, type VirtualDeviceKind } from '@sparkly/common/virtual-device';
 import { DeviceErrorCode, type DiscoveredDevice } from '@sparkly/common';
+import { markDirty } from './StateManager';
 
 const config = loadConfig();
 
@@ -71,7 +72,7 @@ async function tryConnectDevice(device: DeviceHelper): Promise<boolean> {
   device.connectionStatus = ConnectionStatus.CONNECTING;
   try {
     const gestalt = await device.driver.gestalt();
-    device.alias = gestalt.device_name || device.alias;
+    if (devices[device.id] === device && device.rememberName(gestalt.device_name)) markDirty();
     await device.refreshFromDevice();
     device.connectionStatus = ConnectionStatus.ONLINE;
   } catch {
@@ -159,10 +160,10 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
 
   // 3. Probe the device — attempt gestalt with a short timeout
   const probeClient = new TwinklyApiClient(trimmedIp);
-  let deviceName: string;
+  let reportedName: string | undefined;
   try {
     const gestalt = await probeClient.gestalt();
-    deviceName = gestalt.device_name || 'Twinkly Device';
+    reportedName = gestalt.device_name;
   } catch (error) {
     if (error instanceof DeviceUnreachableError) {
       throw new AddDeviceError(
@@ -181,8 +182,9 @@ export async function probeAndAddDevice(ip: string): Promise<AddDeviceResult> {
   let nextIndex = 1;
   while (devices[`twinkly-${nextIndex}`]) nextIndex++;
   const deviceId = `twinkly-${nextIndex}`;
-  const helper = new DeviceHelper(deviceId, probeClient, deviceName);
-  helper.alias = deviceName;
+  const helper = new DeviceHelper(deviceId, probeClient, `Twinkly Device ${nextIndex}`);
+  helper.rememberName(reportedName);
+  const deviceName = helper.alias;
   helper.connectionStatus = ConnectionStatus.ONLINE;
   devices[deviceId] = helper;
 

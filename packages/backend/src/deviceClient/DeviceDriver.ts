@@ -12,7 +12,7 @@ import type { CreateMovieEntryRequest, DeviceModeType, SetLedMovieConfigRequestT
 
 export interface DeviceLayout {
   /** LED positions in frame order, using the same distance units on both axes. */
-  readonly coordinates: readonly { x: number; y: number }[];
+  readonly coordinates: readonly { x: number; y: number; z?: number }[];
 }
 
 export interface DeviceDriver {
@@ -61,7 +61,7 @@ export interface DeviceDriver {
   ): Promise<void>;
   setCurrentMovie?(id: number): Promise<void>;
   /** Installs a complete recording and sets its initial local playback delay. */
-  loadMovie?(request: MovieInstallRequest): void;
+  loadMovie?(request: MovieInstallRequest, name: string): void;
   getLedMovieConfig?(): Promise<unknown>;
   getLedEffects?(): Promise<unknown>;
   getFirmwareVersion?(): Promise<z.infer<typeof FirmwareVersionResponseSchema>>;

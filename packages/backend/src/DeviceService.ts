@@ -60,7 +60,12 @@ import {
   resolveMovieOption,
 } from './deviceClient/MovieRenderSettings';
 import { MovieRecordings } from './MovieRecordings';
-import { deleteSavedEffects, getSavedEffects, playSavedEffect } from './deviceClient/SavedEffects';
+import {
+  deleteSavedEffects,
+  getSavedEffects,
+  playSavedEffect,
+  readSelectedMovieName,
+} from './deviceClient/SavedEffects';
 import type { DeviceLayout } from './deviceClient/DeviceDriver';
 import { VirtualDeviceDriver } from './deviceClient/VirtualDeviceDriver';
 import { saveVirtualDeviceLayout } from './config';
@@ -229,6 +234,8 @@ export class DeviceService {
   private localMovieExecutor = new TaskExecutor();
   private liveTasks = new Map<DeviceHelper, AbortSignal>();
   private autoRotateTimers = new Map<string, ReturnType<typeof setInterval>>();
+  private quickUpdates = new WeakSet<DeviceHelper>();
+  private selectedMovieNames = new WeakMap<DeviceHelper, { until: number; name: Promise<string | undefined> }>();
 
   /**
    * Initialize auto-rotate callbacks for all devices.
@@ -247,6 +254,7 @@ export class DeviceService {
 
   private updateAutoRotate(device: DeviceHelper, restartLive: boolean): void {
     this.stopAutoRotate(device.id);
+    if (device.controlReleased) return;
     if (device.isAutoRotateEnabled() && !device.getMovieLengthRotation()) {
       this.startAutoRotate(device, device.getAutoRotateIntervalSeconds());
     }
@@ -308,7 +316,7 @@ export class DeviceService {
   }
 
   getPlayback(device: DeviceHelper): DeviceInfo['playback'] {
-    if (device.playbackPaused) return 'paused';
+    if (device.playbackPaused || device.controlReleased) return 'paused';
     if (!device.isOnline()) return 'idle';
     if (this.liveTasks.has(device)) return 'streaming';
     if (device.driver.appManagesPlayback && device.getMode() === 'movie') return 'movie';
@@ -347,6 +355,7 @@ export class DeviceService {
           capabilities: device.capabilities,
           connectionStatus: device.connectionStatus,
           playback: this.getPlayback(device),
+          controlReleased: device.controlReleased,
           effect: null,
           effectCycleSeconds: {},
           parameters: [],
@@ -363,6 +372,8 @@ export class DeviceService {
 
       const currentEffect = device.getCurrentEffect();
       const ledCount = await device.getLedCount();
+      const selectedMovieName = await this.getSelectedMovieName(device);
+      const powerOnMode = device.getMode() === DeviceModeSchema.Values.off ? this.getPowerOnMode(device) : undefined;
 
       // Compute loop duration for loop effects when LED count is known
       let loopDurationSeconds: number | undefined;
@@ -392,6 +403,9 @@ export class DeviceService {
         brightness: device.getBrightness(),
         mode: device.getMode(),
         playback: this.getPlayback(device),
+        controlReleased: device.controlReleased,
+        powerOnMode,
+        selectedMovieName,
         effect: currentEffect
           ? {
               id: currentEffect.id,
@@ -504,12 +518,34 @@ export class DeviceService {
     return sections;
   }
 
+  private async getSelectedMovieName(device: DeviceHelper): Promise<string | undefined> {
+    const mode = device.getMode();
+    if (mode !== DeviceModeSchema.Values.movie && mode !== DeviceModeSchema.Values.off) {
+      this.selectedMovieNames.delete(device);
+      return;
+    }
+    if (device.driver instanceof VirtualDeviceDriver) return device.driver.getSelectedMovieName();
+    if (!device.capabilities.savedEffects) return;
+
+    const now = Date.now();
+    const cached = this.selectedMovieNames.get(device);
+    if (cached && cached.until > now) return cached.name;
+    const name = readSelectedMovieName(device.driver).catch((error: unknown) => {
+      logError(error).debug(`Could not read the selected recording for ${device.id}`);
+      return undefined;
+    });
+    this.selectedMovieNames.set(device, { until: now + 5000, name });
+    return name;
+  }
+
   async setMode(deviceId: string, mode: string): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
+    this.requireDeviceControl(device);
     const validMode = DeviceModeSchema.parse(mode);
     if (!device.capabilities.modes.includes(validMode)) {
       throw new Error(`Mode ${validMode} is unavailable for this device`);
     }
+    this.selectedMovieNames.delete(device);
 
     if (device.driver.appManagesPlayback) {
       await device.setOutputMode(validMode);
@@ -526,6 +562,7 @@ export class DeviceService {
 
   async setPlayback(deviceId: string, enabled: boolean): Promise<void> {
     const device = enabled ? this.getOnlineDevice(deviceId) : this.getDevice(deviceId);
+    this.requireDeviceControl(device);
     const paused = !enabled;
     const changed = device.playbackPaused !== paused;
     device.playbackPaused = paused;
@@ -545,6 +582,73 @@ export class DeviceService {
     }
   }
 
+  private requireDeviceControl(device: DeviceHelper): void {
+    if (device.controlReleased) throw new Error('Take over control in the devices overview first');
+  }
+
+  private async runQuickUpdate(device: DeviceHelper, update: () => Promise<void>): Promise<void> {
+    if (this.quickUpdates.has(device) || isMovieTaskActive(device.id)) {
+      throw new Error('This device is busy');
+    }
+    this.quickUpdates.add(device);
+    try {
+      await update();
+    } finally {
+      this.quickUpdates.delete(device);
+    }
+  }
+
+  async setDeviceControl(deviceId: string, enabled: boolean): Promise<void> {
+    const device = enabled ? this.getOnlineDevice(deviceId) : this.getDevice(deviceId);
+    await this.runQuickUpdate(device, async () => {
+      if (device.controlReleased === !enabled) return;
+      if (enabled) {
+        await device.refreshFromDevice(true);
+        device.controlReleased = false;
+        this.updateAutoRotate(device, false);
+      } else {
+        device.controlReleased = true;
+        this.stopAutoRotate(deviceId);
+        this.stopLivePlayback(device);
+      }
+      markDirty();
+    });
+  }
+
+  private getPowerOnMode(device: DeviceHelper) {
+    const modes = DeviceModeSchema.Values;
+    const effect = device.getCurrentEffect();
+    const mode = device.powerRestoreMode ?? (effect ? modes.rt : modes.color);
+    if ((mode === modes.rt && !effect) || !device.capabilities.modes.includes(mode)) return undefined;
+    return mode;
+  }
+
+  async setPower(deviceId: string, enabled: boolean): Promise<void> {
+    const device = this.getOnlineDevice(deviceId);
+    this.requireDeviceControl(device);
+    await this.runQuickUpdate(device, async () => {
+      await device.refreshFromDevice(true);
+      const mode = device.getMode();
+      const modes = DeviceModeSchema.Values;
+      if (enabled === (mode !== modes.off)) return;
+      if (!enabled) {
+        await this.setMode(deviceId, modes.off);
+        this.stopLivePlayback(device);
+        device.powerRestoreMode = mode;
+      } else {
+        const effect = device.getCurrentEffect();
+        const restoreMode = this.getPowerOnMode(device);
+        if (!restoreMode) throw new Error('No output is available to restore');
+        await this.setMode(deviceId, restoreMode);
+        if (restoreMode === modes.rt && effect) {
+          device.playbackPaused = false;
+          await this.startLiveEffect(device, effect);
+        }
+      }
+      markDirty();
+    });
+  }
+
   restoreLivePlayback(device: DeviceHelper): void {
     const effect = device.getCurrentEffect();
     if (effect && !this.liveTasks.has(device)) this.startLiveEffect(device, effect);
@@ -558,8 +662,8 @@ export class DeviceService {
 
   async setBrightness(deviceId: string, brightness: number): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
-    const params = await device.getParameters();
-    params.setValue('device.brightness', brightness);
+    this.requireDeviceControl(device);
+    await this.runQuickUpdate(device, () => device.setBrightness(brightness));
     if (device.driver.appManagesPlayback) markDirty();
   }
 
@@ -575,20 +679,22 @@ export class DeviceService {
       await device.requireEffectSupport(effect.effect);
 
       device.setCurrentEffect(effect);
-      if (!device.playbackPaused) {
+      if (!device.playbackPaused && !device.controlReleased) {
         if (device.driver.appManagesPlayback) this.localMovieExecutor.abortTask(deviceId);
         await this.startLiveEffect(device, effect, { switchToRealtime: true });
       }
     } else {
       device.setCurrentEffect(null);
       this.taskExecutor.abortTask(deviceId);
-      if (device.driver.appManagesPlayback && !device.playbackPaused) await device.setMode('off');
+      if (device.driver.appManagesPlayback && !device.playbackPaused && !device.controlReleased) {
+        await device.setMode('off');
+      }
     }
     markDirty();
   }
 
   private startLiveEffect(device: DeviceHelper, effect: EffectWrapper, { switchToRealtime = false } = {}) {
-    if (device.playbackPaused || !device.isOnline()) return;
+    if (device.playbackPaused || device.controlReleased || !device.isOnline()) return;
 
     const renderCtx = new DeviceRenderContext(device, effect);
     const rotationTiming = device.getMovieLengthRotation();
@@ -762,15 +868,21 @@ export class DeviceService {
 
   async playSavedEffect(deviceId: string, uniqueId: string) {
     const device = this.getOnlineDevice(deviceId);
+    this.requireDeviceControl(device);
     if (isMovieTaskActive(deviceId)) return { result: 'busy' as const };
     const stopLiveOutput = () => this.stopLivePlayback(device);
-    return { result: await playSavedEffect(device, uniqueId, stopLiveOutput) };
+    const result = await playSavedEffect(device, uniqueId, stopLiveOutput);
+    this.selectedMovieNames.delete(device);
+    return { result };
   }
 
   async deleteSavedEffects(deviceId: string, uniqueIds: string[], target: 'newest' | 'all') {
     const device = this.getOnlineDevice(deviceId);
+    this.requireDeviceControl(device);
     if (isMovieTaskActive(deviceId)) return { result: 'busy' as const };
-    return { result: await deleteSavedEffects(device, uniqueIds, target) };
+    const result = await deleteSavedEffects(device, uniqueIds, target);
+    this.selectedMovieNames.delete(device);
+    return { result };
   }
 
   private readonly movieRecordings = new MovieRecordings();
@@ -853,6 +965,8 @@ export class DeviceService {
       speedMultiplier,
       loopCycles: cyclesRange ? resolveMovieOption(settings.loop_cycles, cyclesRange) : undefined,
     });
+    this.requireDeviceControl(device);
+    if (this.quickUpdates.has(device)) throw new Error('This device is busy');
     const task = startMovieTask(deviceId, effect.getNameSource());
     const progressCb: MovieRenderProgress & MovieUploadProgress = {
       onRenderStart(totalFrames, effectDurationMs) {
@@ -913,6 +1027,7 @@ export class DeviceService {
             ? await launchRecordedMovie(recorded, target, frameDelayMs, signal, progressCb)
             : await launchEffectAsMovie(renderCtx, target, signal, sequenceDurationMs, progressCb);
           signal.throwIfAborted();
+          this.selectedMovieNames.delete(device);
           if (playsLocally) markDirty();
           completeMovieTask(task, frameCount, effectDurationMs);
         } catch (error: unknown) {
@@ -944,6 +1059,9 @@ export class DeviceService {
 
   async setParameters(deviceId: string, parameters: { id: string; value: ParameterValue }[]): Promise<void> {
     const device = this.getOnlineDevice(deviceId);
+    if (parameters.some(({ id }) => id === 'device.brightness' || id === 'device.saturation')) {
+      this.requireDeviceControl(device);
+    }
     const params = await device.getParameters();
     if (parameters.some((param) => !device.supportsParameter(param.id))) {
       throw new Error('One or more parameters are unavailable for this device');
@@ -981,7 +1099,12 @@ export class DeviceService {
       if (currentEffect && currentEffect.id === effectId) {
         device.setCurrentEffect(null);
         this.taskExecutor.abortTask(device.id);
-        if (device.driver.appManagesPlayback && !device.playbackPaused && device.getMode() === 'rt') {
+        if (
+          device.driver.appManagesPlayback &&
+          !device.playbackPaused &&
+          !device.controlReleased &&
+          device.getMode() === 'rt'
+        ) {
           void device.setMode('off');
         }
       }

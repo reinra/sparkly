@@ -39,6 +39,7 @@ export class VirtualDeviceDriver implements DeviceDriver {
   private saturation = 100;
   private rtFrame: Buffer | null = null;
   private movie: VirtualMoviePlayback | null = null;
+  private movieName?: string;
   private layout: ReturnType<typeof virtualLayoutSnapshot>;
   private revision = 0;
   private readonly frameBytes: number;
@@ -138,11 +139,16 @@ export class VirtualDeviceDriver implements DeviceDriver {
     this.mode = mode;
   }
 
-  loadMovie(request: MovieInstallRequest): void {
+  loadMovie(request: MovieInstallRequest, name?: string): void {
     if (request.movie.format.led_count !== this.ledCount) {
       throw new Error('Invalid movie for the virtual device');
     }
     this.movie = new VirtualMoviePlayback(request, this.now);
+    this.movieName = name;
+  }
+
+  getSelectedMovieName(): string | undefined {
+    return this.movieName;
   }
 
   setMovieFrameDelayMs(frameDelayMs: number): void {

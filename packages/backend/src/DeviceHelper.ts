@@ -1,4 +1,5 @@
 import { ParameterGroup, RangeTrack } from '@sparkly/common';
+import { CURTAIN_210 } from '@sparkly/common/virtual-device';
 import type { TranslationKey } from './i18n/Metadata';
 import {
   BooleanEffectParameter,
@@ -93,7 +94,10 @@ export class DeviceHelper {
   private deviceParams = new EffectParameterStorage();
   private deviceConnected = false;
   private currentEffect: EffectWrapper | null = null;
+  private rememberedName?: string;
   public playbackPaused = false;
+  public controlReleased = false;
+  public powerRestoreMode: DeviceModeType | undefined;
   private points1DCache: { revision: number | undefined; layout: PixelLayout; points: Promise<PixelPoint1D[]> } | null =
     null;
   private firstStringMapper?: LedMapper | null;
@@ -133,7 +137,8 @@ export class DeviceHelper {
       transient: true,
     },
     async (_parameter, _oldValue, newValue) => {
-      await this.driver.setBrightnessAbsolute(newValue);
+      if (this.controlReleased) return;
+      await this.setBrightness(newValue);
     }
   );
   private readonly saturation: RangeEffectParameter = this.deviceParams.register(
@@ -151,6 +156,7 @@ export class DeviceHelper {
       transient: true,
     },
     async (_parameter, _oldValue, newValue) => {
+      if (this.controlReleased) return;
       await this.driver.setSaturationAbsolute(newValue);
     }
   );
@@ -338,7 +344,7 @@ export class DeviceHelper {
   public constructor(
     public readonly id: string,
     public readonly driver: DeviceDriver,
-    public alias: string
+    private readonly fallbackName: string
   ) {
     this.updateAutoRotatePresentation();
     this.maxFps.value = driver.defaultFrameRate ?? DeviceHelper.DEFAULT_MAX_FPS;
@@ -347,6 +353,21 @@ export class DeviceHelper {
       this.brightness.transient = false;
       this.saturation.transient = false;
     }
+  }
+
+  get alias(): string {
+    return this.rememberedName ?? this.fallbackName;
+  }
+
+  get lastKnownName(): string | undefined {
+    return this.rememberedName;
+  }
+
+  rememberName(name: string | undefined): boolean {
+    const trimmed = name?.trim();
+    if (!trimmed || trimmed === this.rememberedName) return false;
+    this.rememberedName = trimmed;
+    return true;
   }
 
   get persistenceKey(): string {
@@ -455,9 +476,9 @@ export class DeviceHelper {
     return this.reverseSequencePreview.value;
   }
 
-  public async refreshFromDevice(): Promise<void> {
+  public async refreshFromDevice(force = false): Promise<void> {
     await this.ensureConnected();
-    await this.loadStateFromDevice();
+    await this.loadStateFromDevice(force);
   }
 
   /**
@@ -478,9 +499,9 @@ export class DeviceHelper {
   }
 
   /** Load latest state from device and update local state. */
-  private async loadStateFromDevice(): Promise<void> {
+  private async loadStateFromDevice(force = false): Promise<void> {
     const lastRefresh = this.lastDeviceRefreshTime;
-    const summary = await this.getCachedSummary();
+    const summary = await this.getCachedSummary(force);
     this.currentMode = summary.led_mode.mode;
     this.brightness.value = this.getFilterFromSummary(summary, 'brightness') ?? this.brightness.value;
     this.saturation.value = this.getFilterFromSummary(summary, 'saturation') ?? this.saturation.value;
@@ -545,8 +566,10 @@ export class DeviceHelper {
   public setOutputMode(mode: DeviceModeType, signal?: AbortSignal): Promise<void> {
     const command = this.modeCommand.then(async () => {
       signal?.throwIfAborted();
+      if (this.controlReleased) throw new Error('Take over control in the devices overview first');
       await this.driver.setMode(mode);
       this.currentMode = mode;
+      if (this.summaryCache) this.summaryCache.led_mode.mode = mode;
     });
     this.modeCommand = command.catch(() => {});
     return command;
@@ -559,6 +582,14 @@ export class DeviceHelper {
 
   public getBrightness(): number {
     return this.brightness.value;
+  }
+
+  public async setBrightness(value: number): Promise<void> {
+    if (this.controlReleased) throw new Error('Take over control in the devices overview first');
+    await this.driver.setBrightnessAbsolute(value);
+    this.brightness.value = value;
+    const filter = this.summaryCache?.filters?.find(({ filter }) => filter === 'brightness');
+    if (filter?.config) filter.config.value = value;
   }
 
   public getSaturation(): number {
@@ -731,6 +762,10 @@ export class DeviceHelper {
     const bounds = this.getLayoutBounds(layout);
     const points = this.getNormalizedPoints(layout, bounds);
     const curtainDropLength = this.capabilities.gridMapping ? this.getPreviewCurtainDropLength(points) : undefined;
+    const aspectRatio = bounds.rangeX / bounds.rangeY;
+    const firstDepth = layout.coordinates[0]?.z;
+    // Measured layouts with depth use independently normalized axes. Keep the existing projection for those scans.
+    const isFlat = firstDepth !== undefined && layout.coordinates.every(({ z }) => z === firstDepth);
     const stringLengths = curtainDropLength ? [] : this.stringLengths;
     const validWiring =
       stringLengths.every((length) => Number.isSafeInteger(length) && length > 0) &&
@@ -739,6 +774,12 @@ export class DeviceHelper {
       layout,
       // The physical preview displays the normalized mapping in a square. Effects use the raw device coordinates.
       aspect_ratio: 1,
+      originalAspectRatio:
+        curtainDropLength && ledCount === CURTAIN_210.ledCount
+          ? CURTAIN_210.aspectRatio
+          : isFlat && Number.isFinite(aspectRatio) && aspectRatio > 0
+            ? aspectRatio
+            : undefined,
       coordinates: points.map(({ index, x, y }) => ({
         id: index,
         x: bounds.rangeX > 0 ? x : 0.5,
