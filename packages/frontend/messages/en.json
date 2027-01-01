@@ -1769,6 +1769,58 @@
     "text": "Uploading to device...",
     "context": "Current stage of rendering and sending an effect as a movie to a Twinkly device."
   },
+  "sharePage.address": {
+    "text": "Network address",
+    "context": "Label for the network interface address used in the QR code."
+  },
+  "sharePage.close": {
+    "text": "Close",
+    "context": "Button that closes the page sharing dialog."
+  },
+  "sharePage.developmentBind": {
+    "text": "Run this script from the Sparkly checkout to restart both dev servers and allow your phone to connect.",
+    "context": "Introduces the Windows development startup script for access from another device."
+  },
+  "sharePage.loadFailed": {
+    "text": "Could not check the server’s network address.",
+    "context": "Shown when the network address lookup fails."
+  },
+  "sharePage.loading": {
+    "text": "Checking the server’s network address…",
+    "context": "Shown while the page sharing dialog checks the server’s listening address."
+  },
+  "sharePage.loopbackOnly": {
+    "text": "Sparkly is listening only on this computer. Your phone cannot connect to it.",
+    "context": "Shown instead of a QR code when the HTTP listener is bound only to loopback."
+  },
+  "sharePage.noAddress": {
+    "text": "No network address is available to share. Connect this computer to the same network as your phone and reopen this dialog.",
+    "context": "Shown when there is no usable address for a localhost URL."
+  },
+  "sharePage.productionBind": {
+    "text": "Set this environment variable and restart Sparkly to listen on all IPv4 interfaces.",
+    "context": "Introduces the production environment variable for changing the listening address."
+  },
+  "sharePage.qrAlt": {
+    "text": "QR code for the current page",
+    "context": "Alternative text for the page sharing QR code."
+  },
+  "sharePage.qrFailed": {
+    "text": "Could not generate a QR code for this URL.",
+    "context": "Shown when QR encoding fails, for example if the address is too long."
+  },
+  "sharePage.title": {
+    "text": "Continue on your phone",
+    "context": "Title of the QR code dialog and tooltip for its toolbar button."
+  },
+  "sharePage.viteBackend": {
+    "text": "Keep the backend running. If it is stopped, start it in a separate terminal.",
+    "context": "Introduces the backend startup command for the Vite frontend."
+  },
+  "sharePage.viteBind": {
+    "text": "Stop the current frontend and run this command in another terminal to let your phone connect.",
+    "context": "Introduces the command for restarting the Vite frontend with a network bind address."
+  },
   "themeToggle.toggleTheme": {
     "text": "Toggle theme",
     "context": "Used as accessible label in the ThemeToggle component."

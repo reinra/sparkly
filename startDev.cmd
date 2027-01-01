@@ -10,7 +10,11 @@ call npm.cmd install --include=dev --engine-strict || exit /b 1
 call npm.cmd run build:common || exit /b 1
 
 start "Sparkly Backend" "%ComSpec%" /d /k npm.cmd run dev:backend
-start "Sparkly Frontend" "%ComSpec%" /d /k npm.cmd run dev:frontend
+if /i "%~1"=="--lan" (
+    start "Sparkly Frontend" "%ComSpec%" /d /k npm.cmd run dev --workspace=@sparkly/frontend -- --host 0.0.0.0
+) else (
+    start "Sparkly Frontend" "%ComSpec%" /d /k npm.cmd run dev:frontend
+)
 exit /b
 
 :missingRuntime

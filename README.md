@@ -376,6 +376,8 @@ Install Node.js 24 LTS with npm. Node.js 22.12 or later in the 22.x series also 
 
 On Windows, run `startDev.cmd` from the checkout. It stops previous dev servers from that checkout, installs dependencies, builds the shared types, and opens separate consoles for both servers. The frontend at <http://localhost:5173> waits for the dev backend on port 3002 before opening. The packaged app can run alongside it on port 3001.
 
+To continue on a phone on the same network, run `startDevLan.cmd` and open **Continue on your phone** in the Sparkly toolbar. The script starts both dev servers and binds the frontend to `0.0.0.0`.
+
 Both dev servers watch shared API source changes. The backend restarts, and the frontend retries reads briefly if they arrive during the restart.
 
 To run the same steps manually:

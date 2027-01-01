@@ -1,6 +1,32 @@
 import type { Express } from 'express';
 import net from 'net';
+import { networkInterfaces } from 'node:os';
+import { getShareAddresses, SHARE_ADDRESS_PATH, ShareServerMode } from '@sparkly/common';
 import { logger } from '../logger';
+
+export const productionHost = process.env.SPARKLY_HOST || undefined;
+
+export function productionBrowserUrl(port: number): string {
+  const host = productionHost === '0.0.0.0' || productionHost === '::' ? 'localhost' : (productionHost ?? 'localhost');
+  return `http://${host.includes(':') ? `[${host}]` : host}:${port}`;
+}
+
+export function registerShareAddressRoute(app: Express, getAddress: () => net.AddressInfo | string | null): void {
+  app.get(SHARE_ADDRESS_PATH, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const listener = getAddress();
+    if (!listener || typeof listener === 'string') {
+      res.status(503).end();
+      return;
+    }
+
+    res.json(
+      getShareAddresses(ShareServerMode.Production, listener.address, req.socket.remoteAddress, () =>
+        Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])
+      )
+    );
+  });
+}
 
 /** Delay before process.exit so the user can read the error message
  *  (especially relevant when running as a standalone executable). */
@@ -30,7 +56,7 @@ function portInUseMessage(port: number): string {
  * the process exits immediately — no state is restored, no devices are
  * contacted, no browser is opened.
  */
-export async function ensurePortAvailable(port: number): Promise<void> {
+export async function ensurePortAvailable(port: number, host?: string): Promise<void> {
   return new Promise<void>((resolve) => {
     const tester = net.createServer();
 
@@ -43,7 +69,7 @@ export async function ensurePortAvailable(port: number): Promise<void> {
       exitWithDelay(`Cannot bind port ${port}: ${error.message}`);
     });
 
-    tester.listen(port, () => {
+    tester.listen({ port, host }, () => {
       // Port is free — close the probe and let the caller proceed.
       tester.close(() => resolve());
     });
@@ -57,8 +83,8 @@ export async function ensurePortAvailable(port: number): Promise<void> {
  * instead of silently failing (which would allow two instances to appear
  * to run simultaneously while only the first one actually serves requests).
  */
-export function listenWithPortCheck(app: Express, port: number, onListening: () => void) {
-  const server = app.listen(port, onListening);
+export function listenWithPortCheck(app: Express, port: number, onListening: () => void, host?: string) {
+  const server = host ? app.listen(port, host, onListening) : app.listen(port, onListening);
 
   server.on('error', (error: NodeJS.ErrnoException) => {
     if (error.code === 'EADDRINUSE') {

@@ -12,8 +12,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@sparkly/common": "file:../common",
     "@ts-rest/core": "^3.52.1",
-    "@sparkly/common": "file:../common"
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "^5.4.0",

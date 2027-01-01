@@ -7,7 +7,13 @@ import { tryToConnectAll } from './DeviceList';
 import { apiRoutes } from './ApiRoutes';
 import { openBrowser } from './utils/BrowserUtils';
 import { flushPendingState, initializeState } from './StateManager';
-import { ensurePortAvailable, listenWithPortCheck } from './utils/ServerUtils';
+import {
+  ensurePortAvailable,
+  listenWithPortCheck,
+  productionBrowserUrl,
+  productionHost,
+  registerShareAddressRoute,
+} from './utils/ServerUtils';
 import { claimSingleInstanceControl } from './utils/SingleInstanceControl';
 
 // @ts-ignore
@@ -29,7 +35,7 @@ try {
 }
 
 // An older executable, a dev server, or another application may still own the HTTP port.
-await ensurePortAvailable(PORT);
+await ensurePortAvailable(PORT, productionHost);
 
 const app = express();
 
@@ -39,6 +45,7 @@ app.use(express.json());
 
 // Register all API routes
 registerRoutes(app, backendApiContract, apiRoutes);
+registerShareAddressRoute(app, () => server.address());
 
 // Serve Static Assets from Embedded Bun Bundle
 app.use(async (req, res, next) => {
@@ -75,36 +82,41 @@ app.use(async (req, res, next) => {
 // The handler will take care of SSR and other routes
 app.use(handler);
 
-const server = listenWithPortCheck(app, PORT, () => {
-  initializeState();
-  const url = `http://localhost:${PORT}`;
-  logger.info(`Bundled server running on ${url}`);
-  logger.info(`Embedded assets loaded: ${Object.keys(assets).length} files`);
+const server = listenWithPortCheck(
+  app,
+  PORT,
+  () => {
+    initializeState();
+    const url = productionBrowserUrl(PORT);
+    logger.info(`Bundled server running on ${url}`);
+    logger.info(`Embedded assets loaded: ${Object.keys(assets).length} files`);
 
-  if (process.env.BUILD_DATE) {
-    logger.info(`Build Date: ${process.env.BUILD_DATE}`);
-  }
+    if (process.env.BUILD_DATE) {
+      logger.info(`Build Date: ${process.env.BUILD_DATE}`);
+    }
 
-  // Open browser after a short delay
-  const browserTimer = setTimeout(() => openBrowser(url), 1000);
+    // Open browser after a short delay
+    const browserTimer = setTimeout(() => openBrowser(url), 1000);
 
-  let stopping = false;
-  stopRunningServer = () => {
-    if (stopping) return;
-    stopping = true;
-    clearTimeout(browserTimer);
-    logger.info('Closing Sparkly and saving state for the next launch');
+    let stopping = false;
+    stopRunningServer = () => {
+      if (stopping) return;
+      stopping = true;
+      clearTimeout(browserTimer);
+      logger.info('Closing Sparkly and saving state for the next launch');
 
-    const finish = () => {
-      clearTimeout(deadline);
-      flushPendingState();
-      process.exit(0);
+      const finish = () => {
+        clearTimeout(deadline);
+        flushPendingState();
+        process.exit(0);
+      };
+      const deadline = setTimeout(finish, 2000);
+      server.close(finish);
     };
-    const deadline = setTimeout(finish, 2000);
-    server.close(finish);
-  };
 
-  tryToConnectAll().catch((error: unknown) => {
-    logError(error).error('Failed to refresh device aliases on startup');
-  });
-});
+    tryToConnectAll().catch((error: unknown) => {
+      logError(error).error('Failed to refresh device aliases on startup');
+    });
+  },
+  productionHost
+);

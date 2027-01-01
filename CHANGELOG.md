@@ -5,6 +5,8 @@ Grouped by week, labeled with the Monday date.
 
 ## Week of 2026-12-28
 
+- Use **Continue on your phone** in the toolbar to scan a QR code for the current page. When browsing through localhost, choose a network address if several are available. If Sparkly listens only on this computer, the dialog explains how to enable network access.
+- On Windows, run `startDevLan.cmd` to start both dev servers and make the frontend available to phones on the same network.
 - **Save effect to device** and **Saved effects** show how many effects are stored and the maximum reported by the controller.
 - The send dialog distinguishes full effect slots, insufficient frame storage, and connection failures. When storage is full, open **Saved effects** to free space, then check the available space again in the dialog.
 - **Snow on curtain** and **Snow on graph** now default to endless snowfall. The effect library also offers **Piling snow**, blue **Rain**, and green **Matrix** with five-step fading trails for each layout. These presets start at half speed. Both layouts support stepped and smooth movement, a snow color picker, and a trail preview that follows the selected color.

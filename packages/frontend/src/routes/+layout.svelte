@@ -8,6 +8,7 @@
   import { deviceStore, initializeDeviceLocale } from '../stores/DeviceStore.svelte';
   import { provideI18n } from '$lib/i18n/i18n.svelte';
   import ThemeToggle from '../components/ThemeToggle.svelte';
+  import SharePage from '../components/SharePage.svelte';
   import '../styles/global.css';
 
   let { children, data } = $props();
@@ -71,7 +72,10 @@
           <li>
             <a href="/about" class:active={page.url.pathname === '/about'}> {t('layout.about')} </a>
           </li>
-          <li class="theme-toggle-item">
+          <li class="icon-item">
+            <SharePage />
+          </li>
+          <li class="icon-item">
             <ThemeToggle />
           </li>
           <li>
@@ -181,7 +185,7 @@
     border-bottom-color: currentColor;
   }
 
-  .theme-toggle-item {
+  .icon-item {
     display: flex;
     align-items: center;
   }

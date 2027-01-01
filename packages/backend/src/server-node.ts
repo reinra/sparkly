@@ -10,7 +10,13 @@ import { registerRoutes } from './TypedHandler';
 import { tryToConnectAll } from './DeviceList';
 import { apiRoutes } from './ApiRoutes';
 import { initializeState } from './StateManager';
-import { ensurePortAvailable, listenWithPortCheck } from './utils/ServerUtils';
+import {
+  ensurePortAvailable,
+  listenWithPortCheck,
+  productionBrowserUrl,
+  productionHost,
+  registerShareAddressRoute,
+} from './utils/ServerUtils';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,7 +24,7 @@ const __dirname = path.dirname(__filename);
 const PORT = 3001;
 
 // Bail out early if another instance is already running
-await ensurePortAvailable(PORT);
+await ensurePortAvailable(PORT, productionHost);
 
 const app = express();
 
@@ -60,6 +66,8 @@ app.use(express.static(clientPath));
 
 // Initialize and start server with SvelteKit handler
 async function startServer() {
+  registerShareAddressRoute(app, () => server.address());
+
   // Validate directory structure
   const validation = validateFrontendStructure();
   if (!validation.valid) {
@@ -92,20 +100,25 @@ async function startServer() {
     process.exit(1);
   }
 
-  listenWithPortCheck(app, PORT, () => {
-    initializeState();
-    const url = `http://localhost:${PORT}`;
-    logger.info(`Production server running on ${url}`);
-    logger.info(`Serving frontend from: ${frontendPath}`);
-    logger.info(`Opening browser automatically...`);
+  const server = listenWithPortCheck(
+    app,
+    PORT,
+    () => {
+      initializeState();
+      const url = productionBrowserUrl(PORT);
+      logger.info(`Production server running on ${url}`);
+      logger.info(`Serving frontend from: ${frontendPath}`);
+      logger.info(`Opening browser automatically...`);
 
-    // Open browser after a short delay to ensure server is ready
-    setTimeout(() => openBrowser(url), 1000);
+      // Open browser after a short delay to ensure server is ready
+      setTimeout(() => openBrowser(url), 1000);
 
-    tryToConnectAll().catch((error: unknown) => {
-      logError(error).error('Failed to refresh device aliases on startup');
-    });
-  });
+      tryToConnectAll().catch((error: unknown) => {
+        logError(error).error('Failed to refresh device aliases on startup');
+      });
+    },
+    productionHost
+  );
 }
 
 // Start the server

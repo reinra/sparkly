@@ -1,8 +1,15 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { backendApiContract, DEV_BACKEND_PORT } from '../common/src/index.ts';
+import {
+  backendApiContract,
+  DEV_BACKEND_PORT,
+  getShareAddresses,
+  SHARE_ADDRESS_PATH,
+  ShareServerMode,
+} from '../common/src/index.ts';
 
 const backendUrl = `http://127.0.0.1:${DEV_BACKEND_PORT}`;
 const commonAliases = [
@@ -37,10 +44,44 @@ function waitForBackend() {
   };
 }
 
+/** @param {() => import('node:net').AddressInfo | string | null} getAddress */
+function shareAddressMiddleware(mode, getAddress) {
+  return (req, res, next) => {
+    if (req.method !== 'GET' || req.url?.split('?', 1)[0] !== SHARE_ADDRESS_PATH) return next();
+
+    res.setHeader('Cache-Control', 'no-store');
+    const listener = getAddress();
+    if (!listener || typeof listener === 'string') {
+      res.writeHead(503).end();
+      return;
+    }
+
+    const result = getShareAddresses(mode, listener.address, req.socket.remoteAddress, () =>
+      Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])
+    );
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+  };
+}
+
+/** @returns {import('vite').Plugin} */
+function shareAddresses() {
+  return {
+    name: 'sparkly-share-addresses',
+    configureServer(server) {
+      server.middlewares.use(
+        shareAddressMiddleware(ShareServerMode.Development, () => server.httpServer?.address() ?? null)
+      );
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(shareAddressMiddleware(ShareServerMode.Preview, () => server.httpServer.address()));
+    },
+  };
+}
+
 export default defineConfig(({ command, isPreview }) => {
   const isDev = command === 'serve' && !isPreview;
   return {
-    plugins: isDev ? [waitForBackend(), sveltekit()] : [sveltekit()],
+    plugins: [shareAddresses(), ...(isDev ? [waitForBackend()] : []), sveltekit()],
     ...(isDev && {
       resolve: { alias: commonAliases },
       optimizeDeps: { exclude: ['@sparkly/common', '@sparkly/common/virtual-device'] },
